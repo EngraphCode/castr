@@ -5,6 +5,7 @@
 import type { JsonValue } from '../refusals/judge.js';
 
 import type { Constant, Exact } from './model.js';
+import type { Result } from './slice/read/source.js';
 
 function canonical(coefficient: bigint, exponent: bigint): Exact {
   if (coefficient === 0n) {
@@ -35,6 +36,128 @@ export function exactOfDouble(value: number): Exact {
   return canonical(BigInt(`${whole}${fraction}`), BigInt(power) - BigInt(fraction.length));
 }
 
+/** A run of decimal digits: how many, and the number they make. */
+interface Digits {
+  readonly count: number;
+  readonly value: bigint;
+}
+
+const DIGIT_ZERO = 48;
+
+/** A place in a text that moves on one character at a time. */
+class Cursor {
+  readonly #text: string;
+  #at = 0;
+
+  constructor(text: string) {
+    this.#text = text;
+  }
+
+  get at(): number {
+    return this.#at;
+  }
+
+  get ended(): boolean {
+    return this.#at === this.#text.length;
+  }
+
+  /** Moves past the next character where it is one of these, and says which it was. */
+  take(...characters: readonly string[]): string | undefined {
+    const next = this.#text[this.#at];
+    if (next === undefined || !characters.includes(next)) {
+      return undefined;
+    }
+    this.#at += 1;
+    return next;
+  }
+
+  /** Moves past the digits that come next, carrying on from the digits before them. */
+  digits(before = 0n): Digits {
+    const start = this.#at;
+    let value = before;
+    for (;;) {
+      const digit = this.#text.charCodeAt(this.#at) - DIGIT_ZERO;
+      if (!(digit >= 0 && digit <= 9)) {
+        return { count: this.#at - start, value };
+      }
+      value = value * 10n + BigInt(digit);
+      this.#at += 1;
+    }
+  }
+}
+
+/** The digits a number's text starts with: a first 0 stands alone. */
+function wholeDigits(cursor: Cursor): Digits {
+  return cursor.take('0') === undefined ? cursor.digits() : { count: 1, value: 0n };
+}
+
+/** The power of ten after `e`. No digits after it is a fault, which `count` shows. */
+function powerDigits(cursor: Cursor): Digits {
+  if (cursor.take('e', 'E') === undefined) {
+    return { count: 1, value: 0n };
+  }
+  const negative = cursor.take('+', '-') === '-';
+  const { count, value } = cursor.digits();
+  return { count, value: negative ? -value : value };
+}
+
+/** Where a text stops being a number. */
+interface NumberFault {
+  readonly at: number;
+  readonly why: string;
+}
+
+/**
+ * The exact number a text is, by the grammar of a JSON number (RFC 8259, section 6).
+ * Nothing goes through a double. YAML writes numbers in more ways; those are refused.
+ */
+export function exactOfText(text: string): Result<Exact, NumberFault> {
+  const cursor = new Cursor(text);
+  const fault = (why: string): Result<Exact, NumberFault> => ({
+    ok: false,
+    error: { at: cursor.at, why },
+  });
+  const negative = cursor.take('-') !== undefined;
+  const whole = wholeDigits(cursor);
+  if (whole.count === 0) {
+    return fault('a number starts with a digit');
+  }
+  const pointed = cursor.take('.') !== undefined;
+  const all = pointed ? cursor.digits(whole.value) : { count: 0, value: whole.value };
+  if (pointed && all.count === 0) {
+    return fault('a digit follows the point');
+  }
+  const power = powerDigits(cursor);
+  if (power.count === 0) {
+    return fault('an exponent has a digit');
+  }
+  if (!cursor.ended) {
+    return fault('the number ends before the text does');
+  }
+  const coefficient = negative ? -all.value : all.value;
+  return { ok: true, value: canonical(coefficient, power.value - BigInt(all.count)) };
+}
+
+/** The double nearest a number. The language's own reading of a decimal rounds it once. */
+function nearestDouble(value: Exact): number {
+  return Number(`${String(value.coefficient)}e${String(value.exponent)}`);
+}
+
+/**
+ * The double that stands for a number: the one whose shortest decimal is that number. Where
+ * there is none, the error holds the nearest double, which is another number.
+ */
+export function toDouble(value: Exact): Result<number, { readonly nearest: number }> {
+  const nearest = nearestDouble(value);
+  if (Number.isFinite(nearest)) {
+    const back = exactOfDouble(nearest);
+    if (back.coefficient === value.coefficient && back.exponent === value.exponent) {
+      return { ok: true, value: nearest };
+    }
+  }
+  return { ok: false, error: { nearest } };
+}
+
 function aligned(a: Exact, b: Exact): readonly [bigint, bigint] {
   const low = a.exponent < b.exponent ? a.exponent : b.exponent;
   return [a.coefficient * 10n ** (a.exponent - low), b.coefficient * 10n ** (b.exponent - low)];
@@ -56,12 +179,6 @@ export function isWhole(value: Exact): boolean {
 export function isMultipleOf(value: Exact, step: Exact): boolean {
   const [x, y] = aligned(value, step);
   return y !== 0n && x % y === 0n;
-}
-
-function doubleOf(value: Exact): number {
-  const coefficient = Number(value.coefficient);
-  const power = 10 ** Number(value.exponent < 0n ? -value.exponent : value.exponent);
-  return value.exponent < 0n ? coefficient / power : coefficient * power;
 }
 
 /** The stated value a JSON value is. */
@@ -96,7 +213,7 @@ export function jsonOf(constant: Constant): JsonValue {
     case 'string':
       return constant.value;
     case 'number':
-      return doubleOf(constant.value);
+      return nearestDouble(constant.value);
     case 'array':
       return constant.items.map((item) => jsonOf(item));
     case 'object':
