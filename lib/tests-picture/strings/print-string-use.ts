@@ -1,16 +1,23 @@
 /**
  * Prints how often the source under a directory works on text, by kind.
  *
- * Run with: `pnpm strings src`
+ * Run with: `pnpm strings src`, or `pnpm strings --all src`
+ *
+ * Without `--all` it counts what the first count of Castr held, so that the two can be
+ * compared, and prints apart the uses that are named as if they word a diagnostic. With
+ * `--all` it counts every use it can see and prints one total, which is the one to hold
+ * at zero.
  *
  * The compiler options are the project's own: those of the nearest `tsconfig.json`. The
  * whole of that project is loaded, since its other files bring in types that the counted
- * files rely on. A type that is missing changes the count and gives no other sign, so
- * source that does not compile is refused and not counted.
+ * files rely on. A type that is missing changes the count and gives no other sign, so a
+ * project with any error is refused and not counted. Its own declaration files are
+ * checked too, whatever the project says; those of its packages are not.
  */
 
 import { readdirSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import {
   createProgram,
@@ -19,6 +26,7 @@ import {
   parseJsonConfigFileContent,
   readConfigFile,
   sys,
+  type Diagnostic,
   type Program,
 } from 'typescript';
 
@@ -32,52 +40,72 @@ function countedFilesIn(directory: string): string[] {
     .map((path) => join(directory, path));
 }
 
+function refuseErrors(errors: readonly Diagnostic[], project: string): void {
+  const [first] = errors;
+  if (first !== undefined) {
+    const reason = flattenDiagnosticMessageText(first.messageText, ' ');
+    throw new Error(`${first.file?.fileName ?? project} does not compile: ${reason}`);
+  }
+}
+
+/** The whole project around a directory, with the files given, and with no error in it. */
 function programWith(files: readonly string[], directory: string): Program {
   const config = findConfigFile(directory, sys.fileExists);
   if (config === undefined) {
     throw new Error(`no tsconfig.json at or above ${directory}`);
   }
-  const { config: content } = readConfigFile(config, sys.readFile);
+  const { config: content, error } = readConfigFile(config, sys.readFile);
+  refuseErrors(error === undefined ? [] : [error], config);
   const project = parseJsonConfigFileContent(content, sys, dirname(config), undefined, config);
-  return createProgram([...new Set([...project.fileNames, ...files])], project.options);
+  refuseErrors(project.errors, config);
+  const program = createProgram([...new Set([...project.fileNames, ...files])], {
+    ...project.options,
+    skipLibCheck: false,
+  });
+  refuseErrors([...program.getOptionsDiagnostics(), ...program.getGlobalDiagnostics()], config);
+  for (const file of program.getSourceFiles()) {
+    if (!file.fileName.includes('/node_modules/')) {
+      refuseErrors(
+        [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)],
+        config,
+      );
+    }
+  }
+  return program;
 }
 
 function kindsOf(uses: readonly StringUse[]): string {
-  const { D: _apart, ...kinds } = totalsOf(uses.map((use) => ({ ...use, diagnostic: false })));
-  return Object.entries(kinds)
+  return Object.entries(totalsOf(uses))
     .map(([kind, total]) => `${kind}${String(total)}`)
     .join(' ');
 }
 
-function report(directory: string): string {
+function report(directory: string, all: boolean): string {
   const paths = countedFilesIn(directory);
   if (paths.length === 0) {
     throw new Error(`no source to count in ${directory}`);
   }
   const program = programWith(paths, directory);
   const files = paths.flatMap((path) => program.getSourceFile(path) ?? []);
-  const [broken] = files.flatMap((file) => [
-    ...program.getSyntacticDiagnostics(file),
-    ...program.getSemanticDiagnostics(file),
-  ]);
-  if (broken !== undefined) {
-    const reason = flattenDiagnosticMessageText(broken.messageText, ' ');
-    throw new Error(`${broken.file?.fileName ?? directory} does not compile: ${reason}`);
-  }
   const uses = stringUsesIn(program, files);
-  const counted = uses.filter(({ diagnostic }) => !diagnostic);
-  const apart = uses.filter(({ diagnostic }) => diagnostic);
+  const counted = uses.filter(({ basis }) => all || basis === 'counted');
   const using = new Set(counted.map(({ file }) => file)).size;
-  return [
-    `${String(counted.length)} uses of strings in ${String(using)} of ${String(files.length)} files: ${kindsOf(counted)}`,
-    `Apart from these, ${String(apart.length)} in the wording of diagnostics: ${kindsOf(apart)}`,
-  ].join('\n');
+  const total = `${String(counted.length)} uses of strings in ${String(using)} of ${String(files.length)} files: ${kindsOf(counted)}`;
+  if (all) {
+    return total;
+  }
+  const apart = uses.filter(({ basis }) => basis === 'diagnostic');
+  return `${total}\nApart from these, ${String(apart.length)} in the wording of diagnostics: ${kindsOf(apart)}`;
 }
 
-const [directory] = process.argv.slice(2);
-if (directory === undefined) {
-  console.error('Say which directory to count: pnpm strings src');
+const { values, positionals } = parseArgs({
+  options: { all: { type: 'boolean', default: false } },
+  allowPositionals: true,
+});
+const [directory, ...others] = positionals;
+if (directory === undefined || others.length > 0) {
+  console.error('Say which one directory to count: pnpm strings src');
   process.exitCode = 1;
 } else {
-  console.log(report(resolve(directory)));
+  console.log(report(resolve(directory), values.all));
 }

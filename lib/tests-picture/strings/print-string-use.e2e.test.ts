@@ -24,8 +24,8 @@ const SOURCE = `export function shout(text: string): string {
 
 let project = '';
 
-function count(directory: string): Promise<{ stdout: string }> {
-  return run(process.execPath, ['--import', 'tsx', COMMAND, join(project, directory)]);
+function count(directory: string, ...options: string[]): Promise<{ stdout: string }> {
+  return run(process.execPath, ['--import', 'tsx', COMMAND, ...options, join(project, directory)]);
 }
 
 beforeEach(async () => {
@@ -35,7 +35,10 @@ beforeEach(async () => {
   await mkdir(join(project, 'empty'));
   await writeFile(
     join(project, 'tsconfig.json'),
-    JSON.stringify({ compilerOptions: { strict: true, types: [] }, include: ['source'] }),
+    JSON.stringify({
+      compilerOptions: { strict: true, types: [], skipLibCheck: true },
+      include: ['source'],
+    }),
   );
   await writeFile(join(project, 'source', 'shout.ts'), SOURCE);
   await writeFile(join(project, 'source', 'none.ts'), 'export const one = 1;\n');
@@ -56,6 +59,21 @@ describe('the count of string use', () => {
     );
   });
 
+  it('counts a name that only looks like a diagnostic, and the wider uses, when asked for all', async () => {
+    await writeFile(
+      join(project, 'source', 'catalogue.ts'),
+      'export const catalogue = (of: string): string => `${String(of)}!`;\n',
+    );
+
+    const { stdout } = await count('source', '--all');
+
+    expect(stdout).toBe('5 uses of strings in 2 of 3 files: S2 I0 J0 R0 T3 C0 W0 M0 G0 Y0\n');
+  });
+
+  it('refuses an option it does not have', async () => {
+    await expect(count('source', '--al')).rejects.toMatchObject({ code: 1 });
+  });
+
   it('refuses a folder with no source, which would otherwise count as none', async () => {
     await expect(count('empty')).rejects.toMatchObject({
       code: 1,
@@ -65,6 +83,31 @@ describe('the count of string use', () => {
 
   it('refuses source that does not compile, whose types would be missing from the count', async () => {
     await writeFile(join(project, 'source', 'broken.ts'), `import 'missing-package';\n`);
+
+    await expect(count('source')).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining('does not compile'),
+    });
+  });
+
+  it.each([
+    ['source', 'beside.ts', `export { name } from 'missing-package';\n`],
+    ['declarations', 'beside.d.ts', `export { name } from 'missing-package';\n`],
+  ])('refuses a project broken outside the folder, in %s', async (_what, file, broken) => {
+    await writeFile(join(project, file), broken);
+    await writeFile(
+      join(project, 'source', 'uses.ts'),
+      `import { name } from '../beside.js';\nexport const cut = name.trim().slice(1);\n`,
+    );
+
+    await expect(count('source')).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringMatching(/beside\S* does not compile/),
+    });
+  });
+
+  it('refuses a configuration that cannot be read', async () => {
+    await writeFile(join(project, 'tsconfig.json'), '{ "compilerOptions": { "strict": tru } }');
 
     await expect(count('source')).rejects.toMatchObject({
       code: 1,

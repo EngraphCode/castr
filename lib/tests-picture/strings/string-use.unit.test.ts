@@ -10,13 +10,16 @@ import { isCountedFile, stringUsesIn, totalsOf, type StringUse } from './string-
 
 /** The few globals the fixtures need, so that no library file is read. */
 const GLOBALS = `
-interface Array<T> { length: number; [index: number]: T; join(separator?: string): string; at(index: number): T }
+interface Array<T> { length: number; [index: number]: T; join(separator?: string): string; at(index: number): T; slice(start: number): T[]; includes(part: T): boolean; toString(): string }
 interface ReadonlyArray<T> { readonly length: number; readonly [index: number]: T }
-interface String { length: number; [index: number]: string; trim(): string; charAt(index: number): string; toString(): string }
+interface String { length: number; [index: number]: string; trim(): string; slice(start: number): string; includes(part: string): boolean; charAt(index: number): string; toString(): string; toLocaleString(): string; localeCompare(other: string): number }
 interface RegExp { test(text: string): boolean }
-interface Boolean {} interface Number {} interface Object {} interface IArguments {}
+interface Boolean {} interface Number { toFixed(digits: number): string; toString(): string } interface Object {} interface IArguments {}
 interface Function {} interface CallableFunction {} interface NewableFunction {}
-declare const JSON: { stringify(value: object): string };
+declare const JSON: { stringify(value: object): string; parse(text: string): any };
+declare const String: { new (of: unknown): String; (of: unknown): string; fromCharCode(code: number): string };
+declare const RegExp: { new (text: string): RegExp; (text: string): RegExp };
+declare class Set<T> { constructor(of?: string | T[]) }
 declare const Array: { from(value: string | number[]): string[] };
 declare class Error { constructor(message?: string) }
 declare class CodeBlockWriter { write(text: string): void }
@@ -27,6 +30,8 @@ declare const file: { addStatements(text: string): void; addFunction(of: object)
 declare const pattern: RegExp;
 declare const text: string;
 declare const maybe: string | undefined;
+declare const either: string | string[];
+declare const anything: any;
 declare const count: number;
 declare const list: string[];
 declare function keep(...values: unknown[]): void;
@@ -56,7 +61,7 @@ function usesIn(source: string): StringUse[] {
 }
 
 function kindsIn(source: string): string[] {
-  return usesIn(source).map(({ kind, diagnostic }) => (diagnostic ? `${kind} apart` : kind));
+  return usesIn(source).map(({ kind, basis }) => (basis === 'counted' ? kind : `${kind} ${basis}`));
 }
 
 describe('one use of each kind', () => {
@@ -67,6 +72,11 @@ describe('one use of each kind', () => {
     ['S', 'a method of a string', `keep(text.trim());`],
     ['S', 'a method of a string that may be absent', `keep(maybe?.trim());`],
     ['S', 'a method of a string type parameter', `<T extends string>(of: T) => of.trim();`],
+    ['S', 'a string or nothing by type parameter', `<T extends string>(of?: T) => of?.trim();`],
+    ['S', 'a method a string shares with a list', `keep(either.slice(1));`],
+    ['S', 'a search in a string or a list', `keep(either.includes('a'));`],
+    ['I', 'an index into a string or a list', `keep(either[0]);`],
+    ['I', 'a loop over a string or a list', `for (const one of either) keep(one);`],
     ['I', 'a character by index', `keep(text[0]);`],
     ['I', 'a character by method', `keep(text.charAt(0));`],
     ['I', 'a loop over characters', `for (const one of text) keep(one);`],
@@ -115,10 +125,14 @@ describe('a near miss', () => {
 
 describe('a use inside a diagnostic', () => {
   it.each([
-    ['T apart', 'a thrown template', 'throw `a${text}`;'],
-    ['C apart', 'an argument of an error', `keep(new Error('a' + text));`],
-    ['J apart', 'a message', `const message = list.join(',');`],
-    ['Y apart', 'a function named for it', `function describeIt() { return JSON.stringify({}); }`],
+    ['T diagnostic', 'a thrown template', 'throw `a${text}`;'],
+    ['C diagnostic', 'an argument of an error', `keep(new Error('a' + text));`],
+    ['J diagnostic', 'a message', `const message = list.join(',');`],
+    [
+      'Y diagnostic',
+      'a function named for it',
+      `function describeIt() { return JSON.stringify({}); }`,
+    ],
     [
       'T',
       'a function within one named for it',
@@ -133,17 +147,49 @@ describe('a use inside a diagnostic', () => {
 describe('a use', () => {
   it('says what it is and where', () => {
     expect(usesIn(`keep(1);\nkeep(text.trim());`)).toEqual([
-      { kind: 'S', diagnostic: false, name: 'trim', file: 'fixture.ts', line: 2 },
+      { kind: 'S', basis: 'counted', name: 'trim', file: 'fixture.ts', line: 2 },
     ]);
   });
 
-  it('is counted under its kind, or as D where it is set apart', () => {
+  it('is totalled under its kind', () => {
     expect(totalsOf(usesIn('keep(`a${text}`, text.trim()); throw `a${text}`;'))).toEqual({
       ...totalsOf([]),
       S: 1,
-      T: 1,
-      D: 1,
+      T: 2,
     });
+  });
+});
+
+describe('a use that only the wider count holds', () => {
+  it.each([
+    ['S', 'a method of a string on what may be anything', `keep(anything.trim());`],
+    ['I', 'a character of what may be anything', `keep(anything.charAt(0));`],
+    ['S', 'a conversion by function', `keep(String(count));`],
+    ['S', 'a string object', `keep(new String(count));`],
+    ['S', 'a list as text', `keep(list.toString());`],
+    ['S', 'a string or a list as text', `keep(either.toString());`],
+    ['S', 'what may be anything as text', `keep(anything.toString());`],
+    ['S', 'a number as text', `keep((1).toFixed(2));`],
+    ['S', 'a character code as text', `keep(String.fromCharCode(1));`],
+    ['R', 'a regular expression made by a call', `keep(RegExp('a'));`],
+    ['I', 'a character taken by a pattern', `const [first] = text;`],
+    ['I', 'a character taken by the pattern of a parameter', `([first]: string) => first;`],
+    ['I', 'a character taken by the pattern of a loop', `for (const [first] of list) keep(first);`],
+    ['I', 'a character assigned by a pattern', `let first; [first] = text;`],
+    ['I', 'a set of characters', `keep(new Set(text));`],
+    ['Y', 'JSON that is read', `keep(JSON.parse(text));`],
+  ])('is 1 %s for %s', (kind, _what, source) => {
+    expect(kindsIn(source)).toEqual([`${kind} wider`]);
+  });
+
+  it.each([
+    ['a method no string has, on what may be anything', `anything.convert();`],
+    ['a comparison of what may be anything', `keep(anything.localeCompare('a'));`],
+    ['an element taken from a list', `const [first] = list;`],
+    ['a set of a list', `keep(new Set(list));`],
+    ['an assignment of text', `let copy = ''; copy = text;`],
+  ])('is not %s', (_what, source) => {
+    expect(kindsIn(source)).toEqual([]);
   });
 });
 

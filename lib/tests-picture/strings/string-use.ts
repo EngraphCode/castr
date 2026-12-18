@@ -2,17 +2,35 @@
  * Counts where source code works on text: every use of strings, by kind, as the type
  * checker sees it.
  *
- * A use that only words a diagnostic is marked, and is totalled apart. Whether it is one
- * is decided by names alone, so it is a convention and not a proof.
+ * A value that may be a string is taken for one: a method that `string | string[]` shares
+ * is a use.
+ *
+ * Each use says on what basis it is counted. The first count made of Castr held the
+ * `counted` ones alone, so the others are marked and that count can still be compared. A
+ * measure that has to reach zero takes every basis: what words a diagnostic is decided by
+ * names alone, and `catalogue` holds `log`.
  *
  * One expression may be more than one use: a regular expression that is written and tested
- * in one place counts twice. Three things are not seen: text with no substitution, a text
- * property of a ts-morph node that is not given in a call that adds one, and text held in
- * a field.
+ * in one place counts twice.
+ *
+ * Not seen, on any basis:
+ *
+ * - text with no substitution, and text held in a field;
+ * - a text property of a ts-morph node that is not given in a call that adds one;
+ * - text passed as an `Iterable<string>`, an `ArrayLike<string>` or a structural type, and
+ *   taken apart there;
+ * - what is done to a value of type `any` other than by a method a string has: an index, a
+ *   loop, a spread, or an addition whose other side is not a string;
+ * - text taken apart by an object pattern, or given to a function that reads it, such as
+ *   `Number`, `parseInt`, `encodeURIComponent` or one of a library other than lodash;
+ * - text made by a method this file does not name, such as one of a class of one's own;
+ * - a string method that is not called where it is named, and lodash imported whole.
  */
 
 import {
   forEachChild,
+  isArrayBindingPattern,
+  isArrayLiteralExpression,
   isBinaryExpression,
   isBlock,
   isCallExpression,
@@ -45,7 +63,7 @@ import {
 } from 'typescript';
 
 /**
- * - `S`: a string function of lodash, or a method of a string
+ * - `S`: a string function of lodash, a method of a string, or text made from another value
  * - `I`: access to the characters of a string
  * - `J`: an array joined into a string
  * - `R`: a regular expression
@@ -54,14 +72,20 @@ import {
  * - `W`: a call to a ts-morph `CodeBlockWriter`
  * - `M`: text given to ts-morph as part of a node
  * - `G`: the text of a syntax node
- * - `Y`: a value written as JSON
+ * - `Y`: a value written as JSON, or read from it
  */
 type StringUseKind = 'S' | 'I' | 'J' | 'R' | 'T' | 'C' | 'W' | 'M' | 'G' | 'Y';
 
+/**
+ * - `counted`: the first count made of Castr held it
+ * - `diagnostic`: it is named as if it words a diagnostic
+ * - `wider`: the first count did not look for it
+ */
+type Basis = 'counted' | 'diagnostic' | 'wider';
+
 export interface StringUse {
   readonly kind: StringUseKind;
-  /** The use words a diagnostic, so a total sets it apart from its kind. */
-  readonly diagnostic: boolean;
+  readonly basis: Basis;
   readonly name: string;
   readonly file: string;
   readonly line: number;
@@ -71,6 +95,7 @@ export interface StringUse {
 interface Found {
   readonly kind: StringUseKind;
   readonly name: string;
+  readonly wider?: true;
 }
 
 /** The kinds that can word a diagnostic, and so can be set apart. */
@@ -109,6 +134,21 @@ const CHARACTER_METHODS: ReadonlySet<string> = new Set([
 /** Methods of a string that neither read nor make text. */
 const NEUTRAL_METHODS: ReadonlySet<string> = new Set(['localeCompare', 'toString', 'valueOf']);
 
+/** Methods that make text from a value that is not text. */
+const MAKING_METHODS: ReadonlySet<string> = new Set([
+  'toString',
+  'toLocaleString',
+  'toFixed',
+  'toExponential',
+  'toPrecision',
+  'toISOString',
+  'toUTCString',
+  'toDateString',
+  'toTimeString',
+  'toLocaleDateString',
+  'toLocaleTimeString',
+]);
+
 const TEXT_PROPERTIES: ReadonlySet<string> = new Set([
   'initializer',
   'type',
@@ -133,25 +173,45 @@ export function isCountedFile(relativePath: string): boolean {
   return relativePath.endsWith('.ts') && !NOT_COUNTED.test(`/${relativePath}`);
 }
 
-function isText(type: Type): boolean {
-  const textual = TypeFlags.StringLike | TypeFlags.TemplateLiteral | TypeFlags.StringMapping;
-  return (type.flags & textual) !== 0 || (type.isIntersection() && type.types.some(isText));
+/** How much of a type is text: every value of it, some, or none. */
+type TextIn = 'all' | 'some' | 'none';
+
+function textInType(type: Type, checker: TypeChecker): TextIn {
+  if ((type.flags & TypeFlags.StringLike) !== 0) {
+    return 'all';
+  }
+  if (type.isUnion()) {
+    const parts = type.types
+      .filter(({ flags }) => (flags & (TypeFlags.Undefined | TypeFlags.Null)) === 0)
+      .map((part) => textInType(part, checker));
+    if (parts.length > 0 && parts.every((part) => part === 'all')) {
+      return 'all';
+    }
+    return parts.some((part) => part !== 'none') ? 'some' : 'none';
+  }
+  if (type.isIntersection()) {
+    return type.types.some((part) => textInType(part, checker) !== 'none') ? 'all' : 'none';
+  }
+  const constraint =
+    (type.flags & TypeFlags.Instantiable) === 0 ? undefined : checker.getBaseConstraintOfType(type);
+  return constraint === undefined || constraint === type ? 'none' : textInType(constraint, checker);
 }
 
-/** Whether an expression is a string wherever it is present at all. */
+function textIn(node: Node, checker: TypeChecker): TextIn {
+  return textInType(checker.getTypeAtLocation(node), checker);
+}
+
+/** Whether an expression may be a string. */
 function isString(node: Node, checker: TypeChecker): boolean {
-  const own = checker.getTypeAtLocation(node);
-  const type =
-    (own.flags & TypeFlags.TypeParameter) === 0
-      ? own
-      : (checker.getBaseConstraintOfType(own) ?? own);
-  if (!type.isUnion()) {
-    return isText(type);
-  }
-  const present = type.types.filter(
-    ({ flags }) => (flags & (TypeFlags.Undefined | TypeFlags.Null)) === 0,
+  return textIn(node, checker) !== 'none';
+}
+
+/** Whether an expression may be anything, and a method of it is one that strings have. */
+function isStringMethodOfAny(of: Node, name: string, checker: TypeChecker): boolean {
+  return (
+    (checker.getTypeAtLocation(of).flags & TypeFlags.Any) !== 0 &&
+    checker.getApparentType(checker.getStringType()).getProperty(name) !== undefined
   );
-  return present.length > 0 && present.every(isText);
 }
 
 function typeNameOf(node: Node, checker: TypeChecker): string {
@@ -226,6 +286,17 @@ function lodashUse(
   return LODASH_STRING_FUNCTIONS.has(called) && ofText ? { kind: 'S', name } : undefined;
 }
 
+/** Text made from another value by a function, and a regular expression made by one. */
+function conversionUse(call: CallExpression): Found | undefined {
+  const called = call.expression.getText();
+  if (called === 'RegExp') {
+    return { kind: 'R', name: called, wider: true };
+  }
+  const makes =
+    called === 'String' || called === 'String.fromCharCode' || called === 'String.fromCodePoint';
+  return makes ? { kind: 'S', name: called, wider: true } : undefined;
+}
+
 /** A method call is at most one use: the first of these that it is. */
 function methodUse(call: CallExpression, checker: TypeChecker): Found | undefined {
   if (!isPropertyAccessExpression(call.expression)) {
@@ -238,6 +309,9 @@ function methodUse(call: CallExpression, checker: TypeChecker): Found | undefine
   }
   if (name === 'stringify' && of.getText() === 'JSON') {
     return { kind: 'Y', name: 'JSON.stringify' };
+  }
+  if (name === 'parse' && of.getText() === 'JSON') {
+    return { kind: 'Y', name: 'JSON.parse', wider: true };
   }
   if (name === 'test' || name === 'exec') {
     return typeNameOf(of, checker).includes('RegExp') ? { kind: 'R', name } : undefined;
@@ -260,10 +334,17 @@ function methodUse(call: CallExpression, checker: TypeChecker): Found | undefine
   if (name === 'addStatements') {
     return { kind: 'M', name };
   }
-  if (!isString(of, checker) || NEUTRAL_METHODS.has(name)) {
+  if (MAKING_METHODS.has(name) && textIn(of, checker) !== 'all') {
+    return { kind: 'S', name, wider: true };
+  }
+  if (NEUTRAL_METHODS.has(name)) {
     return undefined;
   }
-  return { kind: CHARACTER_METHODS.has(name) ? 'I' : 'S', name };
+  const kind = CHARACTER_METHODS.has(name) ? 'I' : 'S';
+  if (isString(of, checker)) {
+    return { kind, name };
+  }
+  return isStringMethodOfAny(of, name, checker) ? { kind, name, wider: true } : undefined;
 }
 
 function isAddition(node: Node): node is BinaryExpression {
@@ -322,17 +403,51 @@ function syntaxUse(node: Node, checker: TypeChecker): Found | undefined {
   return undefined;
 }
 
+/** A string taken apart without naming a character or a method, or made an object. */
+function widerSyntaxUse(node: Node, checker: TypeChecker): Found | undefined {
+  if (isArrayBindingPattern(node) && isString(node, checker)) {
+    return { kind: 'I', name: 'pattern', wider: true };
+  }
+  if (
+    isBinaryExpression(node) &&
+    node.operatorToken.kind === SyntaxKind.EqualsToken &&
+    isArrayLiteralExpression(node.left) &&
+    isString(node.right, checker)
+  ) {
+    return { kind: 'I', name: 'pattern', wider: true };
+  }
+  if (!isNewExpression(node)) {
+    return undefined;
+  }
+  const made = node.expression.getText();
+  if (made === 'String') {
+    return { kind: 'S', name: 'new String', wider: true };
+  }
+  const [first] = node.arguments ?? [];
+  return made === 'Set' && first !== undefined && isString(first, checker)
+    ? { kind: 'I', name: 'new Set', wider: true }
+    : undefined;
+}
+
+function basisOf({ kind, wider }: Found, node: Node): Basis {
+  if (wider === true) {
+    return 'wider';
+  }
+  return WORDING.has(kind) && isInDiagnostic(node) ? 'diagnostic' : 'counted';
+}
+
 function usesInFile(file: SourceFile, checker: TypeChecker): readonly StringUse[] {
   const lodash = lodashNamesIn(file);
   const uses: StringUse[] = [];
   const visit = (node: Node): void => {
     const found = isCallExpression(node)
-      ? (lodashUse(node, lodash, checker) ?? methodUse(node, checker))
-      : syntaxUse(node, checker);
+      ? (lodashUse(node, lodash, checker) ?? conversionUse(node) ?? methodUse(node, checker))
+      : (syntaxUse(node, checker) ?? widerSyntaxUse(node, checker));
     if (found !== undefined) {
       uses.push({
-        ...found,
-        diagnostic: WORDING.has(found.kind) && isInDiagnostic(node),
+        kind: found.kind,
+        basis: basisOf(found, node),
+        name: found.name,
         file: file.fileName,
         line: file.getLineAndCharacterOfPosition(node.getStart()).line + 1,
       });
@@ -349,11 +464,11 @@ export function stringUsesIn(program: Program, files: readonly SourceFile[]): St
   return files.flatMap((file) => usesInFile(file, checker));
 }
 
-/** How many uses there are of each kind, and as `D` those that word a diagnostic. */
-export function totalsOf(uses: readonly StringUse[]): Record<StringUseKind | 'D', number> {
-  const totals = { S: 0, I: 0, J: 0, R: 0, T: 0, C: 0, W: 0, M: 0, G: 0, Y: 0, D: 0 };
-  for (const { kind, diagnostic } of uses) {
-    totals[diagnostic ? 'D' : kind] += 1;
+/** How many of the uses there are of each kind. */
+export function totalsOf(uses: readonly StringUse[]): Record<StringUseKind, number> {
+  const totals = { S: 0, I: 0, J: 0, R: 0, T: 0, C: 0, W: 0, M: 0, G: 0, Y: 0 };
+  for (const { kind } of uses) {
+    totals[kind] += 1;
   }
   return totals;
 }
