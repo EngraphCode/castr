@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-import { normalize } from '@scalar/openapi-parser';
+import { parse } from 'yaml';
 
 import { createCastrConvert, type DocumentOutput } from '../cases/castr-convert.js';
+import type { Generator } from '../cases/generator.js';
+import { todayGenerator } from '../cases/today-generator.js';
 import { isJsonObject, type JsonObject } from '../rows/json.js';
 
 import { documentCell, statedVersion, type DocumentCell } from './document-cell.js';
@@ -38,12 +40,14 @@ function cellOf<Held>(
 /**
  * Runs Castr on every document, from the file a consumer would give it, and says what
  * each output came to. A document Castr converts is not thereby right: the cells of the
- * rows say that, construct by construct.
+ * rows say that, construct by construct. The generator is today's unless another is
+ * given.
  */
 export async function runDocuments(
   documents: readonly PictureDocument[],
+  generator: Generator = todayGenerator,
 ): Promise<readonly DocumentLine[]> {
-  const castr = await createCastrConvert();
+  const castr = await createCastrConvert(generator);
   const lines: DocumentLine[] = [];
   try {
     for (const document of documents) {
@@ -69,12 +73,11 @@ export async function runDocuments(
 }
 
 /**
- * A document as plain values, parsed from its file as JSON or as YAML. The parser is the
- * one Castr depends on, used here only to parse: nothing is resolved, upgraded or
- * checked.
+ * A document as plain values, parsed from its file as YAML, which JSON is written in
+ * too. Nothing is resolved, upgraded or checked.
  */
 export function readDocument(document: PictureDocument): JsonObject {
-  const parsed: unknown = normalize(readFileSync(`${PACKAGE}${document.file}`, 'utf8'));
+  const parsed: unknown = parse(readFileSync(`${PACKAGE}${document.file}`, 'utf8'));
   if (!isJsonObject(parsed)) {
     throw new Error(`${document.file} does not hold an object`);
   }

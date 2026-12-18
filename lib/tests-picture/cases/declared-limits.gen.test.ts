@@ -21,6 +21,7 @@ import {
 import { referenceFor } from './reference.js';
 import { documentFor } from './schema-case.js';
 import { SCHEMA_CASES } from './schema-cases.js';
+import { todayGenerator } from './today-generator.js';
 
 const PROTO = '__proto__';
 
@@ -40,7 +41,7 @@ describe('a property named `__proto__` (SPEC-P-7)', () => {
     // an own property of that name, which is what a value read from a response holds.
     const value: unknown = JSON.parse('{"a": 1, "__proto__": "not a number"}');
     const reference = referenceFor(document);
-    const castr = await createCastrConvert();
+    const castr = await createCastrConvert(todayGenerator);
     try {
       const converted = await castr.convert(document, [value]);
 
@@ -69,7 +70,7 @@ describe('`format: uri`, written `z.url()` (SPEC-P-8)', () => {
 
   it('differs from the source in both directions, on the strings the clause names', async () => {
     const reference = referenceFor(document);
-    const castr = await createCastrConvert();
+    const castr = await createCastrConvert(todayGenerator);
     try {
       const converted = await castr.convert(document, differing);
       const zodAccepts = (value: string): boolean =>
