@@ -1,9 +1,10 @@
 ---
 title: The model's design (SPEC-N-1)
-status: active
-lane: active
+status: superseded
+lane: archive
 created: 2026-11-24
-last_updated: 2026-11-24
+last_updated: 2026-12-18
+superseded_by: .agent/plans/active/ast-only-castr.md
 destination: docs/SPECIFICATION.md
 parent: castr-course.md
 owner_directive: >-

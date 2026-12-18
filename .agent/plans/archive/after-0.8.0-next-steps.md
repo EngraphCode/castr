@@ -1,9 +1,10 @@
 ---
 title: After specification 0.8.0 — the next steps
-status: active
-lane: active
+status: superseded
+lane: archive
 created: 2026-11-22
-last_updated: 2026-11-23
+last_updated: 2026-12-18
+superseded_by: .agent/plans/active/ast-only-castr.md
 destination: docs/SPECIFICATION.md
 parent: castr-course.md
 owner_directive: >-
@@ -1279,7 +1280,7 @@ step it names starts.
 
 ## What is not in this plan
 
-- The example input library ([its plan](example-input-library.md)) continues at EC-1 and
+- The example input library ([its plan](../active/example-input-library.md)) continues at EC-1 and
   is not ordered here.
 - HOME and MOVE stay in the course. Nothing moves until the picture reads right.
 - Kinds for the refusals of a JSON Schema reader and of a Zod reader: written by the

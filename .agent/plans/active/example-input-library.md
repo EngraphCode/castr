@@ -177,6 +177,10 @@ Each is taken from the survey's evidence and is open to the owner to strike.
   documents; the meta-schemas reuse it.
 - **C2-GATE before EC-4 and EC-5 (blocking).** The JSON Schema tranches wait until work on
   SPEC-C-2 begins, by the owner's decision of 18 November 2026; EC-7 follows EC-5.
+- **The plan in force (since 18 December 2026).** [The plan for an AST-only Castr](ast-only-castr.md)
+  replaced [the course](../archive/castr-course.md), which this plan calls "the course".
+  Its wave T-EC carries EC-1, EC-2, EC-3 and EC-6, its unit T4.1 is the first reader of the
+  library, and its Part D holds "MOVE: what travels".
 - **The course (since 18 November 2026, this plan precedes MOVE).** Until that day the plan
   sat beside the course and gated nothing in it. By the owner's decisions of 18 November
   the state Castr reaches before MOVE includes the library's standard on its OpenAPI

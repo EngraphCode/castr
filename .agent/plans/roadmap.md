@@ -3,10 +3,10 @@
 ## Current execution
 
 The destination is [the specification](../../docs/SPECIFICATION.md), ratified and changed
-only by an approved amendment. The [course plan](active/castr-course.md) is the primary
-active plan, with two companions: [after-0.8.0-next-steps.md](active/after-0.8.0-next-steps.md),
-the one statement of what is next, and [model-design.md](active/model-design.md), the
-design of the model (SPEC-N-1), which comes first. The
+only by an approved amendment. The [plan for an AST-only Castr](active/ast-only-castr.md),
+approved by the owner on 18 December 2026, is the primary active plan and the one statement
+of what is next. Its companion is the [example-input library](active/example-input-library.md).
+The plans it replaced are in the [archive](archive/). The
 [correction thread](../memory/operational/threads/castr-correction.next-session.md)
 owns the next landing. The superseded
 [documentation and fidelity correction](archive/castr-documentation-and-fidelity-correction.md)
@@ -98,7 +98,7 @@ not a plan promotion, native graph-format commitment or change to full JSON Sche
 
 - The [proof programme](proof-programme/parent-plan.md) remains unfinished; its
   queue and original acceptance remain authoritative.
-- The [loop review](active/proof-programme-loop-review.md) has completed R1–R6
+- The [loop review](archive/proof-programme-loop-review.md), archived, has completed R1–R6
   rows; C09 must verify the original evidence and stage its lifecycle completion.
   It is not the primary active plan.
 - [Paused workstreams](current/paused/README.md) retain their named obligations;

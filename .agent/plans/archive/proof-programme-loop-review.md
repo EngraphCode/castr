@@ -1,9 +1,10 @@
 ---
 title: Proof-Programme Loop Review — general analysis, plan, queues, routine, skills, opportunities
-status: active
-lane: active
+status: superseded
+lane: archive
 created: 2026-08-24
-last_updated: 2026-08-24
+last_updated: 2026-12-18
+superseded_by: .agent/plans/active/ast-only-castr.md
 owner_directive: >-
   "Review the Castr project including the plan, the queues, the routine
   definition, the associated skills. ... [the] work is not only about the

@@ -1,5 +1,10 @@
 # Castr correction
 
+> **The plan in force, 18 December 2026.** The owner approved
+> [the plan for an AST-only Castr](../../../plans/active/ast-only-castr.md). It is the one
+> statement of what is next. Where this record gives another order of work, or names a plan
+> now in the archive as the authority, that plan governs.
+
 ## Start here: 28 November 2026, a wrap across a compaction
 
 Written by Firefly binds Tallow (session prefix 5196d5) at the owner's word of
@@ -61,7 +66,7 @@ changed after the rest of this section was written:
 
 ### Where the work stands
 
-The design step (M4) of [the plan](../../../plans/active/model-design.md). **None of
+The design step (M4) of [the plan](../../../plans/archive/model-design.md). **None of
 the plan's six proofs is met.** One whole reworking of the structure remains.
 
 - **The third trial** is `core-proposal-third-trial.md` under
@@ -171,7 +176,7 @@ the assumptions reviewer first.
 
 | What                                                                                         | Where                                                                                      |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| The plan, its proofs and its limit                                                           | `.agent/plans/active/model-design.md`                                                      |
+| The plan, its proofs and its limit                                                           | `.agent/plans/archive/model-design.md`                                                     |
 | Every choice with what decided it                                                            | the step log, in the section below this one                                                |
 | The cases, and the tests that run them                                                       | `.agent/analysis-and-reports/model-design-cases-2026-11-25.md`; `lib/tests-picture/cases/` |
 | The second trial, the three attacks on it, the third trial, its dispositions, the reflection | `.agent/research/model-design-2026-11-24/`                                                 |
