@@ -40,7 +40,8 @@ overrides:
   typescript: '^6.0.3'
   # Security floors for vulnerable transitives (pnpm audit; first batch
   # 2026-07-03, refreshed to audit-zero 2026-08-26, raised and extended for
-  # the 30 Dependabot alerts of 2026-11-02). Every floor is CAPPED to
+  # the 30 Dependabot alerts of 2026-11-02 and the 11 audit findings of
+  # 2026-12-18). Every floor is CAPPED to
   # the consumer's declared supported major (caret / explicit union, never an
   # open-ended >=) so a future currency pass cannot silently force a major the
   # consumer does not support once it clears the release-age window. Remove
@@ -65,7 +66,7 @@ overrides:
   #   GHSA-w74x-v6f9-j3xg, GHSA-wjr9-j795-jxcr); ajv declares ^3.0.1
   # - nanoid + postcss via madge's detective chain (GHSA-2v37-7h3g-55p8,
   #   GHSA-fxqj-rqcc-2cmp); consumers declare ^3 / ^8; postcss raised to
-  #   ^8.5.30 on 2026-11-02, the floor vite 8.3 declares; nanoid scoped to
+  #   ^8.5.35 on 2026-12-18, the floor vite 8.4.4 declares; nanoid scoped to
   #   the 3.x line on 2026-11-02, because @scalar/types declares ^5.1.6 and
   #   the unscoped key had forced it down to 3.x
   # - qs via express + body-parser in the @modelcontextprotocol/sdk chain
@@ -82,12 +83,18 @@ overrides:
   #   change-controlled specification (docs/SPECIFICATION.md, SPEC-CC-1)
   # - vite via vitest, which declares ^6 || ^7 || ^8; capped to the resolved
   #   8.x (GHSA-587h-7wmj-h5pm, GHSA-9jrq-w75r-8gcw, GHSA-698v-4r3x-3vcv,
-  #   GHSA-r825-w8mm-5pxw, GHSA-rq7h-c2jc-7f22)
+  #   GHSA-r825-w8mm-5pxw, GHSA-rq7h-c2jc-7f22; 2026-12-18:
+  #   GHSA-p4f5-76q4-ffq7)
   # - source-map-js via @vue/compiler-* in madge's detective chain
   #   (GHSA-68fv-2mgg-jv7q); consumers declare ^1
   # - smol-toml via markdownlint-cli2, which pins 1.7.0, knip and agent-tools
   #   (GHSA-7w5x-hrqm-74c2; 2026-11-02: GHSA-r4xh-jqrq-34v2); consumers
   #   declare 1.x
+  # - ws via ink, which declares ^8.20.0 (GHSA-37g9-w4hg-h9qr)
+  # - cross-spawn via eslint (^7.0.6) and @modelcontextprotocol/sdk (^7.0.5)
+  #   (GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh, GHSA-ghv9-86vm-4v8m)
+  # - semver via the commitlint, typescript-eslint, eslint-plugin-import-x and
+  #   eslint-plugin-sonarjs chains (GHSA-rfgr-cjwv-66j6); consumers declare ^7
   hono: '^4.13.11'
   qs: '^6.16.1'
   'js-yaml@4': '^4.3.2'
@@ -99,20 +106,26 @@ overrides:
   esbuild: '^0.28.1'
   fast-uri: '^3.1.9'
   'nanoid@3': '^3.3.18'
-  postcss: '^8.5.30'
+  postcss: '^8.5.35'
   'js-yaml@5': '^5.4.1'
   markdown-it: '^14.3.3'
-  vite: '^8.1.6'
+  vite: '^8.3.7'
   source-map-js: '^1.2.2'
+  ws: '^8.23.0'
+  cross-spawn: '^7.1.1'
+  semver: '^7.8.6'
   # Forced majors, by the owner's decision card of 2026-11-02. These are the
   # only floors above their consumers' declared majors: minimatch has no
-  # patched 10.x, so while it stays below 11.0.1 main carries an open alert
+  # patched 10.x, so while it stays below 11.0.8 main carries an open alert
   # and nothing but alert cures can merge (docs/SPECIFICATION.md, SPEC-G-1).
-  # A check:ci trial with these floors on 2026-11-02 failed only on
+  # A check:ci trial on 2026-11-02, with minimatch ^11.0.1 and glob ^14.0.2,
+  # failed only on
   # eslint-plugin-import-x's makeRe import, which the patch below cures.
   # Remove each floor, and the patch, once every consumer declares the
   # patched major.
-  # - minimatch 11 (GHSA-g3hv-75wg-m249). eslint, @eslint/config-array,
+  # - minimatch 11 (GHSA-g3hv-75wg-m249; 2026-12-18: GHSA-cf2h-pxjq-68xw,
+  #   GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, patched by 11.0.8).
+  #   eslint, @eslint/config-array,
   #   @typescript-eslint/typescript-estree, eslint-plugin-sonarjs,
   #   eslint-plugin-import-x and @ts-morph/common declare ^10 (import-x
   #   ^9 || ^10). minimatch 11 removed makeRe, which eslint-plugin-import-x
@@ -125,13 +138,14 @@ overrides:
   #   GHSA-qhr7-859c-m2p7 and GHSA-6j4f-fj2g-mc7p, so brace-expansion needs
   #   no floor of its own.
   # - glob 14, because glob 13 calls minimatch 10 internals that 11 removed;
-  #   it also clears GHSA-3g3m-2fjr-6pw4. rimraf declares ^13.
+  #   it also clears GHSA-3g3m-2fjr-6pw4 and, from 14.0.6,
+  #   GHSA-qxr8-q827-836c and GHSA-c6wh-w8c3-cv3g. rimraf declares ^13.
   # - katex 0.19 (GHSA-238p-pmpm-9mq7). micromark-extension-math declares
   #   ^0.16; KaTeX deprecated 0.18.x ("Accidentally published with breaking
   #   changes. Use 0.19.0 instead"). markdownlint uses only the math syntax
   #   extension; KaTeX loads through the package entry but is never called.
-  minimatch: '^11.0.1'
-  glob: '^14.0.2'
+  minimatch: '^11.0.8'
+  glob: '^14.0.6'
   katex: '^0.19.0'
 
 patchedDependencies:
