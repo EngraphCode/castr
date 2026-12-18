@@ -5,6 +5,9 @@
  * are read from `model.ts` through the compiler, so this is an end-to-end test.
  */
 
+import { fileURLToPath } from 'node:url';
+
+import { Project } from 'ts-morph';
 import { describe, it, expect } from 'vitest';
 
 import { loadDefinition } from '../rows/definitions.js';
@@ -103,6 +106,39 @@ describe('the elements of the prototype', () => {
   });
 });
 
+/** Compiles one shape beside the prototype and counts what the compiler objects to in it. */
+function objectionsTo(shape: string): number {
+  const project = new Project({ compilerOptions: { strict: true, noEmit: true } });
+  const beside = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
+  project.addSourceFileAtPath(beside('model.ts'));
+  const file = project.createSourceFile(
+    beside('in-memory-shape.ts'),
+    `import type { Shape } from './model.js';\nexport const shape: Shape = ${shape};`,
+  );
+  return file.getPreEmitDiagnostics().length;
+}
+
+describe('the examples a schema gives', () => {
+  it('are a list of values, said of its shape', () => {
+    expect(
+      objectionsTo(
+        "{ kind: 'said', said: { examples: [{ kind: 'string', value: 'a' }, { kind: 'null' }] }, of: { kind: 'every' } }",
+      ),
+    ).toBe(0);
+  });
+
+  it('are a list of one where there is one, even if that one is an array', () => {
+    const one = "{ kind: 'array', items: [{ kind: 'string', value: 'a' }] }";
+
+    expect(
+      objectionsTo(`{ kind: 'said', said: { examples: [${one}] }, of: { kind: 'every' } }`),
+    ).toBe(0);
+    expect(
+      objectionsTo(`{ kind: 'said', said: { examples: ${one} }, of: { kind: 'every' } }`),
+    ).toBeGreaterThan(0);
+  });
+});
+
 describe('the coverage map', () => {
   it('has an entry for every kind computed, and none for a kind that is gone', () => {
     const wrong = LISTS.flatMap(([list, kinds, map]) => [
@@ -152,13 +188,11 @@ describe('the coverage map', () => {
       'Draft 2020-12 keyword format',
       'Draft 2020-12 keyword contentEncoding',
       'Draft 2020-12 keyword contentMediaType',
-      'Draft 2020-12 keyword examples',
       'Draft 2020-12 keyword contentSchema',
       'Draft-07 keyword $comment',
       'Draft-07 keyword format',
       'Draft-07 keyword contentEncoding',
       'Draft-07 keyword contentMediaType',
-      'Draft-07 keyword examples',
       'Draft 2020-12 name outside its vocabularies dependencies',
       'Draft 2020-12 name outside its vocabularies $recursiveAnchor',
       'Draft 2020-12 name outside its vocabularies $recursiveRef',

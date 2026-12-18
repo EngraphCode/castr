@@ -33,6 +33,8 @@ const ONLY_JSON_SCHEMA: Readonly<Record<string, string>> = {
   'Said.deprecated':
     'that a shape is no longer to be used; a Zod registry states it, outside the computed lists',
   'Said.description': 'words about a shape; a Zod registry states them, outside the computed lists',
+  'Said.examples':
+    'values given to show what a shape accepts, which assert nothing; OpenAPI states them too, outside the computed lists',
   'Said.title': 'a name for a person; a Zod registry states it, outside the computed lists',
   Shape: 'that a composition asserts nothing of its own; true of every format',
   'Shape[not]': 'that a value must not satisfy a shape',

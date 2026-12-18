@@ -209,6 +209,11 @@ interface Said {
   readonly title?: string;
   readonly description?: string;
   readonly default?: Constant;
+  /**
+   * Values its source gives as examples, in its order. A single example is a list of one,
+   * and one that is an array is one value, not several.
+   */
+  readonly examples?: readonly Constant[];
   readonly deprecated?: true;
   readonly direction?: 'read-only' | 'write-only';
 }

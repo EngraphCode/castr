@@ -73,7 +73,7 @@ const SHARED: Readonly<Record<string, Coverage>> = {
   default: { held: ['Said.default'] },
   readOnly: { held: ['Said.direction'] },
   writeOnly: { held: ['Said.direction'] },
-  examples: { owed: 'no element' },
+  examples: { held: ['Said.examples'] },
 };
 
 export const DRAFT_2020_12: Readonly<Record<string, Coverage>> = {
@@ -291,7 +291,7 @@ export const JSON_SCHEMA_TEXT: Readonly<Record<string, Coverage>> = {
   'JT-097': { held: ['Said.title', 'Said.description', 'Said.default'] },
   'JT-098': { owed: 'several `deprecated` values at one place: no combining rule' },
   'JT-099': { owed: 'several directions at one place: no combining rule' },
-  'JT-100': { owed: 'examples: no element' },
+  'JT-100': { owed: 'the examples of several schemas at one place: no combining rule' },
   'JT-103': { held: ['Shape[said]'] },
   'JT-105': { reading: 'the category of a keyword decides what a reader makes of it' },
   'JT-109': { held: ['Resource.id'] },
