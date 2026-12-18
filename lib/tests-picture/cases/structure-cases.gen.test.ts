@@ -13,7 +13,8 @@ import { loadDefinition } from '../rows/definitions.js';
 import { pictureRows } from '../rows/picture-rows.js';
 
 import { structureCoverageOf } from './coverage.js';
-import { RIGHT_TODAY_ENDPOINTS } from './right-today.js';
+import { recordedCells } from './right/expectations.js';
+import { JUDGED_GENERATORS } from './right/judged-generators.js';
 import { rowsWith, runStructureCases } from './run-schema-cases.js';
 import { ROWS_NO_CASE_ISOLATES, STRUCTURE_CASES } from './structure-cases.js';
 
@@ -27,35 +28,22 @@ describe('the cases for the rows of a document outside a schema', () => {
 
     expect(structureCoverageOf(rows, cased)).toEqual({ uncased: [], strays: [], repeated: [] });
   });
-
-  it('holds what the construct states on exactly the rows recorded as right', async () => {
-    const cells = await runStructureCases(
-      STRUCTURE_CASES,
-      'endpoint definitions',
-      ROWS_NO_CASE_ISOLATES,
-    );
-
-    expect(rowsWith(cells, 'right')).toEqual(RIGHT_TODAY_ENDPOINTS);
-    // A cookie parameter is written as a header parameter, so neither is told apart. A
-    // response's content changes the definitions and its media type is not in them.
-    expect(rowsWith(cells, 'wrong')).toEqual([
-      'parameter.in=header',
-      'parameter.in=cookie',
-      'response.content',
-    ]);
-    // Castr refuses a status range among the errors, so the two other kinds of response
-    // key cannot be set against it. The last two have no case.
-    expect(rowsWith(cells, 'not judged')).toEqual([
-      'responses.default',
-      'responses[an exact status code]',
-      'parameter.in=path',
-      'header.style=simple',
-    ]);
-    // Every row that is none of these is missing.
-    expect(rowsWith(cells, 'refused')).toEqual([
-      'media-type.itemSchema',
-      'responses[a status range]',
-    ]);
-    expect(rowsWith(cells, 'crashed')).toEqual([]);
-  }, 60_000);
 });
+
+describe.each(JUDGED_GENERATORS)(
+  '$name, on the rows of a document outside a schema',
+  ({ generator, record }) => {
+    it('holds what the construct states as recorded', async () => {
+      const cells = await runStructureCases(
+        STRUCTURE_CASES,
+        'endpoint definitions',
+        generator,
+        ROWS_NO_CASE_ISOLATES,
+      );
+      const missing = rowsWith(cells, 'missing').map((rowId) => cells.get(rowId)?.detail);
+
+      expect(recordedCells(cells)).toEqual(record.cells['endpoint definitions hold']);
+      expect([...new Set(missing)]).toEqual(record.missingBecause['endpoint definitions']);
+    }, 120_000);
+  },
+);

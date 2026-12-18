@@ -12,6 +12,7 @@ import { runSchemaCases, runStructureCases, runTypeScriptCases } from './cases/r
 import { SCHEMA_CASES } from './cases/schema-cases.js';
 import { SCHEMA_STRUCTURE_CASES } from './cases/schema-structure-cases.js';
 import { ROWS_NO_CASE_ISOLATES, STRUCTURE_CASES } from './cases/structure-cases.js';
+import { todayGenerator } from './cases/today-generator.js';
 import {
   typescriptRowsNoCaseIsolates,
   typescriptStructureCases,
@@ -40,17 +41,19 @@ if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exitCode = 1;
 } else {
-  const decided = await runSchemaCases(SCHEMA_CASES);
-  const held = await runStructureCases(SCHEMA_STRUCTURE_CASES, 'Zod validators');
-  const typed = await runTypeScriptCases(SCHEMA_CASES, rows);
+  const decided = await runSchemaCases(SCHEMA_CASES, todayGenerator);
+  const held = await runStructureCases(SCHEMA_STRUCTURE_CASES, 'Zod validators', todayGenerator);
+  const typed = await runTypeScriptCases(SCHEMA_CASES, rows, todayGenerator);
   const typesHeld = await runStructureCases(
     typescriptStructureCases(rows),
     'TypeScript types',
+    todayGenerator,
     typescriptRowsNoCaseIsolates(rows),
   );
   const endpoints = await runStructureCases(
     STRUCTURE_CASES,
     'endpoint definitions',
+    todayGenerator,
     ROWS_NO_CASE_ISOLATES,
   );
   // A row has a deciding case or a structure case, never both, so a column is the two
@@ -63,8 +66,8 @@ if (problems.length > 0) {
   console.log(renderToday(rows, typed, "Castr's TypeScript output does"));
   console.log(renderToday(rows, typesHeld, "Castr's TypeScript output holds"));
   console.log(renderToday(rows, endpoints, "Castr's endpoint definitions hold"));
-  console.log(renderDocuments(await runDocuments(DOCUMENTS)));
-  console.log(renderReaderCases(await runReaderCases(READER_CASES)));
+  console.log(renderDocuments(await runDocuments(DOCUMENTS, todayGenerator)));
+  console.log(renderReaderCases(await runReaderCases(READER_CASES, todayGenerator)));
   console.log(renderRevisionDifferences(await judgeRevisionCases(REVISION_CASES)));
   const rowIds = new Set(rows.map((row) => row.id));
   const usages = DOCUMENTS.map((document) => {

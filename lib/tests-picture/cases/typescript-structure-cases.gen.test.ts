@@ -14,18 +14,19 @@ import { loadDefinition } from '../rows/definitions.js';
 import { pictureRows } from '../rows/picture-rows.js';
 
 import { needsTypeScriptStructureCase, structureCoverageOf } from './coverage.js';
-import { RIGHT_TODAY_TYPESCRIPT_STRUCTURE } from './right-today.js';
+import { recordedCells } from './right/expectations.js';
+import { JUDGED_GENERATORS } from './right/judged-generators.js';
 import { rowsWith, runStructureCases } from './run-schema-cases.js';
 import {
   typescriptRowsNoCaseIsolates,
   typescriptStructureCases,
 } from './typescript-structure-cases.js';
 
-describe('the cases for the rows the TypeScript output holds as structure', () => {
-  const { rows } = pictureRows(loadDefinition);
-  const cases = typescriptStructureCases(rows);
-  const notIsolated = typescriptRowsNoCaseIsolates(rows);
+const { rows } = pictureRows(loadDefinition);
+const cases = typescriptStructureCases(rows);
+const notIsolated = typescriptRowsNoCaseIsolates(rows);
 
+describe('the cases for the rows the TypeScript output holds as structure', () => {
   it('has exactly one case for every such row but those no case can isolate', () => {
     expect(structureCoverageOf(rows, cases, needsTypeScriptStructureCase)).toEqual({
       uncased: [...notIsolated.keys()],
@@ -33,18 +34,17 @@ describe('the cases for the rows the TypeScript output holds as structure', () =
       repeated: [],
     });
   });
-
-  it('holds what the construct states on exactly the rows recorded as right', async () => {
-    const cells = await runStructureCases(cases, 'TypeScript types', notIsolated);
-
-    expect(rowsWith(cells, 'right')).toEqual(RIGHT_TODAY_TYPESCRIPT_STRUCTURE);
-    // Castr refuses the document for each of these.
-    expect(rowsWith(cells, 'refused')).toEqual(['media-type.itemSchema', 'keyword:$dynamicAnchor']);
-    expect(rowsWith(cells, 'not judged')).toEqual([...notIsolated.keys()]);
-    // Every other row is missing, and for one reason: the types are the same.
-    const missing = rowsWith(cells, 'missing').map((rowId) => cells.get(rowId)?.detail);
-    expect(new Set(missing)).toEqual(new Set(['the TypeScript types are the same without it']));
-    expect(rowsWith(cells, 'wrong')).toEqual([]);
-    expect(rowsWith(cells, 'crashed')).toEqual([]);
-  }, 120_000);
 });
+
+describe.each(JUDGED_GENERATORS)(
+  '$name, on the rows the TypeScript output holds as structure',
+  ({ generator, record }) => {
+    it('holds what the construct states as recorded', async () => {
+      const cells = await runStructureCases(cases, 'TypeScript types', generator, notIsolated);
+      const missing = rowsWith(cells, 'missing').map((rowId) => cells.get(rowId)?.detail);
+
+      expect(recordedCells(cells)).toEqual(record.cells['TypeScript types hold']);
+      expect([...new Set(missing)]).toEqual(record.missingBecause['TypeScript types']);
+    }, 120_000);
+  },
+);

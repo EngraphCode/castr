@@ -8,18 +8,16 @@ import { runStructureCase } from './run-structure-case.js';
 import type { SchemaCase } from './schema-case.js';
 import type { StructureCase } from './structure-case.js';
 import type { StructureOutput } from './structure-verdict.js';
-import { todayGenerator } from './today-generator.js';
 import type { Cell } from './verdict.js';
 
 /**
  * Runs every case through Castr and the reference validator, and gives the cell for each
  * by the identity of its row. The files Castr's output is written to are removed before
- * it returns, whether or not a case failed. The generator is today's unless another is
- * given, here and in the runs below.
+ * it returns, whether or not a case failed.
  */
 export async function runSchemaCases(
   cases: readonly SchemaCase[],
-  generator: Generator = todayGenerator,
+  generator: Generator,
 ): Promise<ReadonlyMap<string, Cell>> {
   const cells = new Map<string, Cell>();
   const castr = await createCastrConvert(generator);
@@ -41,7 +39,7 @@ export async function runSchemaCases(
 export async function runTypeScriptCases(
   cases: readonly SchemaCase[],
   rows: readonly Row[],
-  generator: Generator = todayGenerator,
+  generator: Generator,
 ): Promise<ReadonlyMap<string, Cell>> {
   const rowOf = new Map(rows.map((row) => [row.id, row]));
   const cells = new Map<string, Cell>();
@@ -68,8 +66,8 @@ export async function runTypeScriptCases(
 export async function runStructureCases(
   cases: readonly StructureCase[],
   output: StructureOutput,
+  generator: Generator,
   noCaseIsolates: ReadonlyMap<string, string> = new Map(),
-  generator: Generator = todayGenerator,
 ): Promise<ReadonlyMap<string, Cell>> {
   const cells = new Map<string, Cell>();
   const castr = await createCastrConvert(generator);

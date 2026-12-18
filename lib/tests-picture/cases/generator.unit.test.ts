@@ -44,23 +44,15 @@ describe('a generator that emits nothing', () => {
   }, 60_000);
 
   it('makes every cell of a structure case missing, in each output', async () => {
-    const none = new Map<string, string>();
     const validators = await runStructureCases(
       SCHEMA_STRUCTURE_CASES,
       'Zod validators',
-      none,
       emitsNothing,
     );
-    const types = await runStructureCases(
-      SCHEMA_STRUCTURE_CASES,
-      'TypeScript types',
-      none,
-      emitsNothing,
-    );
+    const types = await runStructureCases(SCHEMA_STRUCTURE_CASES, 'TypeScript types', emitsNothing);
     const endpoints = await runStructureCases(
       STRUCTURE_CASES,
       'endpoint definitions',
-      none,
       emitsNothing,
     );
 

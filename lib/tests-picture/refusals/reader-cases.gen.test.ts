@@ -7,6 +7,8 @@
 
 import { describe, it, expect } from 'vitest';
 
+import { todayGenerator } from '../cases/today-generator.js';
+
 import {
   caseThatHolds,
   readerVerdict,
@@ -172,7 +174,7 @@ describe('the cases of SPEC-FV-1, decided outside Castr', () => {
 
 describe('what Castr does with each input today', () => {
   it('is the verdict and the words recorded for every input', async () => {
-    const lines = await runReaderCases(READER_CASES);
+    const lines = await runReaderCases(READER_CASES, todayGenerator);
 
     const cells = lines.map((line) => [
       line.name,

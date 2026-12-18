@@ -6,7 +6,6 @@ import { parse } from 'yaml';
 
 import { createCastrConvert, type DocumentOutput } from '../cases/castr-convert.js';
 import type { Generator } from '../cases/generator.js';
-import { todayGenerator } from '../cases/today-generator.js';
 import { isJsonObject, type JsonObject } from '../rows/json.js';
 
 import { documentCell, statedVersion, type DocumentCell } from './document-cell.js';
@@ -40,12 +39,11 @@ function cellOf<Held>(
 /**
  * Runs Castr on every document, from the file a consumer would give it, and says what
  * each output came to. A document Castr converts is not thereby right: the cells of the
- * rows say that, construct by construct. The generator is today's unless another is
- * given.
+ * rows say that, construct by construct.
  */
 export async function runDocuments(
   documents: readonly PictureDocument[],
-  generator: Generator = todayGenerator,
+  generator: Generator,
 ): Promise<readonly DocumentLine[]> {
   const castr = await createCastrConvert(generator);
   const lines: DocumentLine[] = [];
