@@ -2,10 +2,10 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import type { UnknownRecord } from 'type-fest';
 import { z } from 'zod';
 
 import { generateZodClientFromOpenAPI, type GenerationResult } from '../../src/index.js';
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
 
 import { projectionOf } from './projection.js';
 import type { Convert, Converted } from './run-case.js';

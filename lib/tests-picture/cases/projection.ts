@@ -1,6 +1,5 @@
+import type { UnknownRecord } from 'type-fest';
 import { z } from 'zod';
-
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
 
 /**
  * A value reduced to what can be compared and searched: primitives, arrays and objects
