@@ -1,0 +1,416 @@
+/**
+ * The joined root: one value holds a whole document, and an edge that reaches nothing of
+ * its kind is found wherever it stands.
+ */
+
+import { describe, it, expect } from 'vitest';
+
+import { EVERY, STRING, at, fields, named, object, ref } from './build.js';
+import { NOTHING, address, method, on, range } from './build-boundary.js';
+import type { DefinitionId, Edge, Shape } from './model.js';
+import { danglingEdges, definitionAt } from './root.js';
+import type {
+  Defined,
+  Definitions,
+  EdgeTo,
+  Kind,
+  Root,
+  RootApi,
+  RootCarried,
+  RootContent,
+  RootHeader,
+  RootMedia,
+  RootOperation,
+  UseOf,
+} from './root.js';
+
+const NO_DEFINITIONS: Definitions = {
+  shape: [],
+  'path-item': [],
+  operation: [],
+  parameter: [],
+  header: [],
+  body: [],
+  media: [],
+  response: [],
+  example: [],
+  follow: [],
+  callback: [],
+  scheme: [],
+  tag: [],
+};
+
+const API: RootApi = {
+  title: 'An API',
+  version: '1',
+  servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
+  security: [],
+  tags: [],
+  paths: [],
+  webhooks: NOTHING,
+  extensions: NOTHING,
+};
+
+function root(definitions: Partial<Definitions>, api: Partial<RootApi> = {}): Root {
+  return {
+    entry: { entry: 'api', api: { ...API, ...api } },
+    definitions: { ...NO_DEFINITIONS, ...definitions },
+    resources: [],
+    record: { written: [], unsaid: [] },
+  };
+}
+
+function edge<K extends Kind>(kind: K, name: string): EdgeTo<K> {
+  return { kind, target: { state: 'resolved', to: at(named(name)) } };
+}
+
+function use<K extends Kind>(kind: K, name: string): UseOf<K> {
+  return { edge: edge(kind, name) };
+}
+
+function uses<K extends Kind>(kind: K, name: string): ReadonlyMap<string, UseOf<K>> {
+  return new Map([['a', use(kind, name)]]);
+}
+
+function one<K extends Kind>(is: Defined<K>['is'], id: DefinitionId = at(named('held'))) {
+  return [{ id, aliases: [], is }];
+}
+
+function byShape(shape: Shape): RootCarried {
+  return { by: 'shape', shape, styled: { style: 'simple', explode: false, reserved: false } };
+}
+
+/** What `danglingEdges` says of one target, as a kind and the name it was given here. */
+function found(value: Root): readonly (readonly [Kind, string])[] {
+  return danglingEdges(value).map(({ kind, to }) => {
+    const [step] = to.place;
+    return [kind, step?.step === 'named' ? step.name : 'the document'];
+  });
+}
+
+const JSON_CONTENT: RootContent = {
+  text: 'application/json',
+  range: range('application', 'json'),
+  media: use('media', 'content'),
+};
+const MEDIA: RootMedia = { examples: NOTHING, extensions: NOTHING };
+const CARRIER: RootHeader = {
+  required: false,
+  deprecated: false,
+  carried: byShape(STRING),
+  examples: NOTHING,
+  extensions: NOTHING,
+};
+const BY_MEDIA: RootHeader = {
+  ...CARRIER,
+  carried: { by: 'media', range: range('text', 'plain'), media: use('media', 'carrying') },
+  examples: uses('example', 'shown'),
+};
+const OPERATION: RootOperation = {
+  tags: [],
+  parameters: [],
+  responses: [],
+  callbacks: NOTHING,
+  deprecated: false,
+  extensions: NOTHING,
+};
+
+describe('a document with one named schema', () => {
+  const SUBJECT = at(named('Subject'));
+  const media = one<'media'>({ ...MEDIA, whole: ref(SUBJECT) }, at(named('content')));
+  const response = one<'response'>({
+    description: 'Found',
+    headers: NOTHING,
+    content: [JSON_CONTENT],
+    follows: NOTHING,
+    extensions: NOTHING,
+  });
+
+  it('has no dangling edge when the one root holds the schema beside the parts', () => {
+    const whole = root({ media, response, shape: one<'shape'>(STRING, SUBJECT) });
+
+    expect(danglingEdges(whole)).toEqual([]);
+    expect(definitionAt(whole, 'shape', at(named('Subject')))?.is).toEqual(STRING);
+  });
+
+  it('has one where the schema is not held', () => {
+    expect(danglingEdges(root({ media, response }))).toEqual([{ kind: 'shape', to: SUBJECT }]);
+  });
+
+  it('has one where only a thing of another kind is held at that place', () => {
+    const example = one<'example'>(
+      { value: { given: 'serialised', text: 'maths' }, extensions: NOTHING },
+      SUBJECT,
+    );
+
+    expect(danglingEdges(root({ media, response, example }))).toEqual([
+      { kind: 'shape', to: SUBJECT },
+    ]);
+  });
+});
+
+describe('an edge of a part that reaches nothing is found', () => {
+  it('in what is said of a path', () => {
+    const item = one<'path-item'>({
+      parameters: [use('parameter', 'shared')],
+      operations: [{ method: method('get'), operation: use('operation', 'get') }],
+      extensions: NOTHING,
+    });
+
+    expect(found(root({ 'path-item': item }))).toEqual([
+      ['parameter', 'shared'],
+      ['operation', 'get'],
+    ]);
+  });
+
+  it('in an operation', () => {
+    const operation = one<'operation'>({
+      ...OPERATION,
+      tags: [edge('tag', 'tag')],
+      parameters: [use('parameter', 'own')],
+      body: use('body', 'sent'),
+      responses: [{ on: on(200), response: use('response', 'ok') }],
+      callbacks: uses('callback', 'later'),
+      security: [[{ scheme: edge('scheme', 'key'), asks: [] }]],
+    });
+
+    expect([...found(root({ operation }))].sort()).toEqual([
+      ['body', 'sent'],
+      ['callback', 'later'],
+      ['parameter', 'own'],
+      ['response', 'ok'],
+      ['scheme', 'key'],
+      ['tag', 'tag'],
+    ]);
+  });
+
+  it('in a parameter and in a header, carried by a media type or by a shape', () => {
+    const named_ = { name: 'q', location: 'query', mayBeEmpty: false } as const;
+    const carried = byShape(ref(at(named('S'))));
+    const byMedia = [
+      ['media', 'carrying'],
+      ['example', 'shown'],
+    ];
+
+    expect(found(root({ parameter: one<'parameter'>({ ...BY_MEDIA, ...named_ }) }))).toEqual(
+      byMedia,
+    );
+    expect(found(root({ header: one<'header'>(BY_MEDIA) }))).toEqual(byMedia);
+    expect(
+      found(root({ parameter: one<'parameter'>({ ...CARRIER, ...named_, carried }) })),
+    ).toEqual([['shape', 'S']]);
+    expect(found(root({ header: one<'header'>({ ...CARRIER, carried }) }))).toEqual([
+      ['shape', 'S'],
+    ]);
+  });
+
+  it('in a body and in a response', () => {
+    const body = one<'body'>({ required: true, content: [JSON_CONTENT], extensions: NOTHING });
+    const response = one<'response'>({
+      headers: uses('header', 'trace'),
+      content: [JSON_CONTENT],
+      follows: uses('follow', 'next'),
+      extensions: NOTHING,
+    });
+
+    expect(found(root({ body }))).toEqual([['media', 'content']]);
+    expect(found(root({ response }))).toEqual([
+      ['header', 'trace'],
+      ['media', 'content'],
+      ['follow', 'next'],
+    ]);
+  });
+
+  it('in a media type: its shapes, its examples and its encodings, one within another', () => {
+    const encoding = (name: string) => ({
+      as: { mode: 'media' as const, ranges: [] },
+      headers: uses('header', name),
+      extensions: NOTHING,
+    });
+    const media = one<'media'>({
+      ...MEDIA,
+      whole: ref(at(named('whole'))),
+      each: ref(at(named('each'))),
+      examples: uses('example', 'shown'),
+      encodings: {
+        by: 'name',
+        names: new Map([
+          [
+            'file',
+            {
+              ...encoding('outer'),
+              within: { by: 'position', positions: [encoding('first')], after: encoding('after') },
+            },
+          ],
+        ]),
+      },
+    });
+
+    expect([...found(root({ media }))].sort()).toEqual([
+      ['example', 'shown'],
+      ['header', 'after'],
+      ['header', 'first'],
+      ['header', 'outer'],
+      ['shape', 'each'],
+      ['shape', 'whole'],
+    ]);
+  });
+
+  it('in a link, a callback and a tag', () => {
+    const follow = one<'follow'>({
+      operation: edge('operation', 'next'),
+      parameters: [],
+      extensions: NOTHING,
+    });
+    const callback = one<'callback'>({
+      calls: [{ to: ['/'], item: use('path-item', 'called') }],
+      extensions: NOTHING,
+    });
+    // A tag may say it is of a kind, in any words: these are the words of a shape.
+    const tag = one<'tag'>({
+      name: 'a',
+      kind: 'reference',
+      parent: edge('tag', 'above'),
+      extensions: NOTHING,
+    });
+
+    expect(found(root({ follow }))).toEqual([['operation', 'next']]);
+    expect(found(root({ callback }))).toEqual([['path-item', 'called']]);
+    expect(found(root({ tag }))).toEqual([['tag', 'above']]);
+  });
+
+  it('in what is said of the API as a whole', () => {
+    const value = root(
+      {},
+      {
+        security: [[{ scheme: edge('scheme', 'key'), asks: [] }]],
+        tags: [use('tag', 'shown')],
+        paths: [{ template: '/a', path: address('/a'), item: use('path-item', 'at') }],
+        webhooks: uses('path-item', 'sent'),
+      },
+    );
+
+    expect([...found(value)].sort()).toEqual([
+      ['path-item', 'at'],
+      ['path-item', 'sent'],
+      ['scheme', 'key'],
+      ['tag', 'shown'],
+    ]);
+  });
+
+  it('and one that does not say its kind is an error, never passed over', () => {
+    // What a place for an edge added later, and not narrowed here, would be.
+    const plain: Edge = { target: { state: 'resolved', to: at(named('lost')) } };
+    const added = { ...MEDIA, added: plain };
+
+    expect(() => danglingEdges(root({ media: one<'media'>(added) }))).toThrow(
+      'does not say what kind',
+    );
+  });
+});
+
+describe('an edge of a shape that reaches nothing is found', () => {
+  const LOST = at(named('lost'));
+  const lost = ref(LOST);
+  const pattern = { dialect: 'ecma-262', source: 'a', flags: [] } as const;
+  const NESTED: Readonly<Record<string, Shape>> = {
+    reference: lost,
+    'reference-in-scope': {
+      kind: 'reference-in-scope',
+      anchor: 'node',
+      edge: { target: { state: 'resolved', to: LOST } },
+    },
+    field: object({ fields: fields({ a: lost }) }),
+    'keys by pattern': object({ patterns: [{ pattern, shape: lost }] }),
+    names: object({ names: lost }),
+    'other keys': object({ rest: lost }),
+    position: { kind: 'by-kind', kinds: { array: { positions: [lost], after: 'unstated' } } },
+    after: { kind: 'by-kind', kinds: { array: { after: lost } } },
+    contains: {
+      kind: 'by-kind',
+      kinds: { array: { after: 'unstated', contains: { shape: lost, least: 1n } } },
+    },
+    all: { kind: 'all', of: [EVERY, lost] },
+    some: { kind: 'some', of: [lost] },
+    one: { kind: 'one', of: [lost] },
+    first: { kind: 'first', of: [lost] },
+    not: { kind: 'not', of: lost },
+    test: { kind: 'when', test: lost },
+    then: { kind: 'when', test: EVERY, then: lost },
+    otherwise: { kind: 'when', test: EVERY, otherwise: lost },
+    'rest-of over': { kind: 'rest-of', over: lost },
+    'rest-of keys': { kind: 'rest-of', over: EVERY, keys: lost },
+    'rest-of items': { kind: 'rest-of', over: EVERY, items: lost },
+    'absent-becomes': {
+      kind: 'absent-becomes',
+      of: lost,
+      value: { kind: 'null' },
+      checked: true,
+    },
+    said: { kind: 'said', said: { title: 'A' }, of: lost },
+  };
+
+  it.each(Object.entries(NESTED))('%s', (_, shape) => {
+    expect(danglingEdges(root({ shape: one<'shape'>(shape) }))).toEqual([
+      { kind: 'shape', to: LOST },
+    ]);
+  });
+
+  it('even where it says it is to a part, and the part is held', () => {
+    const wrong: Shape = { kind: 'reference', edge: edge('scheme', 'lost') };
+    const scheme = one<'scheme'>(
+      { deprecated: false, by: { scheme: 'mutual-tls' }, extensions: NOTHING },
+      LOST,
+    );
+
+    expect(danglingEdges(root({ shape: one<'shape'>(wrong), scheme }))).toEqual([
+      { kind: 'shape', to: LOST },
+    ]);
+  });
+
+  it('and so is an entry that is not held', () => {
+    const value: Root = { ...root({}), entry: { entry: 'shape', at: at() } };
+
+    expect(danglingEdges(value)).toEqual([{ kind: 'shape', to: at() }]);
+  });
+
+  it('but an edge that says it is undeclared or ambiguous is not dangling', () => {
+    const undeclared: Shape = { kind: 'reference', edge: { target: { state: 'undeclared' } } };
+    const ambiguous: Shape = {
+      kind: 'reference',
+      edge: { target: { state: 'ambiguous', candidates: [LOST] } },
+    };
+    const shape = one<'shape'>({ kind: 'all', of: [undeclared, ambiguous] });
+
+    expect(danglingEdges(root({ shape }))).toEqual([]);
+  });
+});
+
+/**
+ * `Fits` is worked out by the compiler, so `type-check` is what fails if one changes:
+ * the test runner does not read types.
+ */
+type Fits<From, To> = [From] extends [To] ? true : false;
+
+describe('an edge of the wrong target kind does not compile', () => {
+  it('among the parameters and the tags of an operation', () => {
+    const parameter: Fits<UseOf<'parameter'>, RootOperation['parameters'][number]> = true;
+    const response: Fits<UseOf<'response'>, RootOperation['parameters'][number]> = false;
+    const plain: Fits<Edge, RootOperation['tags'][number]> = false;
+    const schemeAsTag: Fits<EdgeTo<'scheme'>, RootOperation['tags'][number]> = false;
+
+    expect([parameter, response, plain, schemeAsTag]).toEqual([true, false, false, false]);
+  });
+
+  it('between any two kinds', () => {
+    type Wrong = {
+      [From in Kind]: {
+        [To in Exclude<Kind, From>]: Fits<EdgeTo<From>, EdgeTo<To>>;
+      }[Exclude<Kind, From>];
+    }[Kind];
+    const anyFits: Wrong = false;
+    const noneFits: Fits<Wrong, false> = true;
+
+    expect([anyFits, noneFits]).toEqual([false, true]);
+  });
+});

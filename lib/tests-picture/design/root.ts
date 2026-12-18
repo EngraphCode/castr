@@ -1,0 +1,282 @@
+/**
+ * A prototype of the model's structure: the root that joins its two halves.
+ *
+ * `model.ts` holds shapes and `boundary.ts` holds an API's parts, and an edge of either
+ * says only where its target is. Here one value holds a whole document: every edge of a
+ * part says what kind of thing it points at, every kind has a list of its own, and an
+ * edge whose target is not in the list of its kind is found. Nothing in `src` reads this.
+ */
+
+import { isDeepStrictEqual } from 'node:util';
+
+import type {
+  Api,
+  Body,
+  Boundaries,
+  Carried,
+  Media,
+  Operation,
+  Parameter,
+  Part,
+  PathItem,
+  Response,
+  Security,
+  Use,
+} from './boundary.js';
+import type { DefinitionId, Edge, MediaRange, Model, Resource, Shape } from './model.js';
+
+/** The kinds of thing a document defines: a shape, or one of the kinds of part. */
+export type Kind = 'shape' | Part['part'];
+
+/**
+ * An edge that says what kind of thing it points at.
+ *
+ * The limit: an edge inside a `Shape` is a plain `Edge`, because a shape refers only to
+ * shapes and its place says so. The compiler therefore refuses an edge of the wrong kind
+ * in every part and not inside a shape, where `danglingEdges` finds it.
+ */
+export interface EdgeTo<K extends Kind> extends Edge {
+  readonly kind: K;
+}
+
+/** A use of a part of one kind. */
+export interface UseOf<K extends Kind> extends Use {
+  readonly edge: EdgeTo<K>;
+}
+
+type UsesByName<K extends Kind> = ReadonlyMap<string, UseOf<K>>;
+
+/** What `boundary.ts` says a part of one kind is, before its edges say their kinds. */
+type Stated<K extends Part['part']> = Extract<Part, { readonly part: K }>['is'];
+
+interface RootRequired {
+  readonly scheme: EdgeTo<'scheme'>;
+  readonly asks: Security[number][number]['asks'];
+}
+
+/** `Security`, its edges each to a scheme. */
+type RootSecurity = readonly (readonly RootRequired[])[];
+
+/** One entry of a body's or a response's content. */
+export interface RootContent {
+  /** The media type's own text, which a writer keys the entry by. `range` is its parts. */
+  readonly text: string;
+  readonly range: MediaRange;
+  readonly media: UseOf<'media'>;
+}
+
+export type RootCarried =
+  | Extract<Carried, { readonly by: 'shape' }>
+  | { readonly by: 'media'; readonly range: MediaRange; readonly media: UseOf<'media'> };
+
+interface RootParameter extends Parameter {
+  readonly carried: RootCarried;
+  readonly examples: UsesByName<'example'>;
+}
+
+export interface RootHeader extends Stated<'header'> {
+  readonly carried: RootCarried;
+  readonly examples: UsesByName<'example'>;
+}
+
+type StatedEncodings = NonNullable<Media['encodings']>;
+type StatedEncoding = Extract<StatedEncodings, { readonly by: 'position' }>['positions'][number];
+
+interface RootEncoding extends StatedEncoding {
+  readonly headers: UsesByName<'header'>;
+  readonly within?: RootEncodings;
+}
+
+type RootEncodings =
+  | { readonly by: 'name'; readonly names: ReadonlyMap<string, RootEncoding> }
+  | {
+      readonly by: 'position';
+      readonly positions: readonly RootEncoding[];
+      readonly after?: RootEncoding;
+    };
+
+export interface RootMedia extends Media {
+  readonly encodings?: RootEncodings;
+  readonly examples: UsesByName<'example'>;
+}
+
+interface RootBody extends Body {
+  readonly content: readonly RootContent[];
+}
+
+interface RootResponse extends Response {
+  readonly headers: UsesByName<'header'>;
+  readonly content: readonly RootContent[];
+  readonly follows: UsesByName<'follow'>;
+}
+
+interface RootFollow extends Stated<'follow'> {
+  readonly operation: EdgeTo<'operation'>;
+}
+
+interface RootCallback extends Stated<'callback'> {
+  readonly calls: readonly {
+    readonly to: Stated<'callback'>['calls'][number]['to'];
+    readonly item: UseOf<'path-item'>;
+  }[];
+}
+
+interface RootTag extends Stated<'tag'> {
+  readonly parent?: EdgeTo<'tag'>;
+}
+
+export interface RootOperation extends Operation {
+  readonly tags: readonly EdgeTo<'tag'>[];
+  readonly parameters: readonly UseOf<'parameter'>[];
+  readonly body?: UseOf<'body'>;
+  readonly responses: readonly {
+    readonly on: Operation['responses'][number]['on'];
+    readonly response: UseOf<'response'>;
+  }[];
+  readonly callbacks: UsesByName<'callback'>;
+  readonly security?: RootSecurity;
+}
+
+interface RootPathItem extends PathItem {
+  readonly parameters: readonly UseOf<'parameter'>[];
+  readonly operations: readonly {
+    readonly method: PathItem['operations'][number]['method'];
+    readonly operation: UseOf<'operation'>;
+  }[];
+}
+
+/** What is held of each kind of thing. An example and a scheme hold no edge. */
+interface Held {
+  readonly shape: Shape;
+  readonly 'path-item': RootPathItem;
+  readonly operation: RootOperation;
+  readonly parameter: RootParameter;
+  readonly header: RootHeader;
+  readonly body: RootBody;
+  readonly media: RootMedia;
+  readonly response: RootResponse;
+  readonly example: Stated<'example'>;
+  readonly follow: RootFollow;
+  readonly callback: RootCallback;
+  readonly scheme: Stated<'scheme'>;
+  readonly tag: RootTag;
+}
+
+/**
+ * One thing a document defines, by where it is. `Defined<'parameter'>['is']` names what is
+ * held of a parameter, and so for each kind.
+ */
+export interface Defined<K extends Kind> {
+  readonly id: DefinitionId;
+  /** Names its sources gave it; each resolves to this one definition. */
+  readonly aliases: readonly string[];
+  readonly is: Held[K];
+}
+
+/**
+ * A list for each kind, empty where a document defines none. It is a list because an
+ * identity is a value and not a key: `definitionAt` finds one by what it says.
+ */
+export type Definitions = { readonly [K in Kind]: readonly Defined<K>[] };
+
+export interface RootApi extends Api {
+  readonly security: RootSecurity;
+  readonly tags: readonly UseOf<'tag'>[];
+  readonly paths: readonly {
+    /** The path's own text, which a writer keys the path by. `path` is its parts. */
+    readonly template: string;
+    readonly path: Api['paths'][number]['path'];
+    readonly item: UseOf<'path-item'>;
+  }[];
+  readonly webhooks: UsesByName<'path-item'>;
+}
+
+/** Where a document is entered: the shape a value is read against, or an API. */
+type Entry =
+  | { readonly entry: 'shape'; readonly at: DefinitionId }
+  | { readonly entry: 'api'; readonly api: RootApi };
+
+/** A whole document. */
+export interface Root {
+  readonly entry: Entry;
+  readonly definitions: Definitions;
+  readonly resources: readonly Resource[];
+  /**
+   * What was read beside the meaning. Two documents equal in all else are one value,
+   * whatever their records say.
+   */
+  readonly record: Model['record'] & Boundaries['record'];
+}
+
+/** A target no list of its kind holds. */
+export interface Dangling {
+  readonly kind: Kind;
+  readonly to: DefinitionId;
+}
+
+/** The definition of one kind at one place, if the document holds it. */
+export function definitionAt<K extends Kind>(
+  root: Root,
+  kind: K,
+  id: DefinitionId,
+): Defined<K> | undefined {
+  const held: readonly Defined<K>[] = root.definitions[kind];
+  return held.find((one) => isDeepStrictEqual(one.id, id));
+}
+
+function isEdge(value: object): value is Edge {
+  return 'target' in value;
+}
+
+function saysItsKind(edge: Edge): edge is EdgeTo<Kind> {
+  return 'kind' in edge;
+}
+
+function isReference(value: object): value is { readonly edge: Edge } {
+  return (
+    'edge' in value &&
+    'kind' in value &&
+    (value.kind === 'reference' || value.kind === 'reference-in-scope')
+  );
+}
+
+function pointsAt(kind: Kind, { target }: Edge): readonly Dangling[] {
+  return target.state === 'resolved' ? [{ kind, to: target.to }] : [];
+}
+
+/**
+ * The target of every resolved edge anywhere in a value. An edge of a shape is to a
+ * shape, whatever else it says; any other edge must say its kind, and one that does not
+ * is an error and never passed over.
+ */
+function targetsIn(value: unknown): readonly Dangling[] {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+  if (value instanceof Map) {
+    return [...value.values()].flatMap((member) => targetsIn(member));
+  }
+  if (isReference(value)) {
+    return pointsAt('shape', value.edge);
+  }
+  if (!isEdge(value)) {
+    return Object.values(value).flatMap((member) => targetsIn(member));
+  }
+  if (!saysItsKind(value)) {
+    throw new Error('an edge of a part does not say what kind of thing it points at');
+  }
+  return pointsAt(value.kind, value);
+}
+
+/**
+ * Every resolved edge whose target the list of its kind does not hold, the entry
+ * included. An edge that is undeclared or ambiguous says so itself and is not here.
+ */
+export function danglingEdges(root: Root): readonly Dangling[] {
+  const { entry, definitions } = root;
+  const entered: readonly Dangling[] =
+    entry.entry === 'shape' ? [{ kind: 'shape', to: entry.at }] : targetsIn(entry.api);
+  return [...entered, ...targetsIn(definitions)].filter(
+    ({ kind, to }) => definitionAt(root, kind, to) === undefined,
+  );
+}
