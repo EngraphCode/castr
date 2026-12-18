@@ -1,6 +1,185 @@
 # Castr correction
 
-## Start here: 24 November 2026, the model's design
+## Start here: 28 November 2026, a wrap across a compaction
+
+Written by Firefly binds Tallow (session prefix 5196d5) at the owner's word of
+28 November: "Please prepare for compaction, post-compaction we continue". The
+compaction landed while this record was being written. The reflection it names was
+drafted before it; this section, the napkin entry and the letter of the same date were
+finished after it, from the summary the compaction left and from the files, with every
+count read again from the check that owns it. The seat is not retiring: its claim on
+this thread stays open and the same seat goes on. Verify each line against git and
+GitHub before acting.
+
+### State at a second compaction word, later on 28 November
+
+The owner asked for a second preparation the same afternoon, and to stop once it was
+complete. So the seat is stopped, by the owner's word, until the owner speaks. What
+changed after the rest of this section was written:
+
+- **Pull request 212, which carries this record, was left open at that word with three
+  review threads unanswered.** No reply, comment or change to its description was made
+  after the word. What it is owed, in order:
+  - One thread says the research note shares a commit with the continuity files.
+    `git log --stat` on the branch shows the note alone in the first commit. Answer
+    with that and resolve.
+  - Two threads say a reader over a corpus cannot compute the whole list of kinds
+    owed. They are right. The wording is corrected in the push that carries this
+    block, and the coverage map's check stays the authority for that list. Answer and
+    resolve.
+  - The description still says the records land in two commits and calls fault 1 "not
+    run". Correct it.
+  - Then read the hosted review state, and merge when clean and green.
+- **The watch on that pull request was stopped at the stop.** Check the task list for
+  a survivor first. To re-arm it, from the repository root:
+  `node agent-tools/dist/src/bin/agent-tools.js pr-watch 212 --repo EngraphCode/castr --watch --interval 45 --max-polls 38`
+- **Fault 1 below has been run, from a scratch script, and the prediction held.** The
+  step log's second entry of 28 November says what was run and what it showed. It is
+  not yet a test on the design branch, and `closures.ts` is unchanged.
+- **Nothing on the design branch changed in this stretch.** The work on fault 1 was
+  reading and a scratch run.
+- **The first acts on the design, which refine items 1 and 2 of the order below:**
+  1. Make `closures.ts` true and small: three answers, a check that two parts are told
+     apart, and "refused, not established" for the rest; with the scratch run as a
+     test that puts the same values to the prototype's own evaluator and to Zod.
+  2. With the reader, count over the corpus how each supplied closure is reached.
+  3. Build the family of sets as a writer's view only if those counts ask for it. The
+     second part of the reflection has the reasoning.
+- **Not assessed in this wrap:** whether the napkin's consolidation is due.
+
+### On resuming, first
+
+1. **Read each branch against its upstream before any new act:**
+   `git status --branch` and `git rev-list --count @{u}..HEAD` on `design/model-prototype`.
+   A push run in the background reports to nobody across a pause, and one such push did
+   not arrive and went unseen for three days in this session.
+2. **Nothing of this seat's needs re-arming.** No watcher, monitor, loop or schedule is
+   running, and the eight subagents it started were stopped at the owner's word on
+   28 November. Confirm from the task list and the agent list, not from this line.
+3. **Read [the reflection](../../../research/model-design-2026-11-24/reflection-before-compaction-2026-11-28.md).**
+   It is why the order below is not the order of the earlier entries.
+
+### Where the work stands
+
+The design step (M4) of [the plan](../../../plans/active/model-design.md). **None of
+the plan's six proofs is met.** One whole reworking of the structure remains.
+
+- **The third trial** is `core-proposal-third-trial.md` under
+  `.agent/research/model-design-2026-11-24/`, with what it does with each of the
+  readers' findings beside it. Neither text has followed the prototype since
+  25 November; the prototype governs.
+- **The prototype** is the branch `design/model-prototype`, under
+  `lib/tests-picture/design/`. It stays off `main` until the owner approves the
+  amendment, by the plan, so it has no pull request: that is deliberate, and the
+  branch is pushed. Its files, each with a test beside it:
+  - `model.ts`, `boundary.ts`: the types of the two halves.
+  - `evaluate.ts`: what a shape accepts, accounts for and produces, and the profile.
+  - `canonical.ts`: the canonical rules. `exact.ts`: exact numbers and stated values.
+  - `closures.ts`: where the profile closes an object and what a target can write.
+  - `boundaries.ts`: the boundaries, and what is in force at one.
+  - `coverage.ts`, `elements.ts`, `stated-by.ts`, `string-leaves.ts`: the map of kinds
+    to elements, and the checks that compute their lists.
+  - `cases-as-values.ts`, `fragments-as-values.ts`: the cases, written by hand as values.
+  - `type-level.e2e.test.ts`: two proofs the compiler makes.
+- **The owner's three answers of 25 November** are in the step log below, in the words
+  of the options chosen. They direct the amendment's draft and are not its approval.
+
+### Faults the seat knows of in the prototype
+
+1. **`closures.ts` says Zod cannot write any closure a choice reaches. As a general
+   statement that is false, and its own test asserts it.** The seat's prediction, run
+   since from a scratch script and held there (the step log's second entry of
+   28 November): an `anyOf` by value is the union of its strict branches and of the intersection
+   of each set of them; a `oneOf` is an exclusive union of strict branches wherever no
+   value that two branches accept, as their source states them, fits within the fields
+   of one. Run both against Zod, then give a target three answers, not two: as it
+   stands, by rewriting, refused. What the owner was told ("the Zod writer restructures
+   or gives a located rejection there") still holds.
+2. **`closures.ts` follows a definition that reaches itself once round and cuts.** That
+   is a patch. A fixed point over definitions is the sound form.
+3. **`stated-by.e2e.test.ts` passes 125 elements only OpenAPI states with one
+   sentence.** Much of the boundary half is OpenAPI's fields under neutral names. Where
+   an element is plain data it should say so; where it is designed meaning it should
+   say what meaning. The list needs its groups.
+4. **The coverage map's "held" is the seat's word.** Its check proves a named element
+   exists, never that it holds the kind. The seat wrote the 207 OpenAPI entries after
+   the types.
+5. **The record of what a source left unsaid** has a type and no value that fills it.
+6. Smaller: no choice decided by one key; formats are a sample; a `contentMediaType` in
+   fragment F8 has no element; 22 of the 31 OpenAPI fragments are not yet values.
+
+### The order of what is left in M4
+
+The plan makes each choice inside M4 a row of the step log, so this order is the entry
+of 28 November there and the plan's body is unchanged. Its warrant is in the reflection.
+
+1. Run fault 1 against Zod and correct `closures.ts`.
+2. **Write a small JSON Schema reader in the prototype, for both drafts.** Hold its
+   output to the 46 hand-written values and the note's 123 statements, then run it and
+   the closure function over every schema of the Oak document pinned in the corpus
+   (`lib/tests-transforms/__fixtures__/corpus/`). What it cannot read, of what the cases
+   and the corpus use, shows which owed kinds real documents meet first. It is no list
+   of what is owed: the coverage map's check stays the authority for that. Bound: one
+   file, ending when the list is printed. It
+   would be shown not worth its cost by surfacing no fault in the types that the map
+   missed.
+3. Read section 7, section 11 and SPEC-FV-1 of the specification for refusals that
+   already cover kinds on the owed list.
+4. The kinds still owed, in the order the corpus gives them; the remaining fragments.
+5. A reader round, given the map, the values and the corpus results, not prose.
+6. The amendment (M5), its tables generated from the checks. Nothing of it is drafted
+   before the reader round.
+
+**What would change the plan itself:** if the reader shows that an entry the map calls
+held is not, the proof of acceptance 1 is too weak as written, and changing it goes to
+the assumptions reviewer first.
+
+### What the amendment must carry, promised and not yet written
+
+- The by-value reading of SPEC-P-1, with its consequences as the owner was told them:
+  `{"type": "object"}` alone accepts only `{}`; an object that requires a key it has no
+  field for accepts none; a `oneOf` over objects that state no policy is not
+  disambiguated by closure; what Zod can and cannot write; and a new method of proof
+  for SPEC-G-4, since no transformation of the source can place the closure.
+- SPEC-P-8 declaring that `z.url()` trims; Appendix A's row for string formats
+  corrected; reading `z.url()` staying refused.
+- Each of the 34 strings kept as text in a defined grammar, by name, as an exception
+  under SPEC-AR-3. The owner chose four classes; no leaf is approved.
+- The rows Appendix A lacks, as the step log names them at M1 (Zod set against
+  Appendix A) and at M2 (a record, an intersection, `z.xor`, a discriminated union);
+  that `z.int64()` accepts only a bigint; and `.prefault`, which the prototype holds
+  and Appendix A marks `NOT-YET-BUILT`.
+- A row for a reference in scope in the table of what each node produces.
+- That a template expression with no parameter for an operation is a located rejection
+  (OpenAPI 3.2.1, section 4.8.2), which the prototype does not yet say.
+
+### Open, and whose
+
+- **Whether the structure is approved in one amendment or in stages.** The plan says
+  one. The seat has not asked the owner and does not intend to before the corpus run
+  shows the size of what remains.
+- **What a session with no Ecosystem checkout does for skills.** The owner's, not
+  blocking, and in the section below.
+- **Whether the rule against global state in tests reaches a library's own registry**
+  (pull request 208). The seat's decision: it does not, where every registration is
+  removed in the scope that made it, as the judge of OpenAPI documents already works.
+  It would be shown wrong by a test that fails only when run beside another.
+- **Whether `.e2e.test.ts` is the right name for an in-process test that reads files**,
+  for the picture's directory as a whole (pull request 203). Not settled, not urgent.
+
+### Where everything is
+
+| What                                                                                         | Where                                                                                      |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| The plan, its proofs and its limit                                                           | `.agent/plans/active/model-design.md`                                                      |
+| Every choice with what decided it                                                            | the step log, in the section below this one                                                |
+| The cases, and the tests that run them                                                       | `.agent/analysis-and-reports/model-design-cases-2026-11-25.md`; `lib/tests-picture/cases/` |
+| The second trial, the three attacks on it, the third trial, its dispositions, the reflection | `.agent/research/model-design-2026-11-24/`                                                 |
+| The prototype                                                                                | the branch `design/model-prototype`, `lib/tests-picture/design/`                           |
+| Lessons of this stretch, and what the loss scan found                                        | the napkin, entry of 28 November                                                           |
+| The seat's scratch files                                                                     | not kept. Nothing in them is needed: each draft is committed or recorded here              |
+
+## Earlier: 24 November 2026, the model's design, and the step log of its plan
 
 Written by Firefly binds Tallow (session prefix 5196d5), a new seat on the owner's
 machine the same day as the handover below. Verify each line against git and GitHub
@@ -341,6 +520,191 @@ The written-off pull requests keep their commits at `refs/pull/<n>/head`.
   - SPEC-P-1 does not say where a supplied closure lands (above).
     **A false statement the seat put on main and has corrected:** case D3 of the cases
     note gave OpenAPI 3.0's rule for read-only as the rule of 3.1 and 3.2.
+
+- 2026-11-25, M4, the third trial, run. **Where:** the trial is
+  `.agent/research/model-design-2026-11-24/core-proposal-third-trial.md`; what it does
+  with each of the readers' 62 findings is `third-trial-dispositions.md` beside it; its
+  shapes are a prototype on the branch `design/model-prototype`, under
+  `lib/tests-picture/design/`, which stays off main until M5.
+  **Choices, each with what decided it:**
+  - **The profile's closure is by value, in two layers** (the adverse cases; the
+    specification's own writing clause, which names `unevaluatedProperties` for
+    composition). The first layer is the shape as stated and notes which keys the
+    shapes applied at each place accounted for. The second refuses a key nothing
+    accounted for, where an object part that describes the value accepted it. A shape
+    used as a test never triggers it. Run: the reader's six adverse cases are tests.
+  - **An object part exists only where the source said something of objects** (what
+    makes sense: `{}` and `{"minLength": 3}` must not close an object). So
+    `{"type": "object"}` alone accepts only `{}`, and an object that requires a key it
+    has no field for accepts none. Both are for the owner to see at the amendment.
+  - **An object closed by its author and one closed by the profile are not one value**
+    (case B1: they differ wherever another shape builds on them).
+  - **A Zod intersection is an `all` whose sides reckon unknown keys together** (run
+    against Zod: sixteen pairings, accepted and produced).
+  - **A first-match choice is an unordered one** only where its branches cannot both
+    accept, or where nothing is changed and every branch states its rest (the JSON
+    Schema reader's sixth break was about accounting, not production).
+
+  **Run on the branch:** every one of the note's 123 statements about a JSON Schema
+  document holds against a hand-written value; the canonical rules are a function with
+  tests. **Not done:** the half that holds boundaries (stated in the trial, not in the
+  prototype); the Zod documents of the cases as values; the coverage map against the
+  hand lists; proofs 4 and 5; a reader round on this trial.
+  **For the owner, told in the session and to be asked at M5:** the by-value reading of
+  SPEC-P-1 and its two consequences; `z.url()` (SPEC-P-2 excludes it, SPEC-P-8 writes
+  it); a regular expression kept as text with its dialect and flags, the one
+  grammar-defined string the seat does not intend to model.
+
+- 2026-11-25, M4, the prototype made whole enough to count what is owed. **Where:**
+  the branch `design/model-prototype`, `lib/tests-picture/design/`, 80 tests. Still off
+  main until M5.
+  **Choices since the last entry, each with what decided it:**
+  - **The profile only narrows** (SPEC-P-1's own sentence: the closed reading "narrows
+    the source's accepted set"). Closing each branch of a `oneOf` where it is written
+    would accept a value the source refuses: two objects that state no policy and share
+    an optional key both accept the value, so the source's choice refuses it. So the
+    by-value reading, which can only refuse, is the strict one, and it was not put to
+    the owner as a question. Its consequence is for the owner to see at M5: a `oneOf`
+    over objects that state no policy is not disambiguated by closure.
+  - **How a source spelt a reference is in the record, not in the edge** (review of pull
+    request 210: inside the edge it made two spellings of one reference two values,
+    against the trial's own rule that the record is outside equality).
+  - **An exact number's exponent is unbounded, and zero has one form** (the same review).
+  - **The boundary half:** everything a description can state once and use twice is a
+    part with an identity, and whatever uses one holds an edge with, optionally, words
+    that replace the part's own. A path's item and an operation are parts; boundaries
+    are derived by a function. An address is a list of text and variables; a media
+    range, a status and a value read at run time are data. An encoding's mode (styled,
+    or by media type) is meaning. Four functions say what a writer reads at one
+    boundary from the model alone: the boundaries, and the parameters, security and
+    servers in force.
+    **The proofs, as they stand on the branch. None of 1 to 6 is met:**
+  - **1, whole: not met.** A coverage map with a check that recomputes every list. In it: the
+    keywords and type values of both JSON Schema drafts, Zod's 48 schema definitions and
+    16 checks, the 207 fields, keys and extension points of an OpenAPI document, and the
+    152 rows of the two hand lists that say the model holds something. Each entry names
+    elements the compiler confirms exist, says the kind decides how a document is read,
+    cites a clause that refuses it, or is owed. **81 kinds are owed, each by name in the
+    check**; Zod's formats are not in the map. Proof 1 passes when that
+    list is empty.
+  - **2, one meaning one value: not met.** The plan asks for a type-level test that the
+    members of an equivalence set are the same value, with a set that fails shown once.
+    What exists is run, not type-level: the canonical rules as a function with tests.
+  - **4, closed: not met.** The canonical function names every kind of shape. The plan
+    asks for a removed branch shown to be a compile error, and none has been shown.
+  - **5, no text where a grammar is defined: not met** until the owner approves the
+    exceptions with the amendment. A check finds every string of both halves through the compiler and fails on
+    one not listed: 94, of which 32 are text in a grammar a specification defines, most
+    of them addresses kept for a person to follow. Each is a request to the owner that
+    the amendment must carry. The owner was told six by name in the session before the
+    boundary half existed; the other 26 have not been named to the owner.
+  - **6, the cases: not met.** Every statement of the cases note about a JSON Schema document holds against
+    a hand-written value; sixteen Zod schemas and sixteen pairings of an intersection
+    are held to Zod. The OpenAPI fragments of the cases are not yet values.
+    **Not done:** proofs 1 to 6, as above (3 has not been started: the list of which
+    formats can state each element); the kinds owed; the OpenAPI fragments as values; a
+    reader round on the trial; the amendment.
+
+- 2026-11-25, M4, three answers from the owner, by question prompt. They direct the
+  amendment's draft. They are not its approval: the amendment is approved only in the
+  owner's own words naming its version (SPEC-CC-2).
+  - **The closed reading under a choice.** Asked because a run against Zod showed the
+    approved text does not settle it: for `anyOf` over `{a?}` and `{b?}`, the by-value
+    reading accepts `{a, b}` and a Zod union of two strict objects refuses it; for
+    `oneOf` over a cat and a dog that share an optional name, by value refuses
+    `{name, meow}`, as the source does, and a Zod exclusive union of strict objects
+    accepts it. SPEC-G-4 proves the closed reading by a transformation of the source,
+    which closes each branch, and which cannot be placed for `allOf` or for two shapes
+    at one nested place. The owner chose **"A: by value (Recommended)"**: evaluate the
+    schema as its source states it, then refuse any key that no shape applied at that
+    place accounts for. Its costs, stated in the option: Zod cannot state it where two
+    branches of a choice can both accept one value, so the Zod writer restructures or
+    gives a located rejection there; and SPEC-G-4's proof method needs amending. This
+    replaces the seat's earlier entry that the question need not be asked.
+  - **`z.url()`.** The owner chose **"Declare it (Recommended)"**: Castr keeps writing
+    `z.url()` for `format: uri`; SPEC-P-8 also declares that the written validator
+    trims; reading `z.url()` from a Zod source stays rejected under SPEC-P-2; Appendix
+    A's row for string formats is corrected.
+  - **Strings kept as text in a defined grammar.** The owner chose **"All four classes
+    (Recommended)"** as the exceptions the amendment asks for: addresses kept for a
+    person or a client to follow; regular expressions, with dialect and flags as data;
+    single tokens with no parts; and a resource's URI with a reference as its source
+    spelt it. The amendment enters each as an exception under SPEC-AR-3.
+
+- 2026-11-28, M4, a wrap across a compaction, and the order of what is left. **Where:**
+  the first section of this record is the state, and the reflection it names is the
+  reasoning. The branch `design/model-prototype` is at `20629a5b`, with 122 tests.
+  **Done on the branch since the last entry on the prototype:** where the profile
+  closes an object and what each target can write for it; nine of the 31 OpenAPI
+  fragments as values, with identity by place for a part written in line; a type for
+  what a source left unsaid; Zod's formats in the map; which formats state each
+  element; two proofs the compiler makes.
+  **The proofs. None of 1 to 6 is met:**
+  - **1, whole: not met.** Its pass condition, in the words promised on pull request
+    211: every list the plan names is in the map, and nothing in it is owed. Every list
+    is now in it. 81 kinds are owed by name, and Zod's 57 formats are owed under one
+    entry.
+  - **2, one meaning one value: not met.** A type-level test holds three sets to one
+    type each (a string or null; one stated value; every value) and shows two pairs
+    that are not one type. Of the plan's four equivalence sets it covers one.
+  - **3, format-agnostic: not met.** The list of which formats state each element is
+    computed. 29 elements only JSON Schema states and 4 only Zod states have a sentence
+    each; 125 only OpenAPI states pass under one sentence. No reader has attacked it.
+  - **4, closed: not met.** For four unions (the kinds of shape, step, stated value and
+    part) an exhaustive function compiles and one missing any kind does not. The plan
+    asks it of each closed set in the prototype.
+  - **5, no text where a grammar is defined: not met** until the owner approves, by
+    name, the 34 strings the check finds kept as text in a defined grammar.
+  - **6, the cases: not met.** 22 of the 31 OpenAPI fragments are not values.
+
+  **A choice of order, with what decided it** (proportionality, by the reason skill's
+  first gate: a trial that is contained, bounded and observable is run before more
+  assurance is built): a JSON Schema reader over the cases and the pinned corpus comes
+  before elements are written for the kinds owed and before any reader round. Every
+  defect of this step was found by something run or by an outside reader. The map
+  found none: its check proves that a named element exists and no more.
+
+- 2026-11-28, M4, fault 1 run against Zod, from a scratch script. **Not a test on the
+  branch yet; `closures.ts` is unchanged.** Run against the installed Zod (4.6.7). The
+  by-value reading was a function written in the script, not the prototype's
+  evaluator: a branch accepts as its source states it, open to other keys, and a value
+  is then refused for a key no accepting branch has a field for. Every object over a
+  few keys, each absent or holding one of a few sample values, was put to both.
+  - `anyOf` of two objects that state no policy, written as a union of the two strict
+    objects and their intersection: 64 values, none differs. Written as a plain union
+    of the two strict objects: one differs, the value holding a key of each.
+  - `anyOf` of three, written as a union over every set of branches intersected (seven
+    members): 256 values, none differs.
+  - `anyOf` with required fields and a shared key, written the same way: 256 values,
+    none differs.
+  - `oneOf` whose branches a required constant tells apart, written as an exclusive
+    union of strict objects: 256 values, none differs.
+  - `oneOf` whose branches can both accept one value, written the same way: 4 of 27
+    differ, each a value both branches accept as stated and one branch's fields hold.
+  - No accepted value came back changed.
+
+  **What follows for `closures.ts`. The seat's reading, with what is run marked:**
+  - A target has three answers: as it stands, by rewriting, refused. "Refused" is what
+    Castr's writer does, and is no claim that the target cannot state it.
+  - The function sums a place up as a count of parts, how they are combined (alone,
+    together, chosen) and their roots. That summary loses the answer. What a writer
+    needs at a place is the family of sets of parts that can accept together: the value
+    is accepted where every part of one set accepts as stated and the set's fields hold
+    every key. A conjunction multiplies families, and an `anyOf` adds every union of
+    its branches' sets. Zod writes a family as a union of intersections of strict
+    objects (run, for two and three plain branches).
+  - **Predicted, not run:** a Zod intersection with a union on one side does not reckon
+    keys together through the union, so a conjunction over a choice must be multiplied
+    out before it is written, and cannot be written as it is nested.
+  - A `oneOf` is not monotone, so it has no such family. It is an exclusive union of
+    strict objects where its branches cannot both accept (run, for a required
+    constant), which needs a check that two parts are told apart. Otherwise refused.
+  - A branch that accepts an object and says nothing of objects (`{}`, or constraints
+    on another kind alone) accounts for no key and triggers no closure, by the
+    prototype's profile. A choice holding one is not a family of parts. Not run against
+    Zod, and refused until it is.
+  - The count of members doubles with each branch of an `anyOf` whose branches can
+    accept together. Where they cannot, the plain union is the whole of it.
 
 - 2026-11-24, M0, the reviews. The assumptions reviewer and the four seats of the
   conscience panel read the first draft. All four seats judged the work on track; three
