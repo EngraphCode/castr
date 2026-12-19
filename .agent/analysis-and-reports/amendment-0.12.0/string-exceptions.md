@@ -1,177 +1,205 @@
-# Strings: what may read text, what may print it, and what is kept as text
+# Strings: what may read text, what may make it, and what is kept as text
 
 Clause: **SPEC-AR-3**, with a new **Appendix C** that it names.
 
-In short: Castr reads text only in named parsers, and prints text only in named printers that
-are the exact reverse of those parsers. Thirty-eight strings in the model hold text in some
-published grammar, each listed here with its reason. Everything else that works on text is a
-fault, and a check holds the count of those at zero.
+**What is asked.** The owner is asked to allow, by name: 65 places where the model keeps text that
+some published grammar describes; the parsers that read characters; the printers that reverse them;
+and two makers of words for a person. None is approved.
+
+**The honest doubts, first.**
+
+1. **The rest of an address is not parsed.** In `/lessons/{id}/quiz`, Castr reads the variable and
+   keeps `/lessons/` and `/quiz` as text. `/` divides that text and `%` escapes a character, and the
+   model says neither. A callback's address is the same. Two of the 65.
+2. **A regular expression decides which values are accepted, and Castr does not read it.** Most of the
+   others only name or describe something; this one is a rule. One of the 65.
+3. **No check yet stops another file working on characters.** There is a counter, run by hand.
+   Outside the files listed here it finds one use today, in `canonical.ts`: two fixed texts side by
+   side are joined into one when two models are compared. It should go before approval.
+4. **Nine of the 36 "tokens" are not always tokens.** The name of a query parameter may be any text; that of a
+   header may not. The model keeps both in one place.
+5. **A licence expression fits none of the four classes the owner chose.** `MIT OR Apache-2.0` has
+   parts. One of the 65.
+6. **The address a document came from will have to be read by someone**, to complete a server address
+   such as `/v1`. Castr does not do it. Two of the 65.
+7. **Numbers go through text.** To find the nearest JavaScript number to an exact one, Castr prints it
+   and lets the language read it back; the other way, the language prints and Castr reads.
+8. **The printer of runtime expressions is not written.** Nor does the document reader or writer handle
+   links, callbacks or regular expressions yet, so for those the request rests on the model alone.
 
 ## 1. SPEC-AR-3: new text
 
-The owner's two quotations at the head of the clause stay as they are. The last paragraph is
-replaced by this:
+The owner's quotations at the head of the clause stay. Everything after them is replaced by this:
 
-> Source code is read through syntax trees and the type checker: every recognition is made from
-> a resolved symbol or type, never from a node's text. Generated code is built as syntax-tree
-> nodes and printed by the compiler's printer; data formats are built as values and serialised
-> once at the edge. No writer assembles target syntax as text and no model value holds rendered
-> output.
+> Source code is read through syntax trees and the type checker: every recognition is made from a
+> resolved symbol or type, never from a node's text. Generated code is built as syntax-tree nodes
+> and printed by the compiler's printer; data formats are built as values and serialised once at
+> the edge. No writer assembles target syntax as text and no model value holds rendered output.
 >
-> String manipulation is reading characters to find meaning (prefix checks, splitting,
-> searching, regular expressions) or building output by joining text. Comparing a whole value
-> with a typed constant is not. The compiler and decompiler (every parser and reader, the model,
-> every writer and generator) and their associated state and systems do no string manipulation,
-> with these exceptions and no others:
+> String manipulation is reading characters to find meaning (prefix checks, splitting, searching,
+> changing case, regular expressions) or building text by joining. Comparing a whole value with
+> another is not. The compiler and decompiler (every parser and reader, the model, every writer and
+> generator) and their associated state and systems do no string manipulation, with these
+> exceptions and no others:
 >
-> 1. **A named parser.** A string whose grammar a specification defines is read once, at the
->    boundary, by the one parser for that grammar, and the result is data. Appendix C.1 names
->    each.
-> 2. **A named printer that is the exact reverse of a named parser.** Where a target's own
->    notation is text in such a grammar, one printer writes it. Exact reverse means that its
->    parser reads everything it prints back to the same value, and that a value it cannot print
->    is a located rejection. Appendix C.2 names each with its parser.
-> 3. **A string kept as text.** The model keeps a string in such a grammar only where Appendix
->    C.3 names it and says why. No part of Castr but a parser of C.1 reads its characters.
-> 4. **The words of a program fault.** A state that cannot arise unless Castr itself is wrong
->    stops the run with an error. Its words are made only in the helper Appendix C.4 names.
+> 1. **A named parser** (Appendix C.1). A string whose grammar a specification defines is read once,
+>    at the boundary, by the one parser of that grammar, and the result is data.
+> 2. **A named printer** (Appendix C.2). Where a target's own notation is text in such a grammar, one
+>    printer writes it, beside the parser it reverses. Its parser reads what it prints back to the
+>    same value. A value that no text stands for is refused and located.
+> 3. **A string kept as text** (Appendix C.3). The model keeps text in such a grammar only in the
+>    places named there. Nothing but a parser of C.1 reads its characters.
+> 4. **Words for a person** (Appendix C.4). A refusal, a warning and an entry of the report are data.
+>    One maker turns them into sentences, and another words a fault of Castr itself. Nothing in
+>    Castr reads the result.
 >
-> A located rejection, a warning and an entry in the run report are data: which construct, where,
-> and which facts. None is assembled as text, and none is recognised by its words. Logging is
-> outside this rule; the owner, 2 November 2026: "No strings refers to the compiler/decompiler/
-> and associated state and systems, not to the logger, loggers use strings".
+> Logging is outside this rule; the owner, 2 November 2026: "No strings refers to the
+> compiler/decompiler/ and associated state and systems, not to the logger, loggers use strings".
 >
-> A check that reads types, and not only the names of methods, bans string manipulation
-> everywhere outside the files of Appendix C.1, C.2 and C.4, and fails above zero. Where string
-> manipulation seems unavoidable anywhere else, the work stops and asks the owner why it is
-> needed (SPEC-I-1). An entry joins Appendix C only by amendment.
+> A check that reads types, and not only the names of methods, fails on any string manipulation
+> outside the files of C.1, C.2 and C.4. A second check fails when the model holds a string that is
+> not listed with its reason. Where string manipulation seems unavoidable anywhere else, the work
+> stops and asks the owner why it is needed (SPEC-I-1). An entry joins Appendix C only by amendment.
 
 ## 2. Appendix C: new text
 
-### C.1 Named parsers: the only files that read characters
+### C.1 and C.2: the parsers, each with its printer
 
-> | Parser             | Grammar                                                                                                                                             | What it gives                                                 |
-> | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-> | Source text        | JSON (RFC 8259) and YAML 1.2, read by `JSON.parse` and `js-yaml`. Castr's own file reads only line ends, to turn an offset into a line and a column | A tree of values, each with its place                         |
-> | Number             | A JSON number (RFC 8259, section 6)                                                                                                                 | An exact coefficient and power of ten, never through a double |
-> | Reference          | A URI reference (RFC 3986), percent escapes included, and the JSON Pointer (RFC 6901) its fragment may hold                                         | The document named, and the steps to the target               |
-> | Template           | A path or a server address with variables in braces (OpenAPI 3.1.2, sections 4.8.5 and 4.8.8)                                                       | Its fixed texts and its variables, in order                   |
-> | OpenAPI version    | The pattern the publisher's schema gives the `openapi` field (SPEC-FV-1)                                                                            | The version line                                              |
-> | Response key       | `100` to `599`, `1XX` to `5XX`, `default`, each compared whole                                                                                      | A code, a class or the rest                                   |
-> | Header name        | A token (RFC 9110, section 5.6.2)                                                                                                                   | The name, and the form in which two names are compared        |
-> | Media type         | RFC 9110, section 8.3.1                                                                                                                             | Type, subtype and parameters                                  |
-> | Runtime expression | OpenAPI 3.1.2, section 4.8.20, "Runtime Expressions", in links and callbacks                                                                        | What is read at run time, and the fixed texts between         |
+> Each grammar has one place, which holds its parser and its printer together. "None" means that nothing in
+> Castr makes such text.
 >
-> A name that Castr itself chose for generated code is checked to be an identifier by the
-> TypeScript compiler's own scanner. No name from a source becomes an identifier.
+> | Grammar                                                   | What the parser gives                                             | Its printer, and why one is needed                                                |
+> | --------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+> | JSON Pointer (RFC 6901)                                   | The steps, decoded                                                | Part of a reference; and the place named in a refusal                             |
+> | Reference (RFC 3986, its fragment a pointer or an anchor) | Steps, an anchor, or "another document"                           | JSON Schema and OpenAPI define a reference as text: `#/components/schemas/Lesson` |
+> | Path template, for a path and a server's address          | Fixed texts and variables, in order                               | OpenAPI files a path under its text; so do the types and the endpoint data        |
+> | OpenAPI version                                           | Three numbers, and a label if there is one                        | The `openapi` field                                                               |
+> | Runtime expression (OpenAPI, "Runtime Expressions")       | What is read of a request or response while an API runs           | A link or a callback in OpenAPI                                                   |
+> | Media type (RFC 9110, 8.3.1 and 12.5.1)                   | Type, subtype and parameters, in small letters where case is none | The key of a body's or a response's content                                       |
+> | Response key                                              | A code, a class such as `4XX`, or the rest                        | The key of a response. Parser and printer share one list                          |
+> | Decimal number (RFC 8259, section 6)                      | A whole number and a power of ten, both exact                     | The text from which the language takes the nearest double                         |
+> | JSON (RFC 8259) and YAML 1.2, whole texts                 | Values, each with its place. `JSON.parse` and `js-yaml` read them | The language's own serialiser, once, at the edge                                  |
+> | Line ends, the YAML version line, a YAML number           | Line and column; the version; whether a text is a number          | None                                                                              |
+> | Values a line each (`Set-Cookie` in OpenAPI 3.2)          | The values                                                        | None                                                                              |
+> | Header name (RFC 9110, 5.1)                               | Whether two names are one, whatever their case                    | None: a name is written as its source has it                                      |
+> | HTTP authentication scheme (RFC 9110, 11.1)               | The name in small letters                                         | None: that name is written                                                        |
+> | Content encoding (RFC 2045, 6.1)                          | Whether the RFCs name it, whatever its case                       | None: the name is written                                                         |
+>
+> The names of HTTP methods, formats and JSON Schema keywords are looked up whole in fixed lists, and
+> no character of them is read. The TypeScript compiler's own scanner checks that a name Castr chose
+> for generated code is an identifier; no name from a source becomes one.
 
-### C.2 Named printers: the only files that make text
+### C.3 Strings the model keeps as text: 65
 
-> | Printer                                          | Reverse of                                      | Where it is used                                                                          |
-> | ------------------------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
-> | Reference, such as `#/components/schemas/Lesson` | Reference                                       | JSON Schema and OpenAPI. The standards define a reference as text, so no tree form exists |
-> | Response key, such as `404` or `4XX`             | Response key                                    | OpenAPI, the TypeScript types, the addresses of schemas, and the endpoint data            |
-> | Number                                           | Number                                          | The decimal text of an exact number, which the language then reads as the nearest double  |
-> | Place in a list, such as the `0` of `/items/0`   | Reference (RFC 6901, section 4: an array index) | The steps of a place                                                                      |
+> `A[b].c` is the field `c` of the form `b` of `A`. The four classes are those the owner chose on 28
+> November 2026. Some names are not in the model itself: five are in the faults a check gives
+> (`Fault`, `DefinitionFault`), two are in the record (`Written.as`, `Ignored.name`), and three
+> repeat a string of the model with its references followed (`RootEncoding`, `RootResponse`).
 >
-> The compiler's printer, for code, and `JSON.stringify`, for a finished value, run once at the
-> edge. They belong to the language and are not on this list.
+> #### An address to follow: 19
+>
+> **A URI or URI reference (RFC 3986): 16.** A person or a client follows it. Castr never resolves it or
+> looks inside it. _To remove:_ a URI parser and printer, whose parts nothing would use.
+>
+> - `Api.contact.url`, `Api.licence.held.url`, `Api.terms`, `Link.url`
+> - `Example.value[elsewhere].url`, `Example.value[data and elsewhere].url`
+> - `Flow.refresh`, `Scheme.by.authorisationCode.authorise`, `Scheme.by.authorisationCode.token`,
+>   `Scheme.by.clientCredentials.token`, `Scheme.by.deviceAuthorisation.device`,
+>   `Scheme.by.deviceAuthorisation.token`, `Scheme.by.discovery`, `Scheme.by.implicit.authorise`,
+>   `Scheme.by.metadata`, `Scheme.by.password.token`
+>
+> **An email address (RFC 5322): 1.** As above. _To remove:_ an email parser and printer.
+>
+> - `Api.contact.email`
+>
+> **The fixed text of an address, between its variables: 2.** Castr gives it back as it was and compares
+> it whole. Two spellings of one address, such as `%61` and `a`, are two addresses to Castr.
+> _To remove:_ read each into segments, with escapes undone, and print them again.
+>
+> - `TemplatePart[text].text`, `Callback.calls.to`
+>
+> #### A single token: 36
+>
+> A token is one piece with no parts, so there is nothing to parse it into. It is compared whole, or
+> by the parser of C.1 that knows its case. _To remove one:_ nothing can, short of dropping the name. The
+> seven marked \* can hold text that is no token; splitting those by what they are of would leave only
+> true tokens here.
+>
+> **A token of HTTP (RFC 9110, 5.6.2): 17**
+>
+> - Headers: `Encoding.headers`, `Response.headers`, `RootEncoding.headers`, `RootResponse.headers`,
+>   `Step[header].name`, `Runtime.part[header].name`, `Ignored.name`
+> - Methods: `Method[other].token`, `Fault[method by another name].token`
+> - Media types: `MediaRange.type`, `MediaRange.subtype`, `MediaRange.parameters` (its names are tokens;
+>   its values are any text)
+> - Parameters: `Parameter.name` \*, `Step[parameter].name` \*, `Follow.parameters.name` \*
+> - Security: `Scheme.by[http].name`, `Scheme.by[key].name` \*
+>
+> **A component name (OpenAPI, the Components Object): 6**
+>
+> - `Alias[component].name`, `Response.follows`, `RootResponse.follows`, `Step[follow].name`,
+>   `Step[part].name` \*, `DefinitionFault[one name for two].name` \* (a tag is filed here too, and its
+>   name is any text)
+>
+> **An anchor (JSON Schema Core, 8.2.2): 4**
+>
+> - `Alias[anchor].name`, `Resource.dynamicAnchors`, `Shape[reference-in-scope].anchor`,
+>   `DefinitionFault[anchor of nothing].anchor`
+>
+> **A name from a registry: 5**
+>
+> - A format that decides nothing: `Said.format` (JSON Schema lets any text stand here)
+> - A format that decides something, met in the wrong place: `Fault[format only said].name`
+> - A content encoding (RFC 2045): `ContentEncoding[other].token`, `Fault[encoding by another name].token`
+> - A signing algorithm (RFC 7515, 4.1.1): `StringFormat[jwt].algorithm`. _To remove:_ a closed list of
+>   the registered names, which would refuse a new one
+>
+> **A scope of OAuth 2.0 (RFC 6749, 3.3): 2**
+>
+> - `Flow.scopes`, `Requirement.asks` \* (for a scheme that is not OAuth it is a role, and any text)
+>
+> **A name of XML (Namespaces in XML, NCName): 2**
+>
+> - `XmlName.name`, `XmlName.prefix`
+>
+> #### An identifier, or a reference as its source spelt it: 8
+>
+> It is compared whole, and nothing reads its parts. _To remove:_ a URI parser and printer.
+>
+> - Of a resource or a definition: `ResourceId[identified].as`, `Alias[identifier].uri`
+> - Of a vocabulary: `Resource.vocabularies`
+> - Of an XML namespace: `XmlName.namespace`
+> - Of a thing the source refers to and does not hold: `Called[reference].reference`
+> - Where a document was got: `Documents.entry.from`, `SourceDocument.from`. These locate and do not
+>   identify. A client needs the parts to complete a relative server address
+> - A reference as it was written, kept in the record and never read again: `Written.as`. _To remove:_
+>   drop it, and lose the source's spelling
+>
+> #### A regular expression: 1
+>
+> Its grammar is that of ECMA-262. Its dialect and its flags are data beside it. The engine that runs
+> it is its parser. Castr moves it whole and never edits it. _To remove:_ a full parser and printer of
+> regular expressions.
+>
+> - `Pattern.source`
+>
+> #### None of the four classes: 1
+>
+> An SPDX licence expression. It tells a person what the licence is, and nothing depends on its parts.
+> _To remove:_ a small parser and printer for `AND`, `OR`, `WITH` and brackets.
+>
+> - `Api.licence.held.spdx`
 
-### C.3 Strings the model keeps as text
+### C.4 The two makers of words
 
-Thirty-eight, in seven classes.
-
-> **Addresses nobody here follows** (15): a URI or URI reference (RFC 3986). A person or a client follows it. Castr never resolves it and never looks inside it.
->
-> - `Api.contact.url`: an address
-> - `Api.licence.held.url`: an address
-> - `Api.terms`: an address
-> - `Example.value.url`: an address
-> - `Flow.refresh`: an address
-> - `Link.url`: an address
-> - `Scheme.by.authorisationCode.authorise`: an address
-> - `Scheme.by.authorisationCode.token`: an address
-> - `Scheme.by.clientCredentials.token`: an address
-> - `Scheme.by.deviceAuthorisation.device`: an address
-> - `Scheme.by.deviceAuthorisation.token`: an address
-> - `Scheme.by.discovery`: an address
-> - `Scheme.by.implicit.authorise`: an address
-> - `Scheme.by.metadata`: an address
-> - `Scheme.by.password.token`: an address
->
-> **HTTP names** (9): a token (RFC 9110, 5.6.2). A token is one piece with no parts, so there is nothing to parse it into.
->
-> - `Encoding.headers`: the headers of one part of a body, by name
-> - `MediaRange.parameters`: the parameters of a media type, by name
-> - `MediaRange.subtype`: the subtype of a media type, or `*`
-> - `MediaRange.type`: the type of a media type, or `*`
-> - `Method[other].token`: an HTTP method the formats do not name, as it is sent
-> - `Response.headers`: the headers of a response, by name
-> - `Runtime.part.name`: the name of a header, or of a query or path parameter, read at run time
-> - `Scheme.by.name`: the name of a key, or of an HTTP authentication scheme
-> - `Step[header].name`: the name of a header
->
-> **Names by which a thing is identified** (6): an anchor (JSON Schema Core 8.2.2), a URI (RFC 3986) or a component name (OpenAPI 3.1.2, 4.8.7.1). It is only ever compared whole with another such name. The reference parser has already resolved what it needed from it.
->
-> - `Definition.aliases`: the names a source gave a definition: a key, an anchor, an identifier
-> - `PartDefinition.aliases`: the names a source gave a part: a key under which it is filed
-> - `Resource.dynamicAnchors`: the dynamic anchors a resource declares
-> - `ResourceId.resource`: the identifier of a resource
-> - `Shape[reference-in-scope].anchor`: the dynamic anchor a reference in scope looks for
-> - `Step[part].name`: the name a part of a description is filed under
->
-> **A text kept beside its parts** (3): a server URL or a path with variables in braces, or a media type. Its parts stand beside it, and a writer gives back the text the source had. For a server and a path, `faultsIn` reads the text again with the same parser and reports one that does not give the parts beside it. For a media type nothing checks this yet.
->
-> - `Server.template`: the own text of a server's address, whose parts are beside it
->   (OpenAPI 3.1.2, 4.8.5)
-> - `RootApi.paths.template`: the own text of a path, whose parts are beside it (OpenAPI 3.1.2,
->   4.8.8)
-> - `RootContent.text`: the own text of a media type, whose parts are beside it (RFC 9110, 8.3.1)
->
-> **What the source wrote, for the record** (2): a URI reference, or an OpenAPI version. It says what the source said. No meaning is read from it again.
->
-> - `Boundaries.record.version`: the version of its format a source says it is in
-> - `Written.as`: a reference as its source wrote it, in the record and never read again
->
-> **Regular expressions** (1): ECMA-262. The regular-expression engine that runs it is its parser. Castr moves it whole and never edits it.
->
-> - `Pattern.source`: a regular expression
->
-> **Texts in a grammar Castr does not need** (2): an email address (RFC 5322), an SPDX licence expression. It is said of the API to a person. No output depends on what is inside it.
->
-> - `Api.contact.email`: an address to write to
-> - `Api.licence.held.spdx`: a licence, by its identifier
->
-> The model's other strings are in no grammar, so there is nothing in them to parse.
->
-> **Words for a person** (17):
-> `Api.contact.name`, `Api.licence.name`, `Api.title`, `Body.description`, `Carrier.description`,
-> `Follow.description`, `Link.description`, `Said.description`, `Said.title`,
-> `Scheme.by.bearerFormat`, `Scheme.description`, `Server.description`, `Server.name`,
-> `Server.variables.description`, `Tag.kind`, `Words.description`, `Words.summary`.
->
-> **Names and values a document states** (49). Any string is one:
-> `Api.extensions`, `Api.version`, `Api.webhooks`, `Body.extensions`, `Callback.calls.to`,
-> `Callback.extensions`, `Carrier.examples`, `Carrier.extensions`, `Constant[object].members`,
-> `Constant[string].value`, `Edge.target.name`, `Encoding.extensions`, `Encodings[name].names`,
-> `Example.extensions`, `Example.value.text`, `Flow.scopes`, `Follow.extensions`,
-> `Follow.parameters.name`, `Media.examples`, `Media.extensions`, `ObjectPart.fields`,
-> `ObjectPart.required`, `Operation.callbacks`, `Operation.extensions`, `Operation.name`,
-> `Parameter.name`, `Passed[text].parts`, `PathItem.extensions`, `Requirement.asks`,
-> `Response.extensions`, `Response.follows`, `Runtime.part.steps`, `Scheme.extensions`,
-> `Server.extensions`, `Server.variables`, `Server.variables.allowed`, `Server.variables.default`,
-> `Step[data].path`, `Step[field].name`, `Step[named].name`, `Tag.extensions`, `Tag.name`,
-> `TemplatePart[text].text`, `TemplatePart[variable].name`, `Step[callback].name`,
-> `Step[example].name`, `Step[follow].name`, `Step[parameter].name`, `Step[webhook].name`.
-
-### C.4 The helper that words a program fault
-
-> One helper, which takes the promise that was broken, from a closed list, and the facts as data.
-> No other file words an error.
+> - **Of a refusal.** One file takes a refusal, from any stage, as data, and gives a sentence. _To
+>   remove:_ give the person the data alone.
+> - **Of a fault in Castr itself.** One helper takes the promise that was broken, from a closed list, and
+>   the facts, and stops the run. _To remove:_ fixed words, with the facts beside them as data.
 
 ## 3. What it replaces
 
-From "Source code is read" to the end of the clause. The sentences that change are:
+In SPEC-AR-3, from "Source code is read" to the end. These sentences change:
 
 > A string whose grammar a specification defines (JSON Pointer, URI reference, path template,
 > media type, status range, `format` value) is parsed once at the boundary by a parser for that
@@ -183,100 +211,91 @@ From "Source code is read" to the end of the clause. The sentences that change a
 > methods everywhere else (the owner's decision card of 2 November 2026). No exception is
 > approved at this version.
 
-A `format` value leaves the list of grammars because a format name is compared whole. Appendix C
-is new.
+A `format` value leaves the list of grammars, because its name is looked up whole. Appendix C is new.
 
 ## 4. Evidence
 
-**Commit of the prototype: GAP, to be filled with the integrator's next commit.**
+Commit `00dbfafc` of the prototype (tree `ac8faa33`), run on 19 December 2026. Paths are under
+`lib/tests-picture/design/`.
 
-**Final count: GAP, to be filled by a rerun after the cures below.** Before them, the string
-counter (`pnpm --filter @engraph/castr strings`, every use taken) found 117 uses in the 84 files
-of `lib/tests-picture/design/` that are not tests. Here is each one, with the line it was on.
+**The 65 are all there are, by the compiler.** `string-leaves.e2e.test.ts` finds every string in the
+types and compares it with the list: 158 strings, of which 65 are text in a grammar, 77 are data and 16
+are words for a person. Three tests of three pass. A string added to `types/tag.ts` with no reason made the
+first fail by name. To print the 65, from `lib`:
 
-Sixty-four are not in the compiler: 50 in `slice/proof/`, 6 in `evaluate.ts`, 4 in `elements.ts`
-and 4 in `string-leaves.ts`. These are judges and listing tools. They are not Castr, and none of
-it imports them. The other 53:
+```sh
+node --import tsx --input-type=module -e "
+const all = await import('./tests-picture/design/string-reasons/all.ts');
+for (const { leaves } of Object.values(all))
+  for (const [name, reason] of Object.entries(leaves))
+    if (reason.why === 'grammar') console.log(reason.is + ': ' + name);" | sort
+```
 
-| Where                                                                                                         | Uses | What it is                                                                                                                                       | After the cures                                |
-| ------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `slice/read/source.ts:124`                                                                                    | 3    | Finds line ends                                                                                                                                  | Source text parser                             |
-| `slice/read/source.ts:198`                                                                                    | 1    | `JSON.parse`                                                                                                                                     | Source text parser                             |
-| `slice/read/source.ts:408`                                                                                    | 2    | **Fault.** Knows a `js-yaml` failure by its message                                                                                              | Known without its words                        |
-| `exact.ts:66`, `:79`                                                                                          | 2    | Reads a number's digits                                                                                                                          | Number parser                                  |
-| `exact.ts:34` (2), `:35`, `:36`                                                                               | 4    | **Fault.** Splits the printed form of a double                                                                                                   | Gone                                           |
-| `exact.ts:143`                                                                                                | 3    | Prints a number                                                                                                                                  | Number printer                                 |
-| `slice/read/pointer.ts:28`, `:34`, `:39`, `:43`, `:46`                                                        | 5    | Reads a JSON Pointer                                                                                                                             | Reference parser                               |
-| `slice/read/pointer.ts:83`, `:86`, `:89`                                                                      | 3    | **Fault.** Tells kinds of reference by prefix, and refuses any percent escape                                                                    | Reference parser, which decodes them           |
-| `slice/read/pointer.ts:62`, `slice/read/source.ts:345`                                                        | 2    | Prints a place in a list                                                                                                                         | List place printer                             |
-| `slice/grammar/reference.ts:23`, `:36`, `:37`, `:42`                                                          | 4    | Prints a reference                                                                                                                               | Reference printer                              |
-| `slice/read/path-template.ts:43`, `:52`, `:56`                                                                | 3    | Reads a template                                                                                                                                 | Template parser                                |
-| `slice/read/boundary.ts:79`, `:80` (2)                                                                        | 3    | **Fault.** Reads the first characters of a path outside a parser                                                                                 | Template parser                                |
-| `slice/read/boundary-operation.ts:27`                                                                         | 1    | Makes the table of response keys                                                                                                                 | Response key printer, so the two cannot differ |
-| `slice/write/openapi/operation.ts:221`, `slice/write/registries.ts:39`, `slice/write/endpoints/module.ts:216` | 3    | **Fault.** A code made text in three places                                                                                                      | Response key printer                           |
-| `slice/write/types/parts.ts:33`, `:222`                                                                       | 2    | **Fault.** Lower-cases a header name in a writer                                                                                                 | Header name parser                             |
-| `slice/read/keywords.ts:57`, `:72`; `slice/read/reading.ts:126`, `:135`, `:202`; `slice/read/scalar.ts:96`    | 6    | **Fault.** Words a refusal by a template                                                                                                         | Carried as data                                |
-| `boundaries.ts:42` (2), `:50`, `:58`, `:66`                                                                   | 5    | Words a program fault                                                                                                                            | Helper of C.4                                  |
-| `slice/read/boundary.ts:255`                                                                                  | 1    | **Fault.** Stops the run, in words, when a caller asks for an operation the document does not have. That is the caller's mistake and not Castr's | A refusal, as data                             |
+**What the test cannot see** is whether a string was put in the right kind. These are listed as data or
+as words, and the owner may see them otherwise:
 
-**What the counter cannot see.** Its own header says so: text given to a function that reads it,
-and text with no substitution. A search by hand of the same files found these:
+- `Step[named].name`, the key of a schema. OpenAPI limits it as it limits `Alias[component].name`, which is
+  in the 65; JSON Schema does not limit it.
+- The names of extension fields, which in OpenAPI begin with `x-`.
+- `Example.value[serialised].text` and `Example.value[data and serialised].text`: text in the grammar of
+  its media type.
+- Every description: OpenAPI lets it be CommonMark. It is never read.
 
-- `slice/grammar/reference.ts:28`, `encodeURIComponent`: in the reference printer.
-- `slice/read/source.ts:188`, `Number(text)` to learn that a number is too great for a double, with
-  a list of the words for infinity at `:173`: **a fault**; the number parser says the same.
-- `slice/read/source.ts:409` and `:416`, a second `js-yaml` message compared: **a fault**, with `:408`.
-- `slice/tree.ts`, the TypeScript scanner: the identifier check of C.1.
-- Seven more errors with fixed words, each for a program fault: `slice/read/schema.ts:118`,
-  `slice/write/endpoints/module.ts:271`, `slice/tree.ts:60`, `:85` and `:137`, `root.ts:276` and
-  `boundaries.ts:34`. They go to the helper of C.4.
-- `slice/write/json-schema/document.ts:104`, an error when a caller asks for an address that holds no
-  schema: **a fault**, for the reason given for `boundary.ts:255`.
-- Two errors in `slice/write/zod/by-hand.ts` (`:68`, `:97`), which is an aid for tests.
+**Each printer against its parser.** All of these pass:
 
-**Tests:**
+| Printer            | File under `slice/grammar/` | What was printed and read back                                                                   |
+| ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------ |
+| Reference          | `reference.ts`              | 16 awkward names, each also found by ajv; all 93 references of Oak's document give the same text |
+| JSON Pointer       | `pointer.ts`                | 9 pointers, both ways                                                                            |
+| Path template      | `path-template.ts`          | 647 paths and 90 server addresses of real documents give the same text                           |
+| OpenAPI version    | `version.ts`                | 5 versions, both ways                                                                            |
+| Media type         | `media-type.ts`             | 7 both ways. 3 more give another spelling of the same media type, which is the intent            |
+| Response key       | `status.ts`                 | Every key there is                                                                               |
+| Decimal number     | `decimal.ts`                | 4 exact numbers; 9 doubles return from their shortest decimal                                    |
+| Runtime expression | `runtime.ts`                | **No evidence: the parser is there and tested, and the printer is not written**                  |
 
-- `string-leaves.e2e.test.ts`, "are each listed with a reason, and no entry is for a string that is
-  gone" and "include 36 kept as text in a grammar a specification defines". The compiler finds the
-  strings, so one added to the model without a reason fails. It reads `model.ts` and `boundary.ts`.
-  The two strings of `root.ts` in C.3 were found by hand; the test reads that file after the cures,
-  and the two numbers above are then checked.
-- `slice/grammar/reference.unit.test.ts`: 16 awkward names are printed as the standards say, read
-  back to the same steps by the standards' own decoding, and found by ajv. "every reference of Oak's
-  document, read and printed, is the text it was": 93 of 93.
-- `exact.unit.test.ts`, `slice/read/pointer.unit.test.ts`, `slice/read/path-template.unit.test.ts`
-  and `slice/read/source.unit.test.ts`, for the parsers.
+A template or a media type that an edit could build and no text stands for is found by `faultsIn`, which
+prints it and reads it back. The reference printer reaches named schemas only, in `$defs` and
+`components/schemas`. A reference to another kind of part has no printer yet.
 
-**Not shown yet:**
+**Where characters are touched.** `pnpm strings --all tests-picture/design`, from `lib`, counts every use of
+text. Of those, 94 are in Castr's own files; the rest are in judges and listing tools, which Castr does
+not call:
 
-- Three parsers are not written: media type, runtime expression and OpenAPI version. Today
-  `application/json` is compared whole and every other media type is refused; a link or a callback
-  is refused; and `3.1.0`, `3.1.1` and `3.1.2` are compared whole. The three are named now so that
-  writing them needs no new approval.
-- No pattern is read or written by the prototype's document reader yet. `Pattern.source` rests on
-  the model alone.
-- The check that fails above zero is not in continuous integration. Today the counter prints a
-  number and fails nothing. The check comes with the new core's first commit.
+| Where                                 | Uses | What                                                                                        |
+| ------------------------------------- | ---- | ------------------------------------------------------------------------------------------- |
+| `slice/grammar/`                      | 56   | The parsers and printers of C.1 and C.2: 19 files, with the reader they share (`cursor.ts`) |
+| `slice/read/source.ts`                | 1    | `JSON.parse`. It also calls `js-yaml`                                                       |
+| `slice/render/refusal.ts`             | 30   | The words of a refusal (C.4)                                                                |
+| `boundaries.ts` and `nothing-else.ts` | 6    | The words of a fault in Castr (C.4), not yet in one helper                                  |
+| `canonical.ts`                        | 1    | **Not allowed by this text.** Joins two fixed texts of a template literal                   |
+
+No other file of Castr has a use the counter can see. It cannot see text handed to a function that reads
+it. A search by hand for such functions found one more: `slice/tree.ts`, which calls the compiler's
+scanner, as C.1 says.
+
+**Not there yet:** the check that fails on string manipulation outside the named files. The counter only
+prints. `checks.md` adds the check with the new core's first landing.
 
 ## 5. What breaks if the owner says no
 
-- **No to the printers.** Castr cannot write OpenAPI or JSON Schema that refers to a named schema,
-  because in both a reference is text. It would have to copy the schema in, which SPEC-PR-3
-  forbids. It also cannot write a response key.
-- **No to a string in C.3.** That string is dropped, against SPEC-PR-1, or needs a parser whose
-  result nothing would use. The nearest case to change is the three texts kept beside their parts:
-  a template printer could make them again from the parts, and the model would hold one truth where
-  it now holds two.
-- **No to C.4.** A fault inside Castr would stop it with no words to find it by.
+- **To the parsers.** A path, a reference or a media type could only be compared whole. Castr could not
+  follow a reference.
+- **To the printers.** Castr could not write a reference, a path, a content key or a response key, so it
+  could write neither OpenAPI nor a JSON Schema that refers to a named schema.
+- **To a string of C.3.** It is dropped, against SPEC-PR-1, or it gets the parser its entry names. Each can
+  be refused alone. The address texts and the licence expression are the cheapest to parse.
+- **To C.4.** A refusal would reach a person as data, and a fault as fixed words.
 
 ## 6. The owner's words it rests on
 
 - "All Castr work happens via AST not via string manipulation. Where string manipulation is
   unavoidable, ask _why_" (`docs/SPECIFICATION.md`, SPEC-AR-3, 2 November 2026).
-- "No strings refers to the compiler/decompiler/ and associated state and systems, not to the
-  logger, loggers use strings" (same place and date).
 - "The IR and the writers must not use string manipulation. Where that constraint is impossible to
-  fulfil flag it to me and we will discuss it" (in session, 24 November 2026). Each entry of C.2 and
-  C.3 is such a flag.
-- "Generally please remain strict, no string manipulation for compilation-decompilation" (in
-  session, 19 December 2026).
+  fulfil flag it to me and we will discuss it" (in session, 24 November 2026). Every entry of Appendix
+  C is such a flag.
+- "All four classes (Recommended)", his choice of which classes this amendment asks for (28 November
+  2026, `.agent/memory/operational/threads/castr-correction.next-session.md`). It chose what to ask
+  for, and approved no string.
+- "Generally please remain strict, no string manipulation for compilation-decompilation" (in session,
+  19 December 2026).
