@@ -64,6 +64,10 @@ probe() {
 # and a failed curl still emits its own 000 via -w before exiting
 # non-zero, so the status is captured first and normalised on failure,
 # never appended to.
+# Downloads from a fixed https:// URL refuse any scheme but HTTPS, for the
+# request and for every redirect. This probe and the corepack registry ones do
+# not: an apt source or a custom registry may be plain http, and the probe must
+# follow the scheme that setup itself would use.
 try_url() {
   # sets TRY_CODE; returns curl's own success/failure
   TRY_CODE=$(curl -sSL -o /dev/null -m 30 -w '%{http_code}' "$1" 2>/dev/null)
@@ -277,7 +281,7 @@ probe_node_major() {
 
 probe_nodejs_org() {
   local major="${NODE_MAJOR:-24}" index tgz
-  index=$(curl -fsSL -m 60 "https://nodejs.org/dist/latest-v${major}.x/") || {
+  index=$(curl -fsSL --proto '=https' --proto-redir '=https' -m 60 "https://nodejs.org/dist/latest-v${major}.x/") || {
     echo "index fetch failed: https://nodejs.org/dist/latest-v${major}.x/"
     return 1
   }
@@ -287,7 +291,7 @@ probe_nodejs_org() {
     return 1
   }
   echo "tarball resolved: ${tgz}"
-  curl -fsSL -m 60 "https://nodejs.org/dist/latest-v${major}.x/SHASUMS256.txt" -o ${PF_TMP}/shasums.txt || {
+  curl -fsSL --proto '=https' --proto-redir '=https' -m 60 "https://nodejs.org/dist/latest-v${major}.x/SHASUMS256.txt" -o ${PF_TMP}/shasums.txt || {
     echo "SHASUMS256.txt fetch failed"
     return 1
   }
@@ -299,7 +303,7 @@ probe_nodejs_org() {
   # the exact check setup performs (validators recompute, never just
   # record): a truncated or drifted archive must fail here, not only at
   # setup's sha256sum -c
-  curl -fsSL -m 300 "https://nodejs.org/dist/latest-v${major}.x/${tgz}" -o ${PF_TMP}/node.tgz || {
+  curl -fsSL --proto '=https' --proto-redir '=https' -m 300 "https://nodejs.org/dist/latest-v${major}.x/${tgz}" -o ${PF_TMP}/node.tgz || {
     echo "tarball download failed"
     return 1
   }
@@ -615,7 +619,7 @@ probe_npm_registry() {
 }
 
 probe_keyserver() {
-  curl -fsSL -m 60 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xA1715D88E1DF1F24" \
+  curl -fsSL --proto '=https' --proto-redir '=https' -m 60 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xA1715D88E1DF1F24" \
     -o ${PF_TMP}/gitcore-key.asc || {
     echo "key fetch failed from keyserver.ubuntu.com"
     return 1
@@ -632,7 +636,7 @@ probe_git_core_ppa() {
   # probe fetched — setup relies on exactly that relationship (the key it
   # writes must verify the metadata apt then fetches), so two independent
   # payload checks would miss a rotated or revoked key
-  curl -fsSL -m 60 "https://ppa.launchpadcontent.net/git-core/ppa/ubuntu/dists/noble/InRelease" \
+  curl -fsSL --proto '=https' --proto-redir '=https' -m 60 "https://ppa.launchpadcontent.net/git-core/ppa/ubuntu/dists/noble/InRelease" \
     -o ${PF_TMP}/gitcore-inrelease || {
     echo "git-core PPA InRelease fetch failed"
     return 1
@@ -771,7 +775,7 @@ probe_gitleaks_release() {
   # or a stale pin would otherwise pass here and fail setup at sha256sum -c
   local url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
   local final
-  final=$(curl -fsSL -m 120 -w '%{url_effective}' "$url" -o ${PF_TMP}/gitleaks.tgz 2>/dev/null) || {
+  final=$(curl -fsSL --proto '=https' --proto-redir '=https' -m 120 -w '%{url_effective}' "$url" -o ${PF_TMP}/gitleaks.tgz 2>/dev/null) || {
     echo "download failed (redirect chain or egress): ${url}"
     # curl reports the last URL it attempted even on failure — when the
     # blocked hop is the redirect target, the failure card must name
