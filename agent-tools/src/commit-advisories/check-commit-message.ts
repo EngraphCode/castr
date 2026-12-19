@@ -191,6 +191,9 @@ function runCommitlint(message: string): number {
       env: { ...process.env, PATH: searchPath },
       stdio: 'inherit',
     });
+    if (result.error !== undefined) {
+      throw result.error;
+    }
     return exitCodeForCommitlintStatus(result.status);
   } finally {
     rmSync(dir, { recursive: true, force: true });

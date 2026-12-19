@@ -19,9 +19,14 @@ runs:
 
     # agent-tools starts pnpm by absolute path, from a fixed list of directories
     # that the one above is not in (agent-tools/src/core/trusted-pnpm.ts).
-    - name: Link pnpm into a directory agent-tools trusts
+    # A script and not a symlink: pnpm's own launcher finds its files from the
+    # path it is called by, so a symlink to it cannot start.
+    - name: Put pnpm in a directory agent-tools trusts
       shell: bash
-      run: sudo ln -s "$(command -v pnpm)" /usr/local/bin/pnpm
+      run: |
+        printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v pnpm)" | sudo tee /usr/local/bin/pnpm
+        sudo chmod 755 /usr/local/bin/pnpm
+        /usr/local/bin/pnpm --version
 
     - name: Setup Node.js
       uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0

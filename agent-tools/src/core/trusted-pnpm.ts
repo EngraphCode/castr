@@ -13,7 +13,7 @@
  * @packageDocumentation
  */
 
-import { existsSync } from 'node:fs';
+import { accessSync, constants, statSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execPath } from 'node:process';
@@ -27,16 +27,29 @@ const SYSTEM_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'] as const
 const PNPM_HOMES = ['Library/pnpm', '.local/share/pnpm'] as const;
 
 /**
+ * Whether a path is a file this process may execute, so that a directory or a
+ * leftover in an early place does not hide a working pnpm in a later one.
+ */
+export function isExecutableFile(candidate: string): boolean {
+  try {
+    accessSync(candidate, constants.X_OK);
+    return statSync(candidate).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Resolve the absolute path to `pnpm` from the fixed places its installers use.
  *
- * @param exists - Existence probe; defaults to `node:fs` `existsSync`.
+ * @param exists - Probe for a runnable file; defaults to {@link isExecutableFile}.
  * @param nodePath - Absolute path of the node to look beside; defaults to the running one.
  * @param homeDirectory - The account's home directory; defaults to the account database's.
  * @returns The absolute path to a trusted `pnpm` binary.
  * @throws when no `pnpm` exists in any of them, naming the places searched and the remedy.
  */
 export function resolveTrustedPnpm(
-  exists: PathExists = existsSync,
+  exists: PathExists = isExecutableFile,
   nodePath: string = execPath,
   homeDirectory: string = userInfo().homedir,
 ): string {
@@ -53,7 +66,8 @@ export function resolveTrustedPnpm(
       `No trusted pnpm binary found. Searched: ${directories.join(', ')}. ` +
         `pnpm is resolved by a fixed absolute path from these places (never via PATH) ` +
         `to defeat PATH-search hijacking (SonarCloud S4036). ` +
-        `If pnpm is installed elsewhere, symlink it into one of those directories.`,
+        `If pnpm is installed elsewhere, add a script named pnpm to one of those directories that ` +
+        `runs it by its absolute path (a symlink to pnpm's own launcher may not start).`,
     );
   }
   return found;

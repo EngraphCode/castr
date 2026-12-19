@@ -31,7 +31,7 @@ describe('resolveTrustedPnpm', () => {
 
   it('throws an error naming the searched places and the remedy when there is none', () => {
     expect(() => resolveAmong(['/elsewhere/pnpm'])).toThrow(
-      /No trusted pnpm binary found\. Searched: \/versions\/node\/bin, .*symlink it into one of/u,
+      /No trusted pnpm binary found\. Searched: \/versions\/node\/bin, .*add a script named pnpm/u,
     );
   });
 });
