@@ -14,10 +14,12 @@
  * @packageDocumentation
  */
 
+import { realpathSync } from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { assertPathWithinBase } from '../core/path-containment.js';
 import { resolveRepoRoot } from '../core/repo-root.js';
 
 import type {
@@ -75,6 +77,7 @@ const nodeCiFileSystem: CiFileSystem = {
       .then((entries) => entries.filter((e) => e.isFile()).map((e) => e.name)),
   stat: (filePath) => fsPromises.stat(filePath),
   readFile: (filePath, encoding) => fsPromises.readFile(filePath, encoding),
+  realpath: (filePath) => realpathSync(filePath),
 };
 
 // ---------------------------------------------------------------------------
@@ -134,11 +137,12 @@ export async function findLatestSummaryFile(
 /**
  * Resolve the path to the Turbo summary file that will be parsed.
  *
- * When an explicit `filePath` is supplied it is used as-is. Otherwise the
- * newest file in `runsDir` is discovered via {@link findLatestSummaryFile}.
+ * When an explicit `filePath` is supplied it must lie inside `runsDir`, since it
+ * comes from the command line; anything else is refused. Otherwise the newest
+ * file in `runsDir` is discovered via {@link findLatestSummaryFile}.
  *
  * @param filePath - Caller-supplied explicit path, or `undefined`.
- * @param runsDir - Directory to search when `filePath` is absent.
+ * @param runsDir - Directory to search, and the permitted base of `filePath`.
  * @param fileSystem - Filesystem seam forwarded to discovery.
  * @returns The resolved absolute path to the summary file.
  */
@@ -148,7 +152,7 @@ async function resolveSummaryPath(
   fileSystem: CiFileSystem,
 ): Promise<string> {
   if (typeof filePath === 'string' && filePath.length > 0) {
-    return filePath;
+    return assertPathWithinBase(filePath, runsDir, (target) => fileSystem.realpath(target));
   }
   return findLatestSummaryFile(runsDir, fileSystem);
 }
