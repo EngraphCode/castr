@@ -28,6 +28,10 @@
 # Every JSON file in the directory is covered, so a future pin needs no new line here.
 lib/tests-transforms/__fixtures__/corpus/*.json -text
 
+# The example-input library's documents are pinned the same way, in JSON and YAML.
+lib/tests-transforms/__fixtures__/library/**/*.json -text
+lib/tests-transforms/__fixtures__/library/**/*.yaml -text
+
 # The specification's approval record is the SHA-256 of its exact bytes above the change
 # log (docs/SPECIFICATION.md, SPEC-CC-2); no line-ending conversion on any checkout, or the
 # recomputed hash fails on a machine with core.autocrlf=true.

@@ -16,3 +16,8 @@ CHANGELOG.md
 # Pinned published definitions of the formats: the committed bytes are the pin.
 tests-picture/__fixtures__/definitions/*.json
 !tests-picture/__fixtures__/definitions/provenance.json
+
+# Pinned example-input library: the committed bytes are the pin.
+tests-transforms/__fixtures__/library/**/*.json
+tests-transforms/__fixtures__/library/**/*.yaml
+!tests-transforms/__fixtures__/library/*/provenance.json

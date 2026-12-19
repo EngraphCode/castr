@@ -1,0 +1,251 @@
+{
+  "documents": [
+    {
+      "file": "_jsonschema-remote-obj.yaml",
+      "kind": "fragment",
+      "format": "yaml",
+      "bytes": 123,
+      "sha256": "b8ae85f1cbf572675c0fb4b5ace021a8e0b68c185d00d03f7a2c4958e4910b22",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/_jsonschema-remote-obj.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "_parameters-test-partial.yaml",
+      "kind": "fragment",
+      "format": "yaml",
+      "bytes": 285,
+      "sha256": "c8cdd13bac498832f5b8f8c0066d540ecf3d36a9b64ce777abf19ab7bac1cd9f",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/_parameters-test-partial.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "_path-object-refs-paths.yaml",
+      "kind": "fragment",
+      "format": "yaml",
+      "bytes": 294,
+      "sha256": "dba57b9fe5a5ca902c215aedf385e3fbee3e86f23321396dd6ad664a93a86cb2",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/_path-object-refs-paths.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "_remote-ref-full.yaml",
+      "kind": "fragment",
+      "format": "yaml",
+      "bytes": 277,
+      "sha256": "22002509fa4737e56b79c4baf4144e3977c67cd79afb3f98edc00b7b336d6434",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/_remote-ref-full.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "_remote-ref-partial.yaml",
+      "kind": "fragment",
+      "format": "yaml",
+      "bytes": 92,
+      "sha256": "a2cf49ad72e52430c7cd31d7781f607ad822db788bdfadeea8ac39a02e3ef705",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/_remote-ref-partial.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "anchor-with-ref-test-2.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0",
+      "bytes": 234,
+      "sha256": "9faa4b8235272a56203eeec6df9fa0f00a87d98cd58480c430d3b518bc06bfb3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/anchor-with-ref-test-2.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "anchor-with-ref-test.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0",
+      "bytes": 484,
+      "sha256": "e6b947d151a7b7ed323a24dd6bdf0ebe11a15ab1996f7682db3a9ab648ae36f3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/anchor-with-ref-test.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "generate-params-test.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0",
+      "bytes": 693,
+      "sha256": "fbb3c079c048aa25ce43772d20b0e390894789dc8955e4440121c8491670ca0e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/generate-params-test.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "jsonschema-defs.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 724,
+      "sha256": "237c27e53f5bb99565229abab6e094027bba1287cdf958343484f91b798a4b17",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/jsonschema-defs.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "multi-line-descriptions.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 1045,
+      "sha256": "c8685c0b127a10be7279d57973fb815280a6f03bc50c8af5abe2e7adc88d9a0a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/multi-line-descriptions.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "parameters-test.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0",
+      "bytes": 1558,
+      "sha256": "101ccb26c0dc6aa2c43caafbeea059e0020c1a8dfc44a4c6cf9b647bbd344ba1",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/parameters-test.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "path-item-components.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1123,
+      "sha256": "6cefca9e75628c092195468da249e4e90719996301b16ecfa9bcb57b5c73047b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/path-item-components.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "path-object-refs.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0",
+      "bytes": 159,
+      "sha256": "7a8aee7f753e8850d09c8c698bd346a002dc9b3b72a8e0ed12d94260c6aca2de",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/path-object-refs.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    },
+    {
+      "file": "yaml-merge.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 854,
+      "sha256": "225ad6a704e3b6821c7606170db974434ec3c24ed5e79f7a877adeeb2a3f220e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/openapi-ts/openapi-typescript",
+        "commit": "d46a319ae2efab30e135ba9b223a3cffd1a67eab",
+        "path": "packages/openapi-typescript/test/fixtures/yaml-merge.yaml"
+      },
+      "notice": {
+        "section": "openapi-typescript fixtures",
+        "attribution": "The openapi-typescript authors"
+      }
+    }
+  ]
+}
