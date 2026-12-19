@@ -26,6 +26,9 @@ export interface CiFileSystem {
 
   /** Read a UTF-8 file and return its contents as a string. */
   readFile(filePath: string, encoding: 'utf8'): Promise<string>;
+
+  /** Resolve a path to its canonical absolute form; throws when it does not exist. */
+  realpath(filePath: string): string;
 }
 
 /**
@@ -122,14 +125,14 @@ export type ParseResult = { ok: true; value: TurboSummary } | { ok: false; error
  */
 export interface RunCiTurboReportOptions {
   /**
-   * Explicit path to a Turbo summary JSON file.
+   * Explicit path to a Turbo summary JSON file, which must lie inside `runsDir`.
    * When omitted the reporter scans `runsDir` for the newest file.
    */
   summaryFilePath?: string;
 
   /**
-   * Directory to search for Turbo run-summary JSON files when
-   * `summaryFilePath` is not provided.
+   * Directory holding Turbo run-summary JSON files: searched when
+   * `summaryFilePath` is not provided, and its permitted base when it is.
    * Defaults to `<repo-root>/.turbo/runs`.
    */
   runsDir?: string;

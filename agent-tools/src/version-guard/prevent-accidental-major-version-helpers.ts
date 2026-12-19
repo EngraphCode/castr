@@ -1,7 +1,7 @@
 /**
  * Pure detection helpers for the accidental-major-version guard. Extracted so the
  * detection logic is unit-testable; the sibling `prevent-accidental-major-version.ts`
- * is the thin IO + exit shell that reads the commit-message file and calls these.
+ * is the thin exit shell that gets the message from `commit-message-file.ts` and calls these.
  *
  * @packageDocumentation
  */

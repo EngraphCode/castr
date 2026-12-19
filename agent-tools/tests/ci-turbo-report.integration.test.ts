@@ -39,10 +39,17 @@ interface MemoryEntry {
   mtimeMs: number;
 }
 
-/** Build an in-memory CiFileSystem fake from a path-keyed map. */
-function makeMemoryFs(files: Record<string, MemoryEntry>): CiFileSystem {
+/**
+ * Build an in-memory CiFileSystem fake from a path-keyed map. `links` maps a
+ * symbolic link to the real path it leads to.
+ */
+function makeMemoryFs(
+  files: Record<string, MemoryEntry>,
+  links: Record<string, string> = {},
+): CiFileSystem {
   const sep = path.sep;
   return {
+    realpath: (target) => links[target] ?? path.normalize(target),
     readdir: (dir) => {
       const prefix = dir.endsWith(sep) ? dir : `${dir}${sep}`;
       const names = Object.keys(files)
@@ -128,6 +135,7 @@ describe('runCiTurboReport', () => {
 
     const result = await runCiTurboReport({
       summaryFilePath: summaryPath,
+      runsDir: FAKE_DIR,
       stdout: {
         write: (text) => {
           stdoutChunks.push(text);
@@ -246,6 +254,7 @@ describe('runCiTurboReport', () => {
 
     const result = await runCiTurboReport({
       summaryFilePath: summaryPath,
+      runsDir: FAKE_DIR,
       stdout: {
         write: (text) => {
           stdoutChunks.push(text);
@@ -262,5 +271,46 @@ describe('runCiTurboReport', () => {
     expect(result).toStrictEqual({ exitCode: 0 });
     expect(stdoutChunks).toStrictEqual([]);
     expect(stderrChunks.join('')).toContain('::warning::Unable to generate Turbo summary:');
+  });
+
+  it.each([
+    ['a path outside the runs directory', path.join('/fake', 'secret.json'), {}],
+    [
+      'parent traversal out of the runs directory',
+      `${FAKE_DIR}${path.sep}..${path.sep}secret.json`,
+      {},
+    ],
+    [
+      'a symbolic link that leads outside the runs directory',
+      path.join(FAKE_DIR, 'link.json'),
+      { [path.join(FAKE_DIR, 'link.json')]: path.join('/fake', 'secret.json') },
+    ],
+  ])('refuses %s and reports nothing from it', async (_case, summaryFilePath, links) => {
+    const entry = { content: JSON.stringify(createTurboSummaryJson([])), mtimeMs: 0 };
+    const stderrChunks: string[] = [];
+    const stdoutChunks: string[] = [];
+
+    const result = await runCiTurboReport({
+      summaryFilePath,
+      runsDir: FAKE_DIR,
+      stdout: {
+        write: (text) => {
+          stdoutChunks.push(text);
+        },
+      },
+      stderr: {
+        write: (text) => {
+          stderrChunks.push(text);
+        },
+      },
+      fs: makeMemoryFs(
+        { [path.join('/fake', 'secret.json')]: entry, [summaryFilePath]: entry },
+        links,
+      ),
+    });
+
+    expect(result).toStrictEqual({ exitCode: 0 });
+    expect(stdoutChunks).toStrictEqual([]);
+    expect(stderrChunks.join('')).toContain('Refusing path outside the permitted base');
   });
 });

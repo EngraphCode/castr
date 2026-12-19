@@ -70,7 +70,7 @@ jobs:
           version="$GITLEAKS_VERSION"
           expected="$GITLEAKS_SHA256_LINUX_X64"
           asset="gitleaks_${version}_linux_x64.tar.gz"
-          curl -sSfL -o "$asset" \
+          curl -sSfL --proto '=https' --proto-redir '=https' -o "$asset" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${version}/${asset}"
           echo "${expected}  ${asset}" | sha256sum -c -
           sudo tar -xz -C /usr/local/bin -f "$asset" gitleaks
