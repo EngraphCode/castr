@@ -1,9 +1,10 @@
 ---
 title: Castr course — from the present code to the specification
-status: active
-lane: active
+status: superseded
+lane: archive
 created: 2026-09-21
-last_updated: 2026-11-22
+last_updated: 2026-12-18
+superseded_by: .agent/plans/active/ast-only-castr.md
 destination: docs/SPECIFICATION.md
 owner_directive: >-
   Owner, 2026-09-21: "Before we go further we stop, and we define a destination,
@@ -127,7 +128,7 @@ by decision card. Each answer below is the option the owner chose, in the card's
 - **What working with other example documents means:** the owner, 20 November 2026,
   verbatim: "What I want is to not have to rework Castr if Oak adds an additional, valid
   field type to their spec". On every OpenAPI document in the
-  [example library](example-input-library.md), each valid construct is converted exactly,
+  [example library](../active/example-input-library.md), each valid construct is converted exactly,
   checked against an independent validator. A refusal, in plain words with its place, is
   for an invalid document or an exclusion the owner approves. This replaces the card of
   18 November, which allowed a located refusal of any construct.
@@ -271,7 +272,7 @@ The specification, the course plan, the review record, the engineering doctrine 
 needs that the new repository lacks, and the product code with its history, made correct
 here first (the reflection, 18 November 2026). The corpus and the example library travel
 with their provenance validator, `ATTRIBUTION.md` and `docs/THIRD_PARTY_NOTICES.md`, and so
-does [the example-input library plan](example-input-library.md) with its survey while any
+does [the example-input library plan](../active/example-input-library.md) with its survey while any
 of its todos is open. Every other
 statement of Castr's destination, fidelity contract or capability list (the review record
 lists them) is left behind or rewritten to state the specification's position, once, in

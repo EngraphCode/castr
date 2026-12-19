@@ -5,11 +5,13 @@ Read the [thread convention](threads/README.md) before joining a thread.
 
 ## Current state
 
-The destination is [the specification](../../../docs/SPECIFICATION.md) and the course is
-[castr-course.md](../../plans/active/castr-course.md). On 21 September 2026 the owner wrote
+The destination is [the specification](../../../docs/SPECIFICATION.md). The plan in force is
+[the plan for an AST-only Castr](../../plans/active/ast-only-castr.md), which the owner
+approved on 18 December 2026. It replaced four plans, the course among them, which are in the
+archive. On 21 September 2026 the owner wrote
 off every inherited worktree, orphaned branch and open pull request, and ruled that Castr
 moves into the Engraph Open Curriculum Ecosystem repository as workspaces, after the
-present generator has been measured against the specification. `main` had zero open dependency alerts from #111 until new advisories arrived; on 2 November 2026 it had 30, and #117 and #118 brought it back to zero the same day (SPEC-G-1). Two more arrived on 13 November on `@hono/node-server`; #119 cured them on 18 November 2026. `main` has no open dependency alerts. The platform-neutral autonomous-development experiment stays paused.
+present generator has been measured against the specification. `main` had zero open dependency alerts from #111 until new advisories arrived; on 2 November 2026 it had 30, and #117 and #118 brought it back to zero the same day (SPEC-G-1). Two more arrived on 13 November on `@hono/node-server`; #119 cured them on 18 November 2026. Seven more were found open on 18 December 2026, and #213 cured them on 19 December. `main` has no open dependency alerts, read from GitHub that day. Coverage is held by the thresholds in each workspace's vitest config, also since #213; nothing is uploaded to GitHub. The platform-neutral autonomous-development experiment stays paused.
 The Practice-enhancement lane in this repository is stopped. On 25 September 2026 the
 categorisation of every lane and plan landed (#113), both served Oak documents were pinned
 as the corpus with a recomputing validator and the specification moved to draft 0.4.1
@@ -69,17 +71,17 @@ seat found six and the owner decided three by card. The code travels, made corre
 first: correct includes how the code is built, SPEC-C-1's first acceptance part passes in
 this repository on Oak's latest v1 document before MOVE (the owner dropped v0 on 19 November), and the example library's OpenAPI
 documents are each converted exactly or refused with a located rejection. The
-[course](../../plans/active/castr-course.md) carries the decisions in "Order of the legs",
+[course](../../plans/archive/castr-course.md) carries the decisions in "Order of the legs",
 with a PICTURE leg ahead of PLOT. On 19 November the owner sent back a draft amendment that
 only reflected those decisions; the course records the correction and what stepping back
 found, including that most of today's product code is replaced by the construction rules.
 
 ## Active threads
 
-| Thread                                                       | Role and next step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Latest identity                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Castr correction](threads/castr-correction.next-session.md) | The model's design (SPEC-N-1), by [model-design.md](../../plans/active/model-design.md), to the owner's approval of its amendment. Beside it, one at a time, the repairs that are not frozen. The queued changes to the model and the `paths` module are frozen until the approval, and the Zod reader's refusal is stopped until text gives its kind. The order is in [after-0.8.0-next-steps.md](../../plans/active/after-0.8.0-next-steps.md) under "The order from 24 November 2026". Then the remaining legs, and the course's CURRENCY, RULES, HOME and MOVE. | claude-code / claude-fable-5-2 / Firefly binds Tallow / reviewed the repository, found the model's design had no step while the queue changed the model, and wrote its plan at the owner's word; specification 0.11.1 and pull requests to 195 are on `main`, no pull request was open at the start of the day / 2026-11-24 |
-| [Proof programme](threads/proof-programme.next-session.md)   | Programme authority and additive identity history; scheduled execution paused.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | claude-code / claude-opus-5-5 / Mussel mends Buoy / Q-30 superseded, links repointed (#110) / 2026-09-23                                                                                                                                                                                                                    |
+| Thread                                                       | Role and next step                                                                                                                                                                                                                                                 | Latest identity                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Castr correction](threads/castr-correction.next-session.md) | [The plan for an AST-only Castr](../../plans/active/ast-only-castr.md), step 1: lanes U (unblock) and P (prototype), the baseline of OCE on v1, and the example library. The specification is amended only by the owner's words, which the plan's lane A prepares. | claude-code / claude-fable-5-2 / Firefly binds Tallow / reviewed the repository, found the model's design had no step while the queue changed the model, and wrote its plan at the owner's word; specification 0.11.1 and pull requests to 195 are on `main`, no pull request was open at the start of the day / 2026-11-24 |
+| [Proof programme](threads/proof-programme.next-session.md)   | Programme authority and additive identity history; scheduled execution paused.                                                                                                                                                                                     | claude-code / claude-opus-5-5 / Mussel mends Buoy / Q-30 superseded, links repointed (#110) / 2026-09-23                                                                                                                                                                                                                    |
 
 ## Paused threads and historical records
 
@@ -111,19 +113,16 @@ thread convention. Re-read live claims and queue entries before writing/staging.
 
 ## Next safe steps
 
-0. **What is next is in one place:
-   [after-0.8.0-next-steps.md](../../plans/active/after-0.8.0-next-steps.md), under "The
-   order from 24 November 2026".** The model's design (SPEC-N-1) comes first, by its own
-   plan, [model-design.md](../../plans/active/model-design.md), which the owner asked
-   for on 24 November 2026. The specification is at 0.11.1.
-   Specification 0.8.0 was approved on 22 November 2026 ("I approve revision 0.8.0"): it
-   is part one of the amendment, what the reader refuses. That plan orders the steps
-   after it and says how a fresh session starts. Where anything below says something
-   else about the next step, the plan governs.
+0. **What is next is in one place: [the plan for an AST-only Castr](../../plans/active/ast-only-castr.md),
+   under "Order".** Its step 1 is under way. The specification is at 0.11.1, and the plan's
+   lane A prepares the next version for the owner's words. Where anything below says
+   something else about the next step, the plan governs.
 1. **Then read the first section of the
-   [thread record](threads/castr-correction.next-session.md).** It is the newest state.
+   [thread record](threads/castr-correction.next-session.md).** It is the newest state
+   of the design work before the plan.
    "Start here: handover of 21 November 2026", lower in that record, holds how work
-   lands here. The paragraph below is the history that led to it. On 20 November 2026
+   lands here. The rest of this item, and item 2, are
+   the history of PICTURE; what they call the next work is done or is in the plan. On 20 November 2026
    the seat stopped at the owner's word with #134 open and a draft amendment withdrawn.
    The next work is PICTURE, below, and its first part is its row list: the construct
    kinds computed from OpenAPI 3.1's published definition, with a proposed class per row,
@@ -158,14 +157,14 @@ thread convention. Re-read live claims and queue entries before writing/staging.
    second judge (four formats the reference has no checker for are not judged, and
    `int64`, `float` and `double` have cells that decide nothing); the Zod cells for rows outside a schema, which
    wait on SPEC-N-4; and the library's documents, which wait on EC-1. On 22 November part one of
-   the amendment was approved as specification 0.8.0; the steps after it are in the plan
-   named at the top of this list.
+   the amendment was approved as specification 0.8.0; the steps after it were in
+   [a plan now archived](../../plans/archive/after-0.8.0-next-steps.md).
 2. **PICTURE: one repeatable command that shows what Castr does, judged from outside it.**
    The owner asked on 18 November 2026 what working, working well and correct look like.
    The seat answered with cards and a draft amendment, and on 19 November the owner sent it
    back, verbatim: "Reflecting the decision back to me is not helpful." (the whole
    correction is in the [thread record](threads/castr-correction.next-session.md) and the
-   [course](../../plans/active/castr-course.md), "Order of the legs"). The answer is a
+   [course](../../plans/archive/castr-course.md), "Order of the legs"). The answer is a
    picture: documents down the side, what a consumer takes across the top, each cell right,
    refused in plain words with its place, wrong, missing or crashed. The MEASURE probe is
    its first drawing; it lands asserting the cells already right and grows with the code.
@@ -181,13 +180,13 @@ thread convention. Re-read live claims and queue entries before writing/staging.
    13 not judged; the wrong count is a floor. One more owner step
    lies ahead: before MOVE, the course's HOME todo changes section 10's "early in the
    course".
-3. **The example-input library continues at EC-1**, the pin record's shape for many
-   sources ([its plan](../../plans/active/example-input-library.md)). EC-0, attribution and
+3. **The example-input library holds its OpenAPI sources**, pinned by #217 in the plan's
+   wave T-EC; its first reader is the plan's T4.1 ([its plan](../../plans/active/example-input-library.md)). EC-0, attribution and
    third-party notices, is done: a newer copy of any example is a new pin recorded in the
    notices file, and the directory is never re-fetched as a whole. Its OpenAPI tranches
    precede MOVE and its JSON Schema tranches wait for SPEC-C-2. The owner asked for the
-   library on 25 September 2026; the course's "MOVE: what travels" names what travels
-   with it.
+   library on 25 September 2026; "MOVE: what travels", carried in Part D of the plan, names
+   what travels with it.
 4. **Dependency alerts.** `main` has none open. An alert that arrives holds merges until
    its cure lands (SPEC-G-1); one with no patched version needs a trace (is the code used,
    can the function go, can it be done another way) before anything else is decided.

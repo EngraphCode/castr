@@ -10,7 +10,7 @@ Local shorthand for this repo: strict and complete everywhere, all the time. Cod
 ## Current work
 
 The destination is [the specification](../docs/SPECIFICATION.md), ratified and changed
-only by an approved amendment, and the [course plan](plans/active/castr-course.md) is the
+only by an approved amendment, and the [plan for an AST-only Castr](plans/active/ast-only-castr.md) is the
 primary active plan; the [correction thread](memory/operational/threads/castr-correction.next-session.md)
 owns the next landing. The [parent queue](plans/proof-programme/parent-plan.md#current-execution-state)
 records the autonomous experiment's pause. PR custody lives in the
