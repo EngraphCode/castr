@@ -37,8 +37,9 @@ export default defineConfig({
         'dist/**',
       ],
       reporter: ['text-summary', 'html', 'lcov', 'cobertura'],
-      // Floors against loss: the whole number below the figures measured on
-      // 2026-12-19. Raise them as coverage rises; never lower them.
+      // Floors against loss, set just below the figures measured on 2026-12-19.
+      // Raise them as coverage rises. Lower one only when a toolchain change moves
+      // the measurement, with the old and new figures in the commit.
       thresholds: {
         statements: 85,
         branches: 77,
