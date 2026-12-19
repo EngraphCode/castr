@@ -36,6 +36,12 @@ fixtures written by Drew Powers and the contributors to
 [openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript), reproduced
 under the MIT licence.
 
+## The Hey API authors
+
+The files under `lib/tests-transforms/__fixtures__/library/hey-api/` are example documents
+written by Hey API and the contributors to
+[hey-api/openapi-ts](https://github.com/hey-api/openapi-ts), reproduced under the MIT licence.
+
 ## The publishers of the formats' definitions
 
 The files under `lib/tests-picture/__fixtures__/definitions/` are the published

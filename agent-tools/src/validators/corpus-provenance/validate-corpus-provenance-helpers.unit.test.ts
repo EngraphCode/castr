@@ -192,7 +192,21 @@ describe('parseProvenanceRecord', () => {
     expect(parseProvenanceRecord('{"documents":[]}').ok).toBe(false);
   });
 
-  it('rejects a record that pins the same bytes under two names', () => {
+  it('accepts two fragments of the same bytes: each document refers to the one beside it', () => {
+    const beside: ProvenanceRecord = {
+      documents: [
+        { ...fragment, file: '3.0.x/shared.yaml' },
+        { ...fragment, file: '3.1.x/shared.yaml' },
+      ],
+    };
+
+    expect(parseProvenanceRecord(JSON.stringify(beside))).toStrictEqual({
+      ok: true,
+      record: beside,
+    });
+  });
+
+  it('rejects a record that pins the same document under two names', () => {
     const sameBytes = {
       documents: [servedDocument, { ...secondDocument, sha256: servedDocument.sha256 }],
     };

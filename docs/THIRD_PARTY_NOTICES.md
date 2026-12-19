@@ -117,6 +117,22 @@ recorded for them.
   repository's `LICENSE` at that commit, is in
   [third-party-licences/openapi-typescript-LICENSE.txt](third-party-licences/openapi-typescript-LICENSE.txt).
 
+## hey-api specs
+
+- **Files:** the 174 files pinned in `lib/tests-transforms/__fixtures__/library/hey-api/`,
+  unchanged, copied on 19 December 2026. That directory's `provenance.json` records each
+  file's path in the source, byte count and SHA-256.
+- **Source:** [hey-api/openapi-ts](https://github.com/hey-api/openapi-ts), directories
+  `specs/3.0.x/` and `specs/3.1.x/`, at commit `9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e`.
+- **Licence:** MIT. "Copyright (c) 2026-present Hey API". The whole notice, copied from the
+  source repository's `LICENSE` at that commit, is in
+  [third-party-licences/hey-api-LICENSE.txt](third-party-licences/hey-api-LICENSE.txt).
+- **Left out:** ten files of those two directories that the licence may not cover. Nine are
+  other companies' API descriptions (`clerk-2025-11-10.yaml`, `cloudflare-v4.json`,
+  `dutchie.json` and `neon.json` of 3.0; `api.github.com.2026-03-10.deref.json`, `openai.yaml`,
+  `opencode.yaml`, `vercel-v0.json` and `zoom-video-sdk.json` of 3.1). The tenth,
+  `sdk-method-class-conflict.yaml` of 3.0, names no owner.
+
 ## Published definitions of the formats
 
 - **Files:** the twenty files pinned in `lib/tests-picture/__fixtures__/definitions/`,

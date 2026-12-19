@@ -67,6 +67,9 @@ function addDuplicateIssues(
 ): void {
   const seen = new Set<string>();
   documents.forEach((document, index) => {
+    if (field === 'sha256' && document.kind === 'fragment') {
+      return;
+    }
     if (seen.has(document[field])) {
       ctx.addIssue({
         code: 'custom',
@@ -78,7 +81,11 @@ function addDuplicateIssues(
   });
 }
 
-/** One entry per file and one per document: the same name or the same bytes pinned twice is not a record. */
+/**
+ * One entry per file, and one per document: the same name or the same document pinned twice is
+ * not a record. Two fragments may hold the same bytes, because a document refers to a fragment
+ * by its place, so each needs the one beside it.
+ */
 const provenanceRecordSchema = z
   .strictObject({
     documents: z.array(pinnedDocumentSchema).min(1),

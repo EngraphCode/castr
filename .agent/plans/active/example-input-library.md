@@ -21,7 +21,7 @@ todos:
     depends_on: [EC-0]
   - id: EC-2
     content: hey-api/openapi-ts specs/3.0.x and specs/3.1.x pinned under the provenance rules, invalid/ included (MIT)
-    status: pending
+    status: completed
     depends_on: [EC-1]
   - id: EC-3
     content: readmeio/oas examples pinned under the provenance rules, JSON serialisation only (MIT and Apache 2.0 notices; train-travel and the third-party-owned documents left out)
