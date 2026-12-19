@@ -50,12 +50,12 @@ Open Government Licence v3.0; the licence notice is in
 ## Refreshing a pin
 
 A new document is a new file and a new `provenance.json` entry, never an edit of an
-existing file. Record what the validator checks: the file name, `openapi`, `info.title`,
-`info.version`, the byte count and the SHA-256, plus the source: the URL and fetch time.
-Where the source serves new bytes under an unchanged `info.version`, the new file's name
-carries the fetch date. Served documents are the one source kind the record holds; a document from another kind of
-source, one with a commit for instance, gets its own source shape in the validator's record
-schema when the first such document is pinned.
+existing file. Record what the validator checks: the file name, the kind (`openapi`), the
+format, the document's own `openapi` field, the byte count and the SHA-256; the source, here
+the URL and fetch time; and the notice, which names the licence's heading in
+[the third-party notices](../../../../docs/THIRD_PARTY_NOTICES.md) and the authors' heading in
+[ATTRIBUTION.md](../../../../ATTRIBUTION.md). Where the source serves new bytes under an
+unchanged `info.version`, the new file's name carries the fetch date.
 
 The measurements of each document, and how the pinned documents differ from the consumer's
 cached copy of 3 August 2026, are in
