@@ -26,6 +26,13 @@ earlier one at `lib/tests-transforms/__fixtures__/arbitrary/oak-api.json`, are O
 Academy's, served at <https://open-api.thenational.academy>. They are reproduced under the
 Open Government Licence v3.0.
 
+## The openapi-typescript authors
+
+The files under `lib/tests-transforms/__fixtures__/library/openapi-typescript/` are test
+fixtures written by Drew Powers and the contributors to
+[openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript), reproduced
+under the MIT licence.
+
 ## The publishers of the formats' definitions
 
 The files under `lib/tests-picture/__fixtures__/definitions/` are the published

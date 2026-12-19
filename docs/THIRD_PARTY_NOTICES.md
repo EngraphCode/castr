@@ -99,6 +99,18 @@ recorded for them.
   Contains public sector information licensed under the Open Government Licence v3.0.
   © Oak National Academy.
 
+## openapi-typescript fixtures
+
+- **Files:** the 14 files pinned in
+  `lib/tests-transforms/__fixtures__/library/openapi-typescript/`, unchanged. That directory's
+  `provenance.json` records each file's path in the source, byte count and SHA-256.
+- **Source:** [openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript),
+  directory `packages/openapi-typescript/test/fixtures/`, at commit
+  `d46a319ae2efab30e135ba9b223a3cffd1a67eab`.
+- **Licence:** MIT. "Copyright (c) 2020 Drew Powers". The whole notice, copied from the source
+  repository's `LICENSE` at that commit, is in
+  [third-party-licences/openapi-typescript-LICENSE.txt](third-party-licences/openapi-typescript-LICENSE.txt).
+
 ## Published definitions of the formats
 
 - **Files:** the twenty files pinned in `lib/tests-picture/__fixtures__/definitions/`,

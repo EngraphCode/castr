@@ -3,7 +3,7 @@ title: Example-input library — a wide variety of pinned input documents
 status: active
 lane: active
 created: 2026-09-25
-last_updated: 2026-11-19
+last_updated: 2026-12-19
 owner_directive: >-
   Owner, 2026-09-25: "We also need a wide variety of example input schemas to
   test against"; "If the openapi-ts test suits is suitable and appropriately
@@ -17,7 +17,7 @@ todos:
     depends_on: []
   - id: EC-1
     content: The pin record's shape for many sources (repository kind, json and yaml, openapi and fragment kinds, a library directory beside the corpus with one source directory each, a notice per entry, the summary line), proved by the first pinned source, openapi-typescript's fixture files (MIT)
-    status: pending
+    status: completed
     depends_on: [EC-0]
   - id: EC-2
     content: hey-api/openapi-ts specs/3.0.x and specs/3.1.x pinned under the provenance rules, invalid/ included (MIT)
