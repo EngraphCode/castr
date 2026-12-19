@@ -1,7 +1,7 @@
 /**
  * Pure helpers for the corpus provenance validator: the per-document recompute, the directory
  * listing check, the notices check and the outcome. No IO here; the shell in
- * `validate-corpus-provenance.ts` reads the files and prints the outcome.
+ * `check-pinned-directories.ts` reads the files.
  *
  * @packageDocumentation
  */
@@ -26,6 +26,21 @@ export const CORPUS_DIRECTORY = 'lib/tests-transforms/__fixtures__/corpus';
 
 /** Repo-relative directory that holds one directory, with its own pin record, for each library source. */
 export const LIBRARY_DIRECTORY = 'lib/tests-transforms/__fixtures__/library';
+
+/**
+ * The sources the library holds, each a directory of that name. The one list of them: a source
+ * that is lost fails because it is named here, and one that is not named here fails because its
+ * loss would not.
+ */
+export const LIBRARY_SOURCES: readonly string[] = [
+  'hey-api',
+  'learn-openapis',
+  'openapi-typescript',
+  'readmeio',
+];
+
+/** Repo-relative path of the notices that give each pinned document's licence. */
+export const NOTICES_FILE = 'docs/THIRD_PARTY_NOTICES.md';
 
 /** A pinned directory's own README, the one entry beside the record that is not a pinned document. */
 export const CORPUS_README = 'README.md';
@@ -164,6 +179,33 @@ export function checkCorpusListing(
     }));
 }
 
+/** The sources in the library must be the ones it is expected to hold: none lost, none unnamed. */
+export function checkLibrarySources(
+  expected: readonly string[],
+  found: readonly string[],
+): readonly PinViolation[] {
+  return [
+    ...expected
+      .filter((source) => !found.includes(source))
+      .map((source) => ({
+        file: `${LIBRARY_DIRECTORY}/${source}`,
+        message: 'named in LIBRARY_SOURCES but missing from the library',
+      })),
+    ...found
+      .filter((source) => !expected.includes(source))
+      .map((source) => ({
+        file: `${LIBRARY_DIRECTORY}/${source}`,
+        message: 'in the library but not named in LIBRARY_SOURCES, so its loss would pass',
+      })),
+  ];
+}
+
+/** The licence files the notices link to, each once, by their path from the repository's root. */
+export function licenceFilesOf(notices: string): readonly string[] {
+  const links = notices.matchAll(/\]\((third-party-licences\/[^)#\s]+)\)/gu);
+  return [...new Set([...links].map((link) => `${path.posix.dirname(NOTICES_FILE)}/${link[1]}`))];
+}
+
 /** The headings of a Markdown file, by their text, at any level. */
 export function headingsOf(markdown: string): ReadonlySet<string> {
   return new Set([...markdown.matchAll(/^#{1,6} (.+)$/gmu)].map((match) => match[1] ?? ''));
@@ -226,10 +268,12 @@ function librarySummary(library: readonly CheckedDirectory[]): string {
 /**
  * Resolve the exit code and output lines. Pure: the runtime prints and exits. Exit 0: every
  * pin matches. Exit 1: at least one pin violation. Exit 2: a record cannot be parsed.
+ * `beyond` holds what was found wrong outside any one directory, by path from the root.
  */
 export function resolveCorpusOutcome(
   corpus: CheckedDirectory,
   library: readonly CheckedDirectory[],
+  beyond: readonly PinViolation[],
 ): ValidatorOutcome {
   const directories = [corpus, ...library];
   const unreadable = directories.flatMap(({ directory, parsed }) =>
@@ -243,9 +287,12 @@ export function resolveCorpusOutcome(
     return { exitCode: 2, stdout: [], stderr: unreadable };
   }
 
-  const violations = directories.flatMap(({ directory, violations: found }) =>
-    found.map(({ file, message }) => `  ${directory}/${file}: ${message}`),
-  );
+  const violations = [
+    ...directories.flatMap(({ directory, violations: found }) =>
+      found.map(({ file, message }) => `  ${directory}/${file}: ${message}`),
+    ),
+    ...beyond.map(({ file, message }) => `  ${file}: ${message}`),
+  ];
   if (violations.length > 0) {
     return {
       exitCode: 1,
@@ -265,7 +312,7 @@ export function resolveCorpusOutcome(
     exitCode: 0,
     stdout: [
       `✓ ${documentsOf([corpus]).length} pinned corpus documents match ${PROVENANCE_FILE}`,
-      ...(library.length === 0 ? [] : [librarySummary(library)]),
+      librarySummary(library),
     ],
     stderr: [],
   };

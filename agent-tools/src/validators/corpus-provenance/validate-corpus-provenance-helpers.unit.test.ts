@@ -10,6 +10,7 @@ import {
   checkNotices,
   checkPinnedDocument,
   headingsOf,
+  licenceFilesOf,
   resolveCorpusOutcome,
   type CheckedDirectory,
   type DocumentOnDisk,
@@ -308,6 +309,17 @@ describe('checkCorpusListing', () => {
     ]);
   });
 
+  it.each(['3.1.x/README.md', '3.1.x/provenance.json'])(
+    'reports %s: only the README and the record at the top are exempt',
+    (nested) => {
+      const listing = ['README.md', 'provenance.json', nested];
+
+      expect(checkCorpusListing(record, listing)).toStrictEqual([
+        { file: nested, message: expect.stringMatching(/not pinned/u) },
+      ]);
+    },
+  );
+
   it('does not report a recorded document that is absent: that is the per-document check, once', () => {
     expect(checkCorpusListing(record, ['pinned-1.0.0.json'])).toStrictEqual([]);
   });
@@ -337,6 +349,19 @@ describe('checkNotices', () => {
   });
 });
 
+describe('licenceFilesOf', () => {
+  it('returns each licence file the notices link to once, and no other link', () => {
+    const notices =
+      '[MIT](third-party-licences/A.txt), [same](third-party-licences/A.txt),\n' +
+      '[CC](third-party-licences/B.txt), [source](https://example.test/LICENSE), [x](../X.md)';
+
+    expect(licenceFilesOf(notices)).toStrictEqual([
+      'docs/third-party-licences/A.txt',
+      'docs/third-party-licences/B.txt',
+    ]);
+  });
+});
+
 describe('resolveCorpusOutcome', () => {
   const corpus: CheckedDirectory = {
     directory: 'fixtures/corpus',
@@ -350,9 +375,11 @@ describe('resolveCorpusOutcome', () => {
   };
 
   it('exits 2 and names the record when any one cannot be parsed', () => {
-    const outcome = resolveCorpusOutcome(corpus, [
-      { ...library, parsed: { ok: false, error: 'Unexpected token' } },
-    ]);
+    const outcome = resolveCorpusOutcome(
+      corpus,
+      [{ ...library, parsed: { ok: false, error: 'Unexpected token' } }],
+      [],
+    );
 
     expect(outcome.exitCode).toBe(2);
     expect(outcome.stdout).toStrictEqual([]);
@@ -362,7 +389,7 @@ describe('resolveCorpusOutcome', () => {
   });
 
   it('exits 0 and counts the library by kind, version and source', () => {
-    const outcome = resolveCorpusOutcome(corpus, [library]);
+    const outcome = resolveCorpusOutcome(corpus, [library], []);
 
     expect(outcome.exitCode).toBe(0);
     expect(outcome.stderr).toStrictEqual([]);
@@ -375,28 +402,26 @@ describe('resolveCorpusOutcome', () => {
   it('counts each minor version, in order, over every source', () => {
     const other = { ...library, directory: 'fixtures/library/other', parsed: corpus.parsed };
 
-    expect(resolveCorpusOutcome(corpus, [library, other]).stdout[1]).toBe(
+    expect(resolveCorpusOutcome(corpus, [library, other], []).stdout[1]).toBe(
       '✓ 3 pinned library documents (OpenAPI 3.0.x: 1, 3.1.x: 2) and 1 fragments match, from 2 sources: project, other',
     );
-  });
-
-  it('says nothing of a library that holds no source', () => {
-    expect(resolveCorpusOutcome(corpus, []).stdout).toHaveLength(1);
   });
 
   it('exits 1 and lists every violation by directory and file', () => {
     const outcome = resolveCorpusOutcome(
       { ...corpus, violations: [{ file: 'pinned-1.0.0.json', message: 'sha256 differs' }] },
       [{ ...library, violations: [{ file: 'stray.json', message: 'not pinned' }] }],
+      [{ file: 'docs/LICENCE.txt', message: 'is missing' }],
     );
 
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stdout).toStrictEqual([]);
-    expect(outcome.stderr[0]).toMatch(/2 corpus pin violation/u);
+    expect(outcome.stderr[0]).toMatch(/3 corpus pin violation/u);
     expect(outcome.stderr).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/corpus\/pinned-1\.0\.0\.json.*sha256 differs/u),
         expect.stringMatching(/library\/project\/stray\.json.*not pinned/u),
+        '  docs/LICENCE.txt: is missing',
       ]),
     );
   });

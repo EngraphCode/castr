@@ -1,7 +1,7 @@
 /**
  * The pin record: which documents a directory holds, where each came from, and the bytes
  * each one is. One record stands for one directory, the corpus or one source of the library.
- * Pure: `validate-corpus-provenance.ts` reads the files.
+ * Pure: `check-pinned-directories.ts` reads the files.
  *
  * @packageDocumentation
  */

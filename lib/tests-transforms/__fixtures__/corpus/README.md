@@ -9,9 +9,12 @@ only".
 
 `provenance.json` is the pin record. The repository validator
 `agent-tools/src/validators/corpus-provenance/validate-corpus-provenance.ts`, run by
-`pnpm repo-validators:check`, recomputes every pin from the committed bytes on each run and
-fails on a document here that is not pinned. It lives with the repository validators rather
-than in the product test suite because it proves nothing about Castr's behaviour.
+`pnpm repo-validators:check`, recomputes every pin from the committed bytes on each run. It
+fails on a file here that is not pinned, on a pinned document that is missing, and on a
+licence section, an attribution entry or a licence file that does not exist. It checks
+[the example-input library](../library/README.md) the same way; the library is not a corpus.
+It lives with the repository validators rather than in the product test suite because it
+proves nothing about Castr's behaviour.
 
 No transform scenario parses this document: `transform-helpers.ts` lists its fixtures by
 name. It does not pass the parser (checked on 18 November 2026), because it carries a
