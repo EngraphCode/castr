@@ -1,93 +1,51 @@
 /**
- * Pure helpers for the corpus provenance validator: the pin record's schema, the per-document
- * recompute, the directory listing check and the outcome. No IO here; the shell in
- * `validate-corpus-provenance.ts` reads the files and prints the outcome.
+ * Pure helpers for the corpus provenance validator: the per-document recompute, the directory
+ * listing check, the notices check and the outcome. No IO here; the shell in
+ * `check-pinned-directories.ts` reads the files.
  *
  * @packageDocumentation
  */
 
 import { createHash } from 'node:crypto';
+import path from 'node:path';
 
+import { isMap, parseDocument } from 'yaml';
 import { z } from 'zod';
 
-import { sha256HexSchema } from '../../core/sha256-hex.js';
 import type { ValidatorOutcome } from '../../core/validator-outcome.js';
+
+import {
+  PROVENANCE_FILE,
+  type ParsedProvenance,
+  type PinnedDocument,
+  type ProvenanceRecord,
+} from './provenance-record.js';
 
 /** Repo-relative directory that holds the pinned corpus documents and their pin record. */
 export const CORPUS_DIRECTORY = 'lib/tests-transforms/__fixtures__/corpus';
 
-/** The pin record's file name inside the corpus directory. */
-export const PROVENANCE_FILE = 'provenance.json';
-
-/** The corpus directory's own README, the one entry beside the record that is not a pinned document. */
-export const CORPUS_README = 'README.md';
+/** Repo-relative directory that holds one directory, with its own pin record, for each library source. */
+export const LIBRARY_DIRECTORY = 'lib/tests-transforms/__fixtures__/library';
 
 /**
- * A document fetched from the URL that serves it: its pin is the URL, the fetch time and the
- * hash. This is the one source kind the corpus holds. A document from another kind of source,
- * one with a commit for instance, gets its own shape here when the first such document is
- * pinned, never before.
+ * The sources the library holds, each a directory of that name. The one list of them: a source
+ * that is lost fails because it is named here, and one that is not named here fails because its
+ * loss would not.
  */
-const servedSourceSchema = z.strictObject({
-  kind: z.literal('served'),
-  url: z.httpUrl(),
-  fetchedAt: z.iso.datetime(),
-});
+export const LIBRARY_SOURCES: readonly string[] = [
+  'hey-api',
+  'learn-openapis',
+  'openapi-typescript',
+  'readmeio',
+];
 
-const pinnedDocumentSchema = z.strictObject({
-  /** A bare file name inside the corpus directory: no separators, so it cannot point elsewhere. */
-  file: z.string().regex(/^[a-z0-9][a-z0-9.-]*\.json$/u),
-  openapi: z.string().min(1),
-  infoTitle: z.string().min(1),
-  infoVersion: z.string().min(1),
-  bytes: z.int().positive(),
-  sha256: sha256HexSchema,
-  source: z.discriminatedUnion('kind', [servedSourceSchema]),
-});
+/** Repo-relative path of the notices that give each pinned document's licence. */
+export const NOTICES_FILE = 'docs/THIRD_PARTY_NOTICES.md';
 
-function addDuplicateIssues(
-  documents: readonly z.infer<typeof pinnedDocumentSchema>[],
-  field: 'file' | 'sha256',
-  ctx: z.RefinementCtx,
-): void {
-  const seen = new Set<string>();
-  documents.forEach((document, index) => {
-    if (seen.has(document[field])) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `${field} ${document[field]} is pinned more than once`,
-        path: ['documents', index, field],
-      });
-    }
-    seen.add(document[field]);
-  });
-}
+/** A pinned directory's own README, the one entry beside the record that is not a pinned document. */
+export const CORPUS_README = 'README.md';
 
-/** One entry per file and one per document: the same name or the same bytes pinned twice is not a record. */
-const provenanceRecordSchema = z
-  .strictObject({
-    documents: z.array(pinnedDocumentSchema).min(1),
-  })
-  .superRefine((record, ctx) => {
-    addDuplicateIssues(record.documents, 'file', ctx);
-    addDuplicateIssues(record.documents, 'sha256', ctx);
-  });
-
-/** The fields of an OpenAPI document that the pin record repeats. */
-const documentHeaderSchema = z.object({
-  openapi: z.string(),
-  info: z.object({
-    title: z.string(),
-    version: z.string(),
-  }),
-});
-
-export type PinnedDocument = z.infer<typeof pinnedDocumentSchema>;
-export type ProvenanceRecord = z.infer<typeof provenanceRecordSchema>;
-
-export type ParsedProvenance =
-  | { readonly ok: true; readonly record: ProvenanceRecord }
-  | { readonly ok: false; readonly error: string };
+const jsonHeaderSchema = z.object({ openapi: z.string() });
 
 export interface PinViolation {
   readonly file: string;
@@ -104,37 +62,6 @@ export type DocumentOnDisk =
   | { readonly kind: 'missing' }
   | { readonly kind: 'not-a-regular-file' };
 
-type ParsedJson =
-  { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: string };
-
-function parseJson(text: string): ParsedJson {
-  try {
-    const value: unknown = JSON.parse(text);
-    return { ok: true, value };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
-}
-
-/** Parse the pin record's text into a validated record, or say why it is not one. */
-export function parseProvenanceRecord(text: string): ParsedProvenance {
-  const json = parseJson(text);
-  if (!json.ok) {
-    return { ok: false, error: `not JSON: ${json.error}` };
-  }
-  const result = provenanceRecordSchema.safeParse(json.value);
-  if (!result.success) {
-    return { ok: false, error: z.prettifyError(result.error) };
-  }
-  return { ok: true, record: result.data };
-}
-
-function compareField(name: string, inDocument: string, recorded: string): readonly string[] {
-  return inDocument === recorded
-    ? []
-    : [`${name} is ${inDocument} in the document, ${recorded} recorded`];
-}
-
 /** The bytes as UTF-8 text, or nothing when they are not UTF-8: a JSON document is UTF-8 text. */
 function decodeUtf8(bytes: Uint8Array): string | undefined {
   try {
@@ -144,12 +71,30 @@ function decodeUtf8(bytes: Uint8Array): string | undefined {
   }
 }
 
+/** The version an OpenAPI document states in its own `openapi` field, or nothing when it states none. */
+function statedVersion(text: string, format: PinnedDocument['format']): string | undefined {
+  if (format === 'yaml') {
+    const document = parseDocument(text);
+    const stated =
+      document.errors.length === 0 && isMap(document.contents)
+        ? document.contents.get('openapi')
+        : undefined;
+    return typeof stated === 'string' ? stated : undefined;
+  }
+  try {
+    return jsonHeaderSchema.safeParse(JSON.parse(text)).data?.openapi;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Check one pinned document against its record. A missing path, or one that is not a regular
  * file, is reported alone. Otherwise the byte count is checked first and reported alone, then
- * the hash, also alone; the header fields are compared only once the bytes match, so a
- * rewrite is reported as the pin mismatch it is, never as a parse failure. Every recorded
- * document goes through here, so whether a pin is recomputed never depends on the shell.
+ * the hash, also alone; an OpenAPI document's `openapi` field is compared only once the bytes
+ * match, so a rewrite is reported as the pin mismatch it is, never as a parse failure. A
+ * fragment has no field to compare: its bytes are all that is checked. Every recorded document
+ * goes through here, so whether a pin is recomputed never depends on the shell.
  */
 export function checkPinnedDocument(
   document: PinnedDocument,
@@ -159,7 +104,7 @@ export function checkPinnedDocument(
     return [
       {
         file: document.file,
-        message: `pinned in ${PROVENANCE_FILE} but missing from the corpus directory`,
+        message: `pinned in ${PROVENANCE_FILE} but missing from the directory`,
       },
     ];
   }
@@ -191,28 +136,33 @@ export function checkPinnedDocument(
     ];
   }
 
+  if (document.kind === 'fragment') {
+    return [];
+  }
+
   const text = decodeUtf8(bytes);
-  const json = text === undefined ? undefined : parseJson(text);
-  const header = json?.ok === true ? documentHeaderSchema.safeParse(json.value) : undefined;
-  if (header === undefined || !header.success) {
+  const stated = text === undefined ? undefined : statedVersion(text, document.format);
+  if (stated === undefined) {
     return [
       {
         file: document.file,
-        message: 'the bytes are not an OpenAPI document with openapi, info.title and info.version',
+        message: 'the bytes are not an OpenAPI document with an openapi field',
       },
     ];
   }
-
-  return [
-    ...compareField('openapi', header.data.openapi, document.openapi),
-    ...compareField('info.title', header.data.info.title, document.infoTitle),
-    ...compareField('info.version', header.data.info.version, document.infoVersion),
-  ].map((message) => ({ file: document.file, message }));
+  return stated === document.openapi
+    ? []
+    : [
+        {
+          file: document.file,
+          message: `openapi is ${stated} in the document, ${document.openapi} recorded`,
+        },
+      ];
 }
 
 /**
- * Every entry in the corpus directory must be pinned, whatever its extension, apart from the
- * record and the README. Takes the raw listing so the selection is proved here, never in the
+ * Every entry in a pinned directory, at any depth, must be pinned, whatever its extension,
+ * apart from the record and the README at its top. Takes the raw listing so the selection is proved here, never in the
  * shell. A recorded document that is absent is `checkPinnedDocument`'s to report, once.
  */
 export function checkCorpusListing(
@@ -225,48 +175,145 @@ export function checkCorpusListing(
     .filter((file) => !recorded.has(file))
     .map((file) => ({
       file,
-      message: `in the corpus directory but not pinned in ${PROVENANCE_FILE}`,
+      message: `in the directory but not pinned in ${PROVENANCE_FILE}`,
     }));
+}
+
+/** The sources in the library must be the ones it is expected to hold: none lost, none unnamed. */
+export function checkLibrarySources(
+  expected: readonly string[],
+  found: readonly string[],
+): readonly PinViolation[] {
+  return [
+    ...expected
+      .filter((source) => !found.includes(source))
+      .map((source) => ({
+        file: `${LIBRARY_DIRECTORY}/${source}`,
+        message: 'named in LIBRARY_SOURCES but missing from the library',
+      })),
+    ...found
+      .filter((source) => !expected.includes(source))
+      .map((source) => ({
+        file: `${LIBRARY_DIRECTORY}/${source}`,
+        message: 'in the library but not named in LIBRARY_SOURCES, so its loss would pass',
+      })),
+  ];
+}
+
+/** The licence files the notices link to, each once, by their path from the repository's root. */
+export function licenceFilesOf(notices: string): readonly string[] {
+  const links = notices.matchAll(/\]\((third-party-licences\/[^)#\s]+)\)/gu);
+  return [...new Set([...links].map((link) => `${path.posix.dirname(NOTICES_FILE)}/${link[1]}`))];
+}
+
+/** The headings of a Markdown file, by their text, at any level. */
+export function headingsOf(markdown: string): ReadonlySet<string> {
+  return new Set([...markdown.matchAll(/^#{1,6} (.+)$/gmu)].map((match) => match[1] ?? ''));
+}
+
+/**
+ * Each document's licence section and attribution entry must exist: a pinned document whose
+ * notice leads nowhere is redistributed without its terms.
+ */
+export function checkNotices(
+  record: ProvenanceRecord,
+  headings: {
+    readonly notices: ReadonlySet<string>;
+    readonly attribution: ReadonlySet<string>;
+  },
+): readonly PinViolation[] {
+  return record.documents.flatMap(({ file, notice }) => [
+    ...(headings.notices.has(notice.section)
+      ? []
+      : [{ file, message: `no section "${notice.section}" in the third-party notices` }]),
+    ...(headings.attribution.has(notice.attribution)
+      ? []
+      : [{ file, message: `no entry "${notice.attribution}" in the attribution file` }]),
+  ]);
+}
+
+/** One pinned directory, with what was read from its record and what was found wrong in it. */
+export interface CheckedDirectory {
+  readonly directory: string;
+  readonly parsed: ParsedProvenance;
+  readonly violations: readonly PinViolation[];
+}
+
+function documentsOf(directories: readonly CheckedDirectory[]): readonly PinnedDocument[] {
+  return directories.flatMap(({ parsed }) => (parsed.ok ? parsed.record.documents : []));
+}
+
+/** `3.0` and `3.0.3` are both of the minor version `3.0.x`. */
+function minorOf(version: string): string {
+  const [major, minor] = version.split('.');
+  return `${major}.${minor}.x`;
+}
+
+/** How wide the library is: its documents by the minor version each states, and its sources. */
+function librarySummary(library: readonly CheckedDirectory[]): string {
+  const documents = documentsOf(library);
+  const minors = documents.flatMap((document) =>
+    document.kind === 'openapi' ? [minorOf(document.openapi)] : [],
+  );
+  const counts = [...new Set(minors)]
+    .toSorted((a, b) => a.localeCompare(b))
+    .map((minor) => `${minor}: ${minors.filter((each) => each === minor).length}`);
+  const sources = library.map(({ directory }) => path.posix.basename(directory));
+  return (
+    `✓ ${minors.length} pinned library documents (OpenAPI ${counts.join(', ')}) and ` +
+    `${documents.length - minors.length} fragments match, from ${sources.length} sources: ${sources.join(', ')}`
+  );
 }
 
 /**
  * Resolve the exit code and output lines. Pure: the runtime prints and exits. Exit 0: every
- * pin matches. Exit 1: at least one pin violation. Exit 2: the record cannot be parsed.
+ * pin matches. Exit 1: at least one pin violation. Exit 2: a record cannot be parsed.
+ * `beyond` holds what was found wrong outside any one directory, by path from the root.
  */
 export function resolveCorpusOutcome(
-  parsed: ParsedProvenance,
-  violations: readonly PinViolation[],
+  corpus: CheckedDirectory,
+  library: readonly CheckedDirectory[],
+  beyond: readonly PinViolation[],
 ): ValidatorOutcome {
-  if (!parsed.ok) {
-    return {
-      exitCode: 2,
-      stdout: [],
-      stderr: [
-        `validate-corpus-provenance: ${CORPUS_DIRECTORY}/${PROVENANCE_FILE} is not a pin record: ${parsed.error}`,
-      ],
-    };
+  const directories = [corpus, ...library];
+  const unreadable = directories.flatMap(({ directory, parsed }) =>
+    parsed.ok
+      ? []
+      : [
+          `validate-corpus-provenance: ${directory}/${PROVENANCE_FILE} is not a pin record: ${parsed.error}`,
+        ],
+  );
+  if (unreadable.length > 0) {
+    return { exitCode: 2, stdout: [], stderr: unreadable };
   }
 
-  if (violations.length === 0) {
+  const violations = [
+    ...directories.flatMap(({ directory, violations: found }) =>
+      found.map(({ file, message }) => `  ${directory}/${file}: ${message}`),
+    ),
+    ...beyond.map(({ file, message }) => `  ${file}: ${message}`),
+  ];
+  if (violations.length > 0) {
     return {
-      exitCode: 0,
-      stdout: [
-        `✓ ${parsed.record.documents.length} pinned corpus documents match ${PROVENANCE_FILE}`,
+      exitCode: 1,
+      stdout: [],
+      stderr: [
+        `✖ ${violations.length} corpus pin violation(s):`,
+        ...violations,
+        '',
+        'A pinned document is the bytes its record names. A changed document is a new pin: ' +
+          `add it as a new file with a new ${PROVENANCE_FILE} entry, never edit a pinned file in place. ` +
+          `See ${CORPUS_DIRECTORY}/README.md.`,
       ],
-      stderr: [],
     };
   }
 
   return {
-    exitCode: 1,
-    stdout: [],
-    stderr: [
-      `✖ ${violations.length} corpus pin violation(s):`,
-      ...violations.map((violation) => `  ${violation.file}: ${violation.message}`),
-      '',
-      'A pinned corpus document is the bytes its record names. A changed document is a new pin: ' +
-        `add it as a new file with a new ${PROVENANCE_FILE} entry, never edit a pinned file in place. ` +
-        `See ${CORPUS_DIRECTORY}/README.md.`,
+    exitCode: 0,
+    stdout: [
+      `✓ ${documentsOf([corpus]).length} pinned corpus documents match ${PROVENANCE_FILE}`,
+      librarySummary(library),
     ],
+    stderr: [],
   };
 }

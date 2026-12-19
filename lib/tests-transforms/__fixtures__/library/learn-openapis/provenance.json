@@ -1,0 +1,40 @@
+{
+  "documents": [
+    {
+      "file": "v3.2/3.2-query-example.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.2.0",
+      "bytes": 2969,
+      "sha256": "b303415fb10b1db28d74a35ec584441eba269e62c916b90337841dc0e3525c42",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/OAI/learn.openapis.org",
+        "commit": "bbb743ed3b7c5ed76b6e6ba9b302af38f3956c44",
+        "path": "examples/v3.2/3.2-query-example.yaml"
+      },
+      "notice": {
+        "section": "OpenAPI Initiative examples",
+        "attribution": "The OpenAPI Initiative"
+      }
+    },
+    {
+      "file": "v3.2/3.2-tags-example.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.2.0",
+      "bytes": 1617,
+      "sha256": "8dcbcce8641c5fa11243faf3266daa2fcea7a2a5c2d919bf20fab8e3551b45de",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/OAI/learn.openapis.org",
+        "commit": "bbb743ed3b7c5ed76b6e6ba9b302af38f3956c44",
+        "path": "examples/v3.2/3.2-tags-example.yaml"
+      },
+      "notice": {
+        "section": "OpenAPI Initiative examples",
+        "attribution": "The OpenAPI Initiative"
+      }
+    }
+  ]
+}
