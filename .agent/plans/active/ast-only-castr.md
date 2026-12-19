@@ -3,7 +3,7 @@ title: AST-only Castr — from its present state to ready for integration into O
 status: active
 lane: active
 created: 2026-12-18
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 destination: docs/SPECIFICATION.md
 owner_directive: >-
   Owner, 2026-12-18: "Plan how to bring Castr into the proper state for integration
@@ -12,11 +12,11 @@ owner_directive: >-
 todos:
   - id: LANE-U
     content: 'Unblock: dependency alerts cured, instruments built, records true'
-    status: pending
+    status: in_progress
     depends_on: []
   - id: LANE-P
     content: 'Prototype: one Oak operation, then all of Oak v1, through the candidate model'
-    status: pending
+    status: in_progress
     depends_on: []
   - id: LANE-A
     content: 'Amendment: specification 0.12.0 approved in the words of the owner, then the second version (wave A-6)'
@@ -108,7 +108,8 @@ in this plan.
 The strategy was challenged by two OCE reviewers (architecture-expert-fred, assumptions-expert), and the whole plan
 by six more (architecture-expert-betty, test-, type-, mcp-, config- and assumptions-expert), all on Opus; it is
 corrected from their findings, and two of them confirmed the corrections; their last findings are in too, without a
-further check. No test or gate has been run for this plan. **Not checked by Fable.** Building
+further check. No test or gate had been run when the plan was approved; what
+has run since is under "Order". **Not checked by Fable.** Building
 the prototype does not wait for that check; asking for approval of the specification does.
 
 1. **Build a new core beside the old on one unmerged branch; swap it whole.** Old and new never import
@@ -163,6 +164,20 @@ and are all back before Castr moves. OCE uses Castr for none of this today.
 | 7    | M Move                                                                                                                       | Castr in OCE, under OCE's rules                                                                                                              | R, T                                            |
 | 8    | O Cutover                                                                                                                    | OCE has no other source of OpenAPI                                                                                                           | M, and OCE's own v1 move                        |
 
+**State, 19 December 2026**
+
+- **Merged:** U1 (#213), U6 to U11 (#214) and wave T-EC (#217).
+- **Done:** R1.1, R1.2 and R1.5; U12 and U13, by the pull request that carries this plan.
+- **In review:** U2 and U5, in #218.
+- **Lane P:** waves P-0 to P-6 are closed, on `design/model-prototype` at `d4d5e723`. Three independent reviews of the first
+  slice found the structure sound and gave a wave of cures, P-6q, which is running now:
+  - Q1: one meaning has one value.
+  - Q2: no field can vanish.
+  - Q3: editing never changes another answer silently.
+  - Q4: big and deep documents end in time or in a located refusal.
+  - Q5: the boundary says what OpenAPI says.
+- **Lane A:** wave A-1 is drafted.
+
 U2 to U5 and U14 (code-scanning alerts and the other SonarCloud issues) are off this path; they are done before step 7.
 
 Lane Z is in this plan by the owner's words of 19 December 2026: "Agreed on moving Zod -> OpenAPI up into the current
@@ -171,7 +186,7 @@ high-level plan and creating subplans for it". Repeatable round trips are a late
 
 **Castr is in the state this plan is for at the end of step 6.** Steps 7 and 8 are the integration itself.
 
-**Size:** 419 sub-plans, counted by their rows, none estimated above 18 minutes: 4,893 minutes, about 82 agent-hours of
+**Size:** 419 sub-plans, counted by their rows, none estimated above 18 minutes: 4,904 minutes, about 82 agent-hours of
 authoring in all. Lane Z is 83 of them and about 15 of the hours; its own table also gives totals with checks and
 commits. The eight pull requests of wave O-2 carry work already counted in lane R and have no estimate of their own. With every
 wave fully parallel, the longest units in series from P-0 to the end of X add up to about 9 hours; hooks, pushes, CI,
@@ -180,18 +195,18 @@ the first two units. Two rows (T4.n, R3.1n) are placeholders: their sub-plans ar
 
 ### The measures
 
-| Measure                                                          | Today               | Target                                                                                         | Read by                                                                                  |
-| ---------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Open dependency alerts                                           | 7                   | 0                                                                                              | `gh api 'repos/EngraphCode/castr/dependabot/alerts?state=open&per_page=100' --jq length` |
-| Open code-scanning alerts                                        | 25                  | 0 before the move                                                                              | same, `code-scanning/alerts`                                                             |
-| String uses: old core / new core                                 | 614 / none yet      | gone at the swap / 0 outside named parsers                                                     | U8's counter                                                                             |
-| Oak operations through the candidate model                       | 0                   | 1, then 32                                                                                     | P3, P5c                                                                                  |
-| Oak schema forms; schema nodes, new core                         | 0 of 18; 0 of 1,294 | all                                                                                            | S30 `progress`                                                                           |
-| Disagreements with ajv; types not identical                      | not measured        | 0; 0                                                                                           | F33, F34                                                                                 |
-| Picture cells right                                              | 143 of 349          | at the swap at least 102, with none of the 71 Oak uses lost; all 143 after T1; then 405 of 405 | T0.5, `pnpm picture`                                                                     |
-| Constructs reachable and unbuilt                                 | no check exists     | 0                                                                                              | T0.4                                                                                     |
-| OCE's 14 capability rows proved                                  | 0                   | 14                                                                                             | R3.6, then O3.3                                                                          |
-| OCE's other OpenAPI sources: dependencies / files importing them | 6 / 82              | 0 / 0                                                                                          | O0.2                                                                                     |
+| Measure                                                          | Today                     | Target                                                                                         | Read by                                                                                  |
+| ---------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Open dependency alerts                                           | 0 (7 on 18 December 2026) | 0                                                                                              | `gh api 'repos/EngraphCode/castr/dependabot/alerts?state=open&per_page=100' --jq length` |
+| Open code-scanning alerts                                        | 25                        | 0 before the move                                                                              | same, `code-scanning/alerts`                                                             |
+| String uses: old core / new core                                 | 614 / none yet            | gone at the swap / 0 outside named parsers                                                     | U8's counter                                                                             |
+| Oak operations through the candidate model                       | 32                        | 1, then 32                                                                                     | P3, P5c                                                                                  |
+| Oak schema forms; schema nodes, new core                         | 0 of 18; 0 of 1,294       | all                                                                                            | S30 `progress`                                                                           |
+| Disagreements with ajv; types not identical                      | not measured              | 0; 0                                                                                           | F33, F34                                                                                 |
+| Picture cells right                                              | 143 of 349                | at the swap at least 102, with none of the 71 Oak uses lost; all 143 after T1; then 405 of 405 | T0.5, `pnpm picture`                                                                     |
+| Constructs reachable and unbuilt                                 | no check exists           | 0                                                                                              | T0.4                                                                                     |
+| OCE's 14 capability rows proved                                  | 0                         | 14                                                                                             | R3.6, then O3.3                                                                          |
+| OCE's other OpenAPI sources: dependencies / files importing them | 6 / 82                    | 0 / 0                                                                                          | O0.2                                                                                     |
 
 ### What needs the owner, and when
 
@@ -201,7 +216,8 @@ None of these blocks the start.
    as text, each file allowed to read characters (SPEC-AR-3 lets a grammar's own parser do so; no part of the model or
    a writer is among them), and each check retired at the swap. A second version follows in step 5.
 2. **What SPEC-G-2 covers**, asked separately within it. Your words are "our spec cannot be met until main is green".
-   378 SonarCloud issues are open, at least 119 of them in Practice tooling you said on 20 November to leave alone.
+   378 SonarCloud issues are open, at least 119 of them in Practice tooling, which your words of 20
+   November on the practice documents ("Leave it alone, use the OCE Practice") are read as covering.
    Recommended: the clause covers what travels to OCE. If you say no, the rest are cured before the move.
 3. **Recording live v1 responses with an Oak API key** (R1.6; needed by step 6). Recommended: yes, read-only,
    recordings kept out of git. Without it, old and new validators are compared on generated samples only. A live
@@ -371,8 +387,6 @@ no test suite or gate was run. Check what a decision rests on before relying on 
 - The first six briefs lacked the project's standing lines for briefs.
 - Two large files were read only in part: the specification from line 614 and
   `after-0.8.0-next-steps.md` from line 783. The rulings agent covered them.
-- `.agent/memory/operational/repo-continuity.md` still says no dependency alerts are open. Not
-  corrected, because plan mode forbids it; correct it with the alerts work.
 
 ### Not conserved, with reasons
 
@@ -607,10 +621,12 @@ Each family unit owns its three files: `read/x.ts`, `write/zod/x.ts`, `write/typ
 
 ##### Wave P-5 (closed 19 December 2026)
 
-What it showed, at commit `0a61f35f` of `design/model-prototype`, on Oak's whole v1 document:
+What it showed, at commit `d4d5e723` of `design/model-prototype`, on Oak's whole v1 document:
 
-- **Decisions (P5a):** 206 outermost schemas (124 responses, 77 parameters, 1 header, 1 body, 3 components) and 63,103
-  samples, with 0 disagreements with ajv for the Zod, and 0 for the JSON Schema.
+- **Decisions (P5a):** the Zod and the JSON Schema each decide 77,729 generated samples of 206 schemas (124 responses, 77
+  parameters, 1 header, 1 body, 3 components) as ajv does: 29,120 accepted and 48,609 refused. Every accepted value comes
+  back equal. `z.url()` and ajv's `uri` are known to differ on listed malformed addresses, at 5 places in Oak's document.
+- **Attack:** a separate attacker ran about 26,500 random documents and 578,000 values, and found no disagreement.
 - **Types (P5b):** the Zod and the TypeScript types are identical at 206 addresses, in both compiler modes.
 - **Boundaries (P5c):** 32 of 32 operations matched in three outputs: types, Zod and endpoints.
 - **Return (P5g):** the document is written back as OpenAPI with three kinds of difference, all of notation: an empty
@@ -634,13 +650,13 @@ None of this claims SPEC-G-5's adequacy; samples come from our own generator. P5
 named changes: the owed groups of wave P-8, P8n among them, and P9s, which takes string use out of the product files.
 P5a to P5h are run again once they are in.
 
-##### Wave P-6 (parallel, after P-5)
+##### Wave P-6 (closed 19 December 2026)
 
 | ID and outcome                                                                                   | Boundary                                                   | Owns                                                                                                      | Failing test first                                                        | Done when                                                                                                                                                                                         | Metric: today, target                                       | Est.   | Reviewer                   |
 | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | -------------------------- |
 | **P6a** Types split by concept                                                                   | Type files only                                            | `D/model.ts`, `boundary.ts`, new `D/types/*`, `elements.ts`, `string-leaves.ts`, `type-level.e2e.test.ts` | Checks read only two named files; a type in a third is unseen             | `PT design`, same count                                                                                                                                                                           | Type files: 2, one per concept                              | 15 min | type-expert                |
 | **P6b** Coverage split by **owed group**                                                         | The map                                                    | `D/coverage.ts`, `coverage.e2e.test.ts`, new `D/coverage-map/groups/*`                                    | The sum of group lists must equal the owed list                           | `PT design/coverage.e2e.test.ts`                                                                                                                                                                  | Files shared by later units: 2, 0                           | 15 min | architecture-expert-barney |
-| **P6c** String reasons split by type file                                                        | Reasons for text                                           | `D/string-leaves.e2e.test.ts`, new `D/string-reasons/*`                                                   | Every leaf is listed exactly once                                         | `PT design/string-leaves.e2e.test.ts`                                                                                                                                                             | Strings needing approval: 36, all by name                   | 10 min | code-expert                |
+| **P6c** String reasons split by type file                                                        | Reasons for text                                           | `D/string-leaves.e2e.test.ts`, new `D/string-reasons/*`                                                   | Every leaf is listed exactly once                                         | `PT design/string-leaves.e2e.test.ts`                                                                                                                                                             | Strings needing approval: 43, all by name                   | 10 min | code-expert                |
 | **P6d** MCP tool definitions fit                                                                 | Room in the model                                          | `D/slice/mcp-room.e2e.test.ts`                                                                            | Three tools: parameters that share a `$ref`; a body; an array-root output | Each schema compiles and decides rightly under ajv 2020, with one root `$defs`; the test lists the model's place for name, title, description, icons, annotations, `_meta` and extension keywords | Tools shown: 0, 3                                           | 15 min | mcp-expert                 |
 | **P9s (a)** No string use outside a named parser or its exact reverse printer: names and numbers | Header names, path prefixes, decimal numbers, status codes | Those uses in the product files of `D/slice/` and `D/exact.ts`                                            | The counter lists each use                                                | `PT design` passes and the counter finds none of the four outside `grammar/`                                                                                                                      | Uses in product files outside `grammar/`, both parts: 44, 0 | 12 min | architecture-expert-fred   |
 | **P9s (b)** The same: references and messages                                                    | References, YAML faults, refusal wording                   | The rest of those uses                                                                                    | The counter lists each use                                                | `PT design` passes and the counter finds none outside `grammar/`                                                                                                                                  | As above                                                    | 12 min | architecture-expert-fred   |
@@ -669,11 +685,11 @@ Each unit owns `D/coverage-map/groups/<name>.ts`, its test, and its own new `D/t
 | ID      | Group                                                                   | Kinds owed, target 0 | Est.   | Reviewer                  |
 | ------- | ----------------------------------------------------------------------- | -------------------- | ------ | ------------------------- |
 | **P8a** | Extension places, `x-` inside a schema included; unnamed examples       | 18                   | 12 min | type-expert               |
-| **P8b** | `$comment`; external documentation on a schema                          | 7                    | 8 min  | code-expert               |
+| **P8b** | `$comment`; external documentation on a schema                          | 7                    | 12 min | code-expert               |
 | **P8c** | Formats: a name with parameters, on any kind                            | 9                    | 15 min | type-expert               |
 | **P8d** | Content keywords                                                        | 10                   | 10 min | type-expert               |
 | **P8e** | Discriminator and a choice decided by one key                           | 9                    | 15 min | architecture-expert-betty |
-| **P8f** | XML                                                                     | 11                   | 8 min  | code-expert               |
+| **P8f** | XML                                                                     | 11                   | 15 min | code-expert               |
 | **P8g** | Zod-only kinds                                                          | 10                   | 15 min | type-expert               |
 | **P8h** | Combining annotations, JT-100 among them; order of branches             | 8                    | 12 min | architecture-expert-wilma |
 | **P8i** | Keywords nobody defines                                                 | 4                    | 8 min  | code-expert               |
@@ -696,6 +712,8 @@ P8e and P8f are needed for a document to return as well as for output.
 
 The owed kinds total 103, counted on 19 December 2026. Zod's 57 formats are apart, in P9a. **P8z** then runs alone: the integrator joins the new types into `Shape`, `Said` and the root. Done when `PT design` passes. 10 min, type-expert.
 
+**Failing test of P8z:** the metric's check, run today, does not give its target.
+
 ##### Wave P-9 (parallel, after P-8)
 
 | ID and outcome                                                                                             | Owns                                               | Done when                                   | Metric: today, target                                         | Est.        | Reviewer                 |
@@ -704,6 +722,7 @@ The owed kinds total 103, counted on 19 December 2026. Zod's 57 formats are apar
 | **P9b, P9c** The fragments SPEC-N-1 names are values: reference identity, and evaluation that is not local | One new file and test each, `D/fragments/<set>.ts` | `PT design/fragments/<set>.unit.test.ts`    | Fragments of those two kinds not yet values: counted first, 0 | 15 min each | code-expert              |
 | **P9j** Every string has a class and a reason                                                              | `D/string-reasons/*`                               | `PT design/string-leaves.e2e.test.ts`       | Strings outside the owner's four classes: unknown, 0          | 10 min      | architecture-expert-fred |
 
+- **Failing test of P9a to P9j:** the metric's check, run today, does not give its target.
 - **P9b and P9c:** first list them from the headings of `model-design-cases-2026-11-25.md`, so no fragment is in both. P10a to P10c attack the rest.
 - **Cut:** the four-unit JSON Schema reader in the prototype report. Cost of the cut: the 123 statements stay checked against hand-written values, so a reader's misreading of them is untested. That reader belongs to SPEC-C-2.
 
@@ -776,7 +795,7 @@ These rest on evidence, not on the coverage map.
 
 **Rows note.** Appendix B holds 20 rows today. A2-0 counts the gaps from `pnpm picture`'s list of rows Oak uses (74 by record). Write rows only for what Oak's v1 needs. `example: x` is written `examples: [x]` in Zod metadata and JSON Schema, the spelling OCE serves today.
 
-**A2c** lists every string kept as text and every file allowed to read characters: JSON Pointer, URI reference, path template, status, media type, decimal numbers, source scalars and line positions, and the case of header names. The model holds 36 of these strings, each in a named class with its reason, and the list that counts them does not yet read `root.ts`. A2c runs after P9s.
+**A2c** lists every string kept as text and every file allowed to read characters: JSON Pointer, URI reference, path template, status, media type, decimal numbers, source scalars and line positions, and the case of header names. The model holds 43 strings in a grammar, `root.ts` included, each in a named class with its reason. A2c runs after P9s.
 SPEC-N-5 stays open for the rest, so SPEC-PR-6 still stops Castr being advertised until lane T finishes.
 
 ##### Waves A-3 to A-5
@@ -872,7 +891,7 @@ refuses it. A6d drafts it, T3.3 judges it and T3.8 reads it.
 | Done when           | The named command exits 0, and so do `pnpm --filter @engraph/castr-core type-check`, `… exec eslint <owned files>` and `… count:strings` (prints 0)                                                           |
 | Break control       | Every writer and harness unit swaps in one broken entry and asserts that the proof fails                                                                                                                      |
 | Step back           | Start, midpoint and before handover; also at 20 minutes, a second failed check, or a file outside "Owns"                                                                                                      |
-| Estimate            | Authoring only, in minutes. These are guesses: writing is seconds at my rate, so reading and check loops dominate, and I have not timed those. Resize after S01 and S02                                       |
+| Estimate            | Total time, as Part A states, in minutes. These are guesses: writing is seconds at my rate, so reading and check loops dominate, and I have not timed those. Resize after S01 and S02                         |
 
 **File limits that shaped the split:** six product files per directory, 220 lines per file, 45 lines per function, complexity 8 (`lib/eslint.config.ts`). The six counts `index.ts`, so S28 and S29 publish the whole directory tree for every F and T construct before any family starts, at most five files and an index in each. The new core adopts OCE's no-`throw` and package boundary rules from S05.
 
@@ -1427,6 +1446,10 @@ Course and library plan: "Nothing in the course gates this plan, and the plan to
 | **T4.n** | A placeholder, not a sub-plan: one is written for each cause T4.1 finds, each under 20 minutes | T4.1            | that family's files                                 | its documents turn right                                                                                        | written then    | by family   |
 | **T5.1** | Every picture row has an Appendix B row                                                        | T2              | new check in `tests-picture/rows/`                  | prints `0 rows without a class`                                                                                 | 10              | assumptions |
 | **T5.2** | README capability table generated from the checks                                              | T4, T5.1, T3.10 | `README.md`, its generator                          | `NOT-YET-BUILT: 0`; the table says advertised                                                                   | 10              | release     |
+
+**Failing test of T5.1 and T5.2:** the metric's check, run today, does not give its target.
+
+**Failing test of T4.1:** the metric's check, run today, does not give its target.
 
 - 3.0.x library documents must be refused by version.
 - T4.1 commits no list of failures. Each finding lands with its cure.
