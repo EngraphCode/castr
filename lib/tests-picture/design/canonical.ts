@@ -12,7 +12,8 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { EVERY, NONE, ANY } from './build.js';
-import type { ArrayPart, ByKind, ObjectPart, RestShape, Shape } from './model.js';
+import type { ArrayPart, ByKind, Field, ObjectPart, RestShape, Shape } from './model.js';
+import { nothingElse } from './nothing-else.js';
 
 import { atLeastOne, defaulting, eachOf, ofKinds, saying } from './shapes.js';
 
@@ -22,42 +23,44 @@ function rest(shape: RestShape | 'unstated'): RestShape | 'unstated' {
   return shape === 'dropped' || shape === 'unstated' ? shape : canonical(shape);
 }
 
-function objectPart({ required, ...part }: ObjectPart): ObjectPart {
-  const apart = new Set([...(required ?? [])].filter((key) => part.fields?.has(key) !== true));
+function field({ presence, shape, ...left }: Field, isRequired: boolean): Field {
+  nothingElse(left);
+  return { presence: isRequired ? 'required' : presence, shape: canonical(shape) };
+}
+
+function objectPart(part: ObjectPart): ObjectPart {
+  const { fields, patterns, required, names, rest: others, count, ...left } = part;
+  nothingElse(left);
+  const apart = new Set([...(required ?? [])].filter((key) => fields?.has(key) !== true));
   return {
-    ...part,
+    ...(count === undefined ? {} : { count }),
     ...(apart.size === 0 ? {} : { required: apart }),
-    ...(part.fields === undefined
+    ...(fields === undefined
       ? {}
       : {
           fields: new Map(
-            [...part.fields].map(([name, field]) => [
-              name,
-              {
-                presence: required?.has(name) === true ? 'required' : field.presence,
-                shape: canonical(field.shape),
-              },
-            ]),
+            [...fields].map(([name, one]) => [name, field(one, required?.has(name) === true)]),
           ),
         }),
-    ...(part.patterns === undefined
+    ...(patterns === undefined
       ? {}
-      : { patterns: part.patterns.map((one) => ({ ...one, shape: canonical(one.shape) })) }),
-    ...(part.names === undefined ? {} : { names: canonical(part.names) }),
-    rest: rest(part.rest),
+      : { patterns: patterns.map((one) => ({ ...one, shape: canonical(one.shape) })) }),
+    ...(names === undefined ? {} : { names: canonical(names) }),
+    rest: rest(others),
   };
 }
 
 function arrayPart(part: ArrayPart): ArrayPart | 'any' {
+  const { positions, after, contains, length, distinct, ...left } = part;
+  nothingElse(left);
   const made: ArrayPart = {
-    ...part,
-    ...(part.positions === undefined
+    ...(length === undefined ? {} : { length }),
+    ...(distinct === undefined ? {} : { distinct }),
+    ...(positions === undefined ? {} : { positions: positions.map((one) => canonical(one)) }),
+    ...(contains === undefined
       ? {}
-      : { positions: part.positions.map((one) => canonical(one)) }),
-    ...(part.contains === undefined
-      ? {}
-      : { contains: { ...part.contains, shape: canonical(part.contains.shape) } }),
-    after: part.after === 'unstated' ? 'unstated' : canonical(part.after),
+      : { contains: { ...contains, shape: canonical(contains.shape) } }),
+    after: after === 'unstated' ? 'unstated' : canonical(after),
   };
   // An array part that constrains nothing and accounts for nothing says nothing.
   return isDeepStrictEqual(made, { after: 'unstated' }) ? 'any' : made;
@@ -68,25 +71,25 @@ function scalarPart<Part extends object>(part: 'any' | Part): 'any' | Part {
 }
 
 function byKind(kinds: ByKind): Shape {
+  const { null: _null, boolean: _boolean, number, string, array, object, ...left } = kinds;
+  nothingElse(left);
   const made: ByKind = {
     ...kinds,
-    ...(kinds.number === undefined ? {} : { number: scalarPart(kinds.number) }),
-    ...(kinds.string === undefined ? {} : { string: scalarPart(kinds.string) }),
-    ...(kinds.array === undefined || kinds.array === 'any'
-      ? {}
-      : { array: arrayPart(kinds.array) }),
-    ...(kinds.object === undefined || kinds.object === 'any'
-      ? {}
-      : { object: objectPart(kinds.object) }),
+    ...(number === undefined ? {} : { number: scalarPart(number) }),
+    ...(string === undefined ? {} : { string: scalarPart(string) }),
+    ...(array === undefined || array === 'any' ? {} : { array: arrayPart(array) }),
+    ...(object === undefined || object === 'any' ? {} : { object: objectPart(object) }),
   };
   return KINDS.every((kind) => made[kind] === 'any') ? EVERY : ofKinds(made);
 }
 
 function all(shape: Extract<Shape, { kind: 'all' }>): Shape {
-  const branches = shape.of
+  const { kind: _kind, of: stated, unknownKeys, ...left } = shape;
+  nothingElse(left);
+  const branches = stated
     .map((branch) => canonical(branch))
     .flatMap((branch) =>
-      branch.kind === 'all' && branch.unknownKeys === shape.unknownKeys ? branch.of : [branch],
+      branch.kind === 'all' && branch.unknownKeys === unknownKeys ? branch.of : [branch],
     )
     .filter((branch) => branch.kind !== 'every');
   const of = atLeastOne(branches);
@@ -111,12 +114,14 @@ function disjointKinds(branches: readonly Shape[]): ByKind | undefined {
 }
 
 function choice(shape: Extract<Shape, { kind: 'some' | 'one' | 'first' }>): Shape {
-  const branches = eachOf(shape.of, canonical);
+  const { kind, of, ...left } = shape;
+  nothingElse(left);
+  const branches = eachOf(of, canonical);
   if (branches.length === 1) {
     return branches[0];
   }
-  const merged = shape.kind === 'first' ? undefined : disjointKinds(branches);
-  return merged === undefined ? { ...shape, of: branches } : byKind(merged);
+  const merged = kind === 'first' ? undefined : disjointKinds(branches);
+  return merged === undefined ? { kind, of: branches } : byKind(merged);
 }
 
 /** What a shape says by kind, where it is of that form. */
@@ -162,6 +167,8 @@ function foldItems(over: Shape, items: Shape): Shape | undefined {
 }
 
 function restOf(shape: Extract<Shape, { kind: 'rest-of' }>): Shape {
+  const { kind: _kind, over: _over, keys: _keys, items: _items, ...left } = shape;
+  nothingElse(left);
   let over = canonical(shape.over);
   let keys =
     shape.keys === undefined || shape.keys === 'dropped' ? shape.keys : canonical(shape.keys);

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
-import type { Place, Rejection } from '../read/source.js';
+import type { Place } from '../../types/place.js';
+import type { Rejection } from '../read/source.js';
 
 import { renderRejection } from './refusal.js';
 

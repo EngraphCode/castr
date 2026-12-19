@@ -6,7 +6,8 @@ import { factory } from 'typescript';
 import type { Expression } from 'typescript';
 
 import { toDouble } from '../../../exact.js';
-import type { Bound, ByKind, Constant, StringPart } from '../../../model.js';
+import type { Bound, ByKind, Constant, NumberPart, StringPart } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { callMethod, numberNode, stringNode } from '../../tree.js';
 import { allOf, joined, mapped, notYetBuilt, refuseOthers, unexpressible } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -24,53 +25,55 @@ function writeFormat(format: StringPart['format'], at: ModelPlace): Written<Expr
   if (format === undefined) {
     return { ok: true, value: zod('string') };
   }
-  return format.name === 'uri' && format.asserted
+  const { name, asserted, ...left } = format;
+  nothingElse(left);
+  return name === 'uri' && asserted
     ? { ok: true, value: zod('url') }
-    : notYetBuilt(at, 'formats', format.name);
+    : notYetBuilt(at, 'formats', name);
 }
 
 export function writeString(part: Part<'string'>, at: ModelPlace): Written<Expression> {
-  const { format, ...others } = part === 'any' ? {} : part;
+  const { format, length, patterns, ...left }: StringPart = part === 'any' ? {} : part;
   return joined(
     writeFormat(format, at),
-    allOf(refuseOthers(at, 'strings', others)),
+    allOf(refuseOthers(at, 'strings', { length, patterns }, left)),
     (schema) => schema,
   );
 }
 
-function writeMost(most: Bound, at: ModelPlace): Written<Expression> {
-  if (most.exclusive) {
+function writeMost({ value, exclusive, ...left }: Bound, at: ModelPlace): Written<Expression> {
+  nothingElse(left);
+  if (exclusive) {
     return notYetBuilt(at, 'numbers', 'an exclusive bound');
   }
-  const double = toDouble(most.value);
+  const double = toDouble(value);
   return double.ok
     ? { ok: true, value: numberNode(double.value) }
     : unexpressible(at, 'numbers', 'no double is this bound');
 }
 
 export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<Expression> {
-  const { most, ...others } = part === 'any' ? {} : part;
+  const { most, whole, least, multipleOf, format, ...left }: NumberPart =
+    part === 'any' ? {} : part;
+  const others = { whole, least, multipleOf, format };
   const bound = allOf(most === undefined ? [] : [writeMost(most, at)]);
-  return joined(bound, allOf(refuseOthers(at, 'numbers', others)), (args) =>
+  return joined(bound, allOf(refuseOthers(at, 'numbers', others, left)), (args) =>
     args.length === 0 ? zod('number') : callMethod(zod('number'), 'lte', args),
   );
 }
 
 /** Nothing can be said of a boolean or of null yet. What the model comes to say is refused. */
 export function writeBoolean(part: Part<'boolean'>, at: ModelPlace): Written<Expression> {
-  const others = part === 'any' ? [] : refuseOthers(at, 'booleans', part);
+  const others = part === 'any' ? [] : refuseOthers(at, 'booleans', {}, part);
   return mapped(allOf(others), () => zod('boolean'));
 }
 
 export function writeNull(part: Part<'null'>, at: ModelPlace): Written<Expression> {
-  const others = part === 'any' ? [] : refuseOthers(at, 'null', part);
+  const others = part === 'any' ? [] : refuseOthers(at, 'null', {}, part);
   return mapped(allOf(others), () => zod('null'));
 }
 
 export function writeValues(values: readonly Constant[], at: ModelPlace): Written<Expression> {
-  if (values.length === 0) {
-    return notYetBuilt(at, 'listed values', 'no values');
-  }
   const texts = values.map((value): Written<Expression> =>
     value.kind === 'string'
       ? { ok: true, value: stringNode(value.value) }

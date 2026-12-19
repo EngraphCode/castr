@@ -14,7 +14,8 @@ import type { Bare, Shape } from '../../model.js';
 import { nodeAt } from './pointer.js';
 import { readNamedSchema, readSchema } from './schema.js';
 import { readText } from './source.js';
-import type { Read, Rejection, SourceNode, Steps } from './source.js';
+import type { Steps } from '../../types/place.js';
+import type { Read, Rejection, SourceNode } from './source.js';
 
 function rootOf(text: string, format: 'json' | 'yaml' = 'json'): SourceNode {
   const read = readText(text, format);

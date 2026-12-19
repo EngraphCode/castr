@@ -8,6 +8,8 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Shape, Step } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
+import type { Nothing } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Kind, Root, UseOf } from '../../../root.js';
 import { notYetBuilt, refuseOthers, unexpressible } from '../refusal.js';
@@ -80,13 +82,14 @@ export class Writing {
    */
   part<K extends Kind>(
     kind: K,
-    { edge, ...others }: UseOf<K>,
+    { edge, instead, ...unused }: UseOf<K>,
     holder: DefinitionId,
     ...steps: readonly Step[]
   ): Defined<K> | undefined {
     const at = placeOf(holder);
-    this.others(at, 'a use of a part', others);
-    const { target } = edge;
+    this.others(at, 'a use of a part', { instead }, unused);
+    const { kind: _kind, target, ...left } = edge;
+    nothingElse(left);
     const found =
       target.state === 'resolved' ? definitionAt(this.root, kind, target.to) : undefined;
     const here = { ...holder, place: [...holder.place, ...steps] };
@@ -101,7 +104,8 @@ export class Writing {
   /** Says that a definition is written, and refuses the names that have no writing. */
   write(definition: Defined<Kind>): void {
     this.#written.add(definition);
-    this.others(placeOf(definition.id), 'a definition', { aliases: definition.aliases });
+    const { id, aliases, is: _is, ...left } = definition;
+    this.others(placeOf(id), 'a definition', { aliases }, left);
   }
 
   /** Refuses each definition that nothing written has used, so that none is dropped. */
@@ -125,10 +129,13 @@ export class Writing {
     return left && isDeepStrictEqual(value, unsaid) ? undefined : value;
   }
 
-  /** Refuses each field of a part that says something and that its writer did not take. */
-  others(at: ModelPlace, part: string, others: object): void {
+  /**
+   * Refuses each field of a part that says something and that its writer does not write.
+   * `left` is what the writer did not name, as `refuseOthers` has it.
+   */
+  others(at: ModelPlace, part: string, others: object, left: Nothing): void {
     const stated = Object.entries(others).filter(([, value]) => !saysNothing(value));
-    for (const refused of refuseOthers(at, part, Object.fromEntries(stated))) {
+    for (const refused of refuseOthers(at, part, Object.fromEntries(stated), left)) {
       this.#refuse(refused);
     }
   }

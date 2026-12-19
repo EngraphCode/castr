@@ -3,6 +3,7 @@
  */
 
 import type { Field, ObjectPart, Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { allOf, joined, mapped, notYetBuilt, refuseOthers, within } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -19,12 +20,15 @@ function writeFields(
   if (fields === undefined) {
     return { ok: true, value: {} };
   }
-  const schemas = [...fields].map(([name, { shape }]) =>
-    mapped(
+  const schemas = [...fields].map(([name, field]) => {
+    // Whether the key must be there is written below, for all of them at once.
+    const { shape, presence: _presence, ...left } = field;
+    nothingElse(left);
+    return mapped(
       scope.writeWithin(shape, within(at, { step: 'field', name })),
       (schema) => [name, schema] as const,
-    ),
-  );
+    );
+  });
   const required = [...fields]
     .filter(([, { presence }]) => presence === 'required')
     .map(([name]) => name);
@@ -67,14 +71,14 @@ export function writeObject(
   if (part === 'any') {
     return notYetBuilt(at, 'objects', 'nothing is said of the keys');
   }
-  const { fields, names, rest, ...others } = part;
+  const { fields, names, rest, patterns, required, count, ...left } = part;
   return joined(
     allOf([
       writeFields(fields, at, scope),
       writeNames(names, at, scope),
       writeRest(rest, at, scope),
     ]),
-    allOf(refuseOthers(at, 'objects', others)),
+    allOf(refuseOthers(at, 'objects', { patterns, required, count }, left)),
     (keywords) => joinKeywords(keywords),
   );
 }
@@ -99,7 +103,8 @@ export function writeClosure(
   at: ModelPlace,
   scope: Scope,
 ): Written<JsonSchema> {
-  const { over, keys, items } = shape;
+  const { kind: _kind, over, keys, items, ...left } = shape;
+  nothingElse(left);
   if (items !== undefined || typeof keys !== 'object' || keys.kind !== 'none') {
     return notYetBuilt(at, 'shapes', 'what another shape leaves over, unless it is refused');
   }

@@ -8,7 +8,8 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { ByKind, Constant, ObjectPart, Shape } from '../model.js';
+import type { ByKind, Constant, Field, ObjectPart, Shape } from '../model.js';
+import { nothingElse } from '../nothing-else.js';
 
 import { Answers } from './certain.js';
 import type { Question } from './certain.js';
@@ -61,7 +62,9 @@ class Asked {
     return shape;
   }
 
-  #target({ edge: { target } }: Extract<Shape, { readonly kind: 'reference' }>): Shape | undefined {
+  #target({ edge }: Extract<Shape, { readonly kind: 'reference' }>): Shape | undefined {
+    const { target, ...left } = edge;
+    nothingElse(left);
     return target.state === 'resolved' ? this.#look(target.to) : undefined;
   }
 
@@ -111,6 +114,27 @@ function askedBy(look: Look): Asked {
   return asked;
 }
 
+/** The branches of a choice. */
+function branchesOf(choice: Choice): Choice['of'] {
+  const { kind: _kind, of, ...left } = choice;
+  nothingElse(left);
+  return of;
+}
+
+/** The branches that must all accept. How they share unknown keys makes no answer here a yes. */
+function partsOf(shape: Extract<Shape, { readonly kind: 'all' }>): Choice['of'] {
+  const { kind: _kind, of, unknownKeys: _unknownKeys, ...left } = shape;
+  nothingElse(left);
+  return of;
+}
+
+/** What is said of objects. No other kind of value has a key. */
+function objectIn(kinds: ByKind): ByKind['object'] {
+  const { object, null: _n, boolean: _b, number: _u, string: _s, array: _a, ...left } = kinds;
+  nothingElse(left);
+  return object;
+}
+
 /**
  * Whether a shape accounts for every key of every object it accepts. One that lists its
  * values has named every key of them. `unstated` is what to say of an object part that
@@ -127,13 +151,22 @@ function accounts(is: Shape, unstated: boolean, branch: (one: Shape) => boolean)
     case 'values':
       return true;
     case 'by-kind':
-      return partAccounts(is.kinds.object, unstated);
+      return partAccounts(objectIn(is.kinds), unstated);
     case 'all':
-      return is.of.some(branch);
+      return partsOf(is).some(branch);
     case 'some':
     case 'one':
-      return is.of.every(branch);
-    default:
+      return branchesOf(is).every(branch);
+    // Not seen to: a key may be let through that none of these names.
+    case 'every':
+    case 'first':
+    case 'not':
+    case 'when':
+    case 'reference':
+    case 'reference-in-scope':
+    case 'rest-of':
+    case 'absent-becomes':
+    case 'said':
       return false;
   }
 }
@@ -142,10 +175,13 @@ function partAccounts(part: ByKind['object'], unstated: boolean): boolean {
   if (part === undefined) {
     return true;
   }
-  if (part === 'any' || part.rest === 'dropped') {
+  if (part === 'any') {
     return false;
   }
-  return part.rest === 'unstated' ? unstated : true;
+  // Under a policy every key is accounted for or refused, whatever else is said of them.
+  const { rest, fields: _f, patterns: _p, required: _r, names: _n, count: _c, ...left } = part;
+  nothingElse(left);
+  return rest === 'unstated' ? unstated : rest !== 'dropped';
 }
 
 /** Whether two shapes inside the ones compared are seen to be apart. */
@@ -174,10 +210,21 @@ function branchesApart(shape: Shape, other: Shape, areApart: Apart): boolean | u
   switch (shape.kind) {
     case 'some':
     case 'one':
-      return shape.of.every(isApart);
+      return branchesOf(shape).every(isApart);
     case 'all':
-      return shape.of.some(isApart);
-    default:
+      return partsOf(shape).some(isApart);
+    case 'every':
+    case 'none':
+    case 'by-kind':
+    case 'values':
+    case 'first':
+    case 'not':
+    case 'when':
+    case 'reference':
+    case 'reference-in-scope':
+    case 'rest-of':
+    case 'absent-becomes':
+    case 'said':
       return undefined;
   }
 }
@@ -191,8 +238,9 @@ function refuses(shape: Shape, value: Constant): boolean {
 }
 
 function kindsApart(one: ByKind, other: ByKind, areApart: Apart): boolean {
-  const { object: a, ...rest } = one;
-  const { object: b, ...others } = other;
+  const { object: _a, ...rest } = one;
+  const { object: _b, ...others } = other;
+  const [a, b] = [objectIn(one), objectIn(other)];
   const its = statedKinds(others);
   const isShared = statedKinds(rest).some((kind) => its.includes(kind));
   return !isShared && (a === undefined || b === undefined || objectsApart(a, b, areApart));
@@ -200,6 +248,19 @@ function kindsApart(one: ByKind, other: ByKind, areApart: Apart): boolean {
 
 function statedKinds(kinds: ByKind): readonly string[] {
   return Object.entries(kinds).flatMap(([kind, part]) => (part === undefined ? [] : [kind]));
+}
+
+/** The fields an object has. What else is said may refuse more, and so keeps more apart. */
+function fieldsOf(part: ObjectPart): ReadonlyMap<string, Field> {
+  const { fields, rest: _t, patterns: _p, required: _r, names: _n, count: _c, ...left } = part;
+  nothingElse(left);
+  return fields ?? new Map<string, Field>();
+}
+
+/** The shape of a field whose key must be present. */
+function requiredShape({ presence, shape, ...left }: Field): Shape | undefined {
+  nothingElse(left);
+  return presence === 'required' ? shape : undefined;
 }
 
 /** Whether both require a key that can hold no one value in both. */
@@ -211,13 +272,12 @@ function objectsApart(
   if (one === 'any' || other === 'any') {
     return false;
   }
-  return [...(one.fields ?? [])].some(([name, field]) => {
-    const same = other.fields?.get(name);
-    return (
-      field.presence === 'required' &&
-      same?.presence === 'required' &&
-      areApart(field.shape, same.shape)
-    );
+  const others = fieldsOf(other);
+  return [...fieldsOf(one)].some(([name, field]) => {
+    const same = others.get(name);
+    const its = requiredShape(field);
+    const theirs = same && requiredShape(same);
+    return its !== undefined && theirs !== undefined && areApart(its, theirs);
   });
 }
 
@@ -238,14 +298,19 @@ interface Keys {
  */
 function keysOf(shape: Shape, look: Look): Keys | undefined {
   const is = askedBy(look).resolved(shape);
-  if (is?.kind !== 'by-kind' || is.kinds.object === 'any') {
+  if (is?.kind !== 'by-kind') {
     return undefined;
   }
-  const { object } = is.kinds;
+  const object = objectIn(is.kinds);
   if (object === undefined) {
     return { names: new Set(), stated: true };
   }
-  const { rest, patterns, fields } = object;
+  if (object === 'any') {
+    return undefined;
+  }
+  // Those others only refuse: naming a key so does not account for it.
+  const { rest, patterns, fields, required: _r, names: _n, count: _c, ...left } = object;
+  nothingElse(left);
   const isListed = rest === 'unstated' || (rest !== 'dropped' && rest.kind === 'none');
   return isListed && patterns === undefined
     ? { names: new Set(fields?.keys()), stated: rest !== 'unstated' }

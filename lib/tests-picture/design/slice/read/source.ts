@@ -21,6 +21,7 @@ import {
 } from 'js-yaml';
 import type { Event, ScalarEvent } from 'js-yaml';
 
+import type { Place, Steps } from '../../types/place.js';
 import { lineStarts } from '../grammar/lines.js';
 import { stepOfIndex } from '../grammar/pointer.js';
 import { yamlMajorBefore } from '../grammar/yaml-directive.js';
@@ -28,19 +29,6 @@ import { isYamlNumber } from '../grammar/yaml-number.js';
 
 export type Result<T, E> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
-
-/** The decoded reference tokens of a JSON Pointer. None is the root. */
-export type Steps = readonly string[];
-
-/**
- * Where a value stands: its pointer, and its line and column counted from 1, the column in
- * UTF-16 units. A value starts at its first character, an opening quote included; the text
- * of a YAML block scalar starts after its header.
- */
-export interface Place {
-  readonly steps: Steps;
-  readonly where: { readonly line: number; readonly column: number } | 'given as a value';
-}
 
 type NotReadCase =
   'not well formed' | 'version' | 'dialect' | 'validity' | 'reference with no target';

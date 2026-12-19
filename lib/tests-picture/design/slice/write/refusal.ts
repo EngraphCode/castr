@@ -4,6 +4,7 @@
  */
 
 import type { DefinitionId, Step } from '../../model.js';
+import type { Nothing } from '../../nothing-else.js';
 import type { Result } from '../read/source.js';
 
 export interface WriterRefusal {
@@ -64,12 +65,17 @@ export function joined<A, B, T>(a: Written<A>, b: Written<B>, join: (a: A, b: B)
 }
 
 /**
- * A refusal for each field of a part that is stated and that its writer did not take. A
- * writer takes the fields it writes and hands the rest here, so that a field added to the
- * model later is refused and not dropped.
+ * A refusal for each field of a part that is stated and that its writer does not write. A
+ * writer takes every field by its name, and gives those it refuses and then what is left,
+ * which is nothing: a field added to the model does not compile until its writer names it.
  */
-export function refuseOthers(at: ModelPlace, part: string, others: object): Written<never>[] {
-  return Object.entries(others)
+export function refuseOthers(
+  at: ModelPlace,
+  part: string,
+  others: object,
+  left: Nothing,
+): Written<never>[] {
+  return Object.entries({ ...others, ...left })
     .filter(([, stated]) => stated !== undefined)
     .map(([field]) => notYetBuilt(at, part, field));
 }

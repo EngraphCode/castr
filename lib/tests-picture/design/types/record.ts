@@ -2,7 +2,7 @@
  * What was read beside the meaning.
  */
 
-import type { Place } from '../slice/read/source.js';
+import type { Place } from './place.js';
 
 import type { DefinitionId } from './identity.js';
 

@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { nodeAt } from './pointer.js';
 import { notRead, notYetBuilt, readText } from './source.js';
-import type { Place, Read, Rejection, SourceNode, Steps } from './source.js';
+import type { Place, Steps } from '../../types/place.js';
+import type { Read, Rejection, SourceNode } from './source.js';
 
 function valueOf<T>(read: Read<T>): T {
   if (!read.ok) {

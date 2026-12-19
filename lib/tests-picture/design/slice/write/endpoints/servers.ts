@@ -4,8 +4,9 @@
  */
 
 import type { TemplatePart } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import type { Defined, RootApi } from '../../../root.js';
-import { notYetBuilt, refuseOthers, allOf, mapped } from '../refusal.js';
+import { notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 /** A variable of a server's address. */
@@ -29,7 +30,7 @@ type Stated = NonNullable<Defined<'operation'>['is']['servers']>;
 /** An operation or a path, and the servers it states if it states any. */
 type Holder = readonly [servers: Stated | undefined, at: ModelPlace];
 
-function writeServer(server: Stated[number], at: ModelPlace): Written<Server> {
+function writeServer(server: Stated[number]): Server {
   const {
     template,
     address,
@@ -38,9 +39,10 @@ function writeServer(server: Stated[number], at: ModelPlace): Written<Server> {
     // Said for a person to read.
     description: _description,
     extensions: _extensions,
-    ...others
+    ...left
   } = server;
-  return mapped(allOf(refuseOthers(at, 'a server', others)), () => ({
+  nothingElse(left);
+  const written: Server = {
     address: template,
     parts: address,
     ...(name === undefined ? {} : { name }),
@@ -49,7 +51,8 @@ function writeServer(server: Stated[number], at: ModelPlace): Written<Server> {
       default: usual,
       ...(allowed === undefined ? {} : { allowed }),
     })),
-  }));
+  };
+  return written;
 }
 
 /**
@@ -66,5 +69,5 @@ export function writeServers(
   const [servers, at] = holders.find(([stated]) => stated !== undefined) ?? [api.servers, of];
   return servers === undefined || servers.length === 0
     ? notYetBuilt(at, 'servers', 'a list of none')
-    : allOf(servers.map((server) => writeServer(server, at)));
+    : { ok: true, value: servers.map(writeServer) };
 }

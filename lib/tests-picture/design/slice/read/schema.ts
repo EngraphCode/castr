@@ -16,7 +16,8 @@ import { readObject } from './object.js';
 import { nodeAt, targetOf } from './pointer.js';
 import { readScalar } from './scalar.js';
 import { notRead, notYetBuilt } from './source.js';
-import type { Read, SourceNode, Steps } from './source.js';
+import type { Steps } from '../../types/place.js';
+import type { Read, SourceNode } from './source.js';
 
 type Said = Extract<Shape, { readonly kind: 'said' }>['said'];
 

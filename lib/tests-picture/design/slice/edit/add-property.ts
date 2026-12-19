@@ -17,6 +17,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { ByKind, DefinitionId, Field, ObjectPart, Shape } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootContent } from '../../root.js';
 import { atLeastOne, ofKinds, saying } from '../../shapes.js';
@@ -94,13 +95,19 @@ class Adder {
         return shape.values.some(({ kind }) => kind === 'object' || kind === 'array')
           ? notYetBuilt('a list of values that are objects', at)
           : NO_OBJECT;
-      default:
+      case 'every':
+      case 'not':
+      case 'when':
+      case 'reference-in-scope':
+      case 'rest-of':
+      case 'absent-becomes':
         return notYetBuilt(shape.kind, at);
     }
   }
 
   #toKinds(kinds: ByKind, at: ModelPlace): Added {
-    const { object: part, array } = kinds;
+    const { object: part, array, null: _n, boolean: _b, number: _d, string: _s, ...left } = kinds;
+    nothingElse(left);
     const inObject = part === undefined ? undefined : this.#toObject(part, at);
     if (inObject?.ok === false) {
       return inObject;
@@ -136,16 +143,18 @@ class Adder {
     if (part === 'any') {
       return notYetBuilt('an object of which nothing is said', at);
     }
-    if (part.fields?.has(name) === true || part.required?.has(name) === true) {
+    const { fields, patterns, required, names, rest, count, ...left } = part;
+    nothingElse(left);
+    if (fields?.has(name) === true || required?.has(name) === true) {
       return refused({ kind: 'CLASH', at: within(at, { step: 'field', name }) });
     }
-    if (part.names !== undefined || part.patterns !== undefined || part.count !== undefined) {
+    if (names !== undefined || patterns !== undefined || count !== undefined) {
       return notYetBuilt('an object with a rule for its keys', at);
     }
-    if (!acceptsAllOf(field.shape, part.rest)) {
+    if (!acceptsAllOf(field.shape, rest)) {
       return refused({ kind: 'NARROWS', at });
     }
-    const value = { ...part, fields: new Map([...(part.fields ?? []), [name, field]]) };
+    const value = { ...part, fields: new Map([...(fields ?? []), [name, field]]) };
     this.parts.add(value);
     return { ok: true, value };
   }
@@ -170,7 +179,8 @@ class Adder {
   }
 
   #toReferred(shape: Extract<Shape, { readonly kind: 'reference' }>, at: ModelPlace): Added {
-    const { target } = shape.edge;
+    const { target, ...left } = shape.edge;
+    nothingElse(left);
     const found =
       target.state === 'resolved' ? definitionAt(this.#root, 'shape', target.to) : undefined;
     if (found === undefined) {
@@ -291,9 +301,17 @@ function withProperty(root: Root, address: ResponseAddress, property: Property):
     return found;
   }
   const { value: media } = found;
+  const {
+    whole: stated,
+    each: _e,
+    encodings: _c,
+    examples: _x,
+    extensions: _s,
+    ...left
+  } = media.is;
+  nothingElse(left);
   const adder = new Adder(root, address, property);
-  const added: Added =
-    media.is.whole === undefined ? NO_OBJECT : adder.add(media.is.whole, placeOf(media));
+  const added: Added = stated === undefined ? NO_OBJECT : adder.add(stated, placeOf(media));
   if (!added.ok) {
     return added;
   }

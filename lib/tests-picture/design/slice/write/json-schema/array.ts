@@ -26,11 +26,14 @@ export function writeArray(
   if (part === 'any' || part.after === 'unstated') {
     return notYetBuilt(at, 'arrays', 'nothing is said of the items');
   }
-  const { after, length = {}, ...others } = part;
-  const { least, ...counts } = length;
+  const { after, length = {}, positions, contains, distinct, ...left } = part;
+  const { least, most, ...counts } = length;
   const said = joined(
     writeLeast(least, at),
-    allOf([...refuseOthers(at, 'arrays', others), ...refuseOthers(at, 'arrays', counts)]),
+    allOf([
+      ...refuseOthers(at, 'arrays', { positions, contains, distinct }, left),
+      ...refuseOthers(at, 'arrays', { most }, counts),
+    ]),
     (schema) => schema,
   );
   return joined(scope.writeWithin(after, within(at, { step: 'after' })), said, (items, count) => ({

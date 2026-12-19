@@ -7,6 +7,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { DefinitionId, Method } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import { danglingEdges, definitionAt, faultsIn } from '../../root.js';
 import type { Dangling, Defined, Definitions, EdgeTo, Kind, Root, UseOf } from '../../root.js';
 import type { ModelPlace } from '../write/refusal.js';
@@ -23,8 +24,12 @@ export interface AtPath {
 }
 
 /** The definition a use points at. */
-export function targetOf<K extends Kind>(root: Root, { edge }: UseOf<K>): Defined<K> | undefined {
-  const { kind, target }: EdgeTo<K> = edge;
+export function targetOf<K extends Kind>(root: Root, use: UseOf<K>): Defined<K> | undefined {
+  // Words given at a use, in place of the part's own, lead nowhere.
+  const { edge, instead: _instead, ...unused } = use;
+  const { kind, target, ...left }: EdgeTo<K> = edge;
+  nothingElse(unused);
+  nothingElse(left);
   return target.state === 'resolved' ? definitionAt(root, kind, target.to) : undefined;
 }
 

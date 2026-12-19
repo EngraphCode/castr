@@ -5,6 +5,7 @@
 
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Method, Step } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import type {
   Defined,
   RootCarried,
@@ -38,23 +39,28 @@ const STYLES: Readonly<Record<Location, Style>> = {
 
 export function writePath(
   writing: Writing,
-  { path, item, ...others }: Omit<RootPath, 'template'>,
+  { path, item, ...left }: Omit<RootPath, 'template'>,
   api: DefinitionId,
 ): JsonValue {
-  writing.others(placeOf(api), 'a path', others);
+  nothingElse(left);
   const found = writing.part('path-item', item, api, { step: 'path', path });
   if (found === undefined) {
     return null;
   }
-  const { parameters, operations, ...rest } = found.is;
-  writing.others(placeOf(found.id), 'what is said of a path', rest);
+  const { parameters, operations, summary, description, servers, extensions, ...unnamed } =
+    found.is;
+  const others = { summary, description, servers, extensions };
+  writing.others(placeOf(found.id), 'what is said of a path', others, unnamed);
   return object({
     parameters: writeParameters(writing, parameters, found.id),
     ...Object.fromEntries(
-      operations.map(({ method, operation }) => [
-        methodKey(writing, method, found.id),
-        writeOperation(writing, operation, found.id, { step: 'method', method }),
-      ]),
+      operations.map(({ method, operation, ...rest }) => {
+        nothingElse(rest);
+        return [
+          methodKey(writing, method, found.id),
+          writeOperation(writing, operation, found.id, { step: 'method', method }),
+        ];
+      }),
     ),
   });
 }
@@ -88,9 +94,13 @@ function writeOperation(
     responses,
     deprecated,
     security,
-    ...others
+    more,
+    callbacks,
+    servers,
+    extensions,
+    ...left
   } = found.is;
-  writing.others(placeOf(id), 'an operation', others);
+  writing.others(placeOf(id), 'an operation', { more, callbacks, servers, extensions }, left);
   return object({
     operationId: name,
     summary,
@@ -126,9 +136,19 @@ function writeParameter(
     return null;
   }
   const { id } = found;
-  const { name, location, description, required, deprecated, mayBeEmpty, carried, ...others } =
-    found.is;
-  writing.others(placeOf(id), 'a parameter', others);
+  const {
+    name,
+    location,
+    description,
+    required,
+    deprecated,
+    mayBeEmpty,
+    carried,
+    examples,
+    extensions,
+    ...left
+  } = found.is;
+  writing.others(placeOf(id), 'a parameter', { examples, extensions }, left);
   if (location === 'whole-query') {
     writing.unsayable(placeOf(id), 'a place of a parameter', location);
   }
@@ -178,9 +198,10 @@ function writeCarried(
     writing.owed(placeOf(id), 'a value carried by a media type', carried.range.type);
     return {};
   }
-  const { shape, styled, ...others } = carried;
-  writing.others(placeOf(id), 'what carries a value', { ...others, by: undefined });
-  const { style, explode, reserved } = styled;
+  const { by: _by, shape, styled, ...left } = carried;
+  const { style, explode, reserved, ...others } = styled;
+  nothingElse(left);
+  nothingElse(others);
   if (style === 'cookie') {
     writing.unsayable(placeOf(id), 'a style', style);
   }
@@ -198,8 +219,8 @@ function writeBody(writing: Writing, use: UseOf<'body'>, operation: DefinitionId
     return null;
   }
   const { id } = found;
-  const { description, required, content, ...others } = found.is;
-  writing.others(placeOf(id), 'a body', others);
+  const { description, required, content, extensions, ...left } = found.is;
+  writing.others(placeOf(id), 'a body', { extensions }, left);
   return object({
     description,
     required: writing.fact(id, 'required', required, false),
@@ -216,10 +237,13 @@ function writeResponses(
     writing.unsayable(placeOf(operation), 'the responses', 'there is none');
   }
   return objectOf(
-    responses.map(({ on, response }) => [
-      printStatus(on),
-      writeResponse(writing, response, operation, { step: 'response', on }),
-    ]),
+    responses.map(({ on, response, ...left }) => {
+      nothingElse(left);
+      return [
+        printStatus(on),
+        writeResponse(writing, response, operation, { step: 'response', on }),
+      ];
+    }),
   );
 }
 
@@ -234,8 +258,8 @@ function writeResponse(
     return null;
   }
   const { id } = found;
-  const { description, headers, content, ...others } = found.is;
-  writing.others(placeOf(id), 'a response', others);
+  const { description, headers, content, summary, follows, extensions, ...left } = found.is;
+  writing.others(placeOf(id), 'a response', { summary, follows, extensions }, left);
   if (description === undefined) {
     writing.unsayable(placeOf(id), 'a response', 'it has no description');
   }
@@ -273,8 +297,8 @@ function writeHeader(
     return null;
   }
   const { id } = found;
-  const { description, required, deprecated, carried, ...others } = found.is;
-  writing.others(placeOf(id), 'a header', others);
+  const { description, required, deprecated, carried, examples, extensions, ...left } = found.is;
+  writing.others(placeOf(id), 'a header', { examples, extensions }, left);
   if (carried.by === 'shape' && carried.styled.style !== 'simple') {
     writing.unsayable(placeOf(id), 'a style of a header', carried.styled.style);
   }
@@ -297,15 +321,16 @@ function writeContent(
   holder: DefinitionId,
 ): JsonValue {
   return objectOf(
-    content.map(({ range, media, ...others }) => {
+    content.map(({ range, media, ...left }) => {
       const text = printMediaType(range);
-      writing.others(placeOf(holder), 'content', others);
+      nothingElse(left);
       const found = writing.part('media', media, holder, { step: 'media', range });
       if (found === undefined) {
         return [text, null];
       }
-      const { whole, ...rest } = found.is;
-      writing.others(placeOf(found.id), 'a media type', rest);
+      const { whole, each, encodings, examples, extensions, ...unnamed } = found.is;
+      const others = { each, encodings, examples, extensions };
+      writing.others(placeOf(found.id), 'a media type', others, unnamed);
       return [text, object({ schema: whole && writing.shape(whole, placeOf(found.id)) })];
     }),
   );

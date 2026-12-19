@@ -74,7 +74,17 @@ function branchesApart(shape: Shape, isApart: (branch: Shape) => boolean): boole
       return shape.of.every(isApart);
     case 'all':
       return shape.of.some(isApart);
-    default:
+    case 'every':
+    case 'none':
+    case 'by-kind':
+    case 'values':
+    case 'not':
+    case 'when':
+    case 'reference':
+    case 'reference-in-scope':
+    case 'rest-of':
+    case 'absent-becomes':
+    case 'said':
       return undefined;
   }
 }
@@ -87,10 +97,12 @@ function takesNone(shape: Shape, { kind }: Constant): boolean {
 }
 
 function kindsApart(one: ByKind, other: ByKind, documents: Documents): boolean {
-  const isShared = (['null', 'boolean', 'number', 'string', 'array'] as const).some(
-    (kind) => one[kind] !== undefined && other[kind] !== undefined,
+  const { object: a, ...its } = one;
+  const { object: b, ...others } = other;
+  const stated = new Map(Object.entries(others));
+  const isShared = Object.entries(its).some(
+    ([kind, part]) => part !== undefined && stated.get(kind) !== undefined,
   );
-  const [a, b] = [one.object, other.object];
   return (
     !isShared &&
     (a === undefined ||

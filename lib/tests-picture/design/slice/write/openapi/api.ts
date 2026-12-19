@@ -5,6 +5,7 @@
 
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Step } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, RootApi, RootOperation, UseOf } from '../../../root.js';
 
@@ -12,8 +13,8 @@ import { object, objectOf, placeOf } from './writing.js';
 import type { Writing } from './writing.js';
 
 type Server = RootApi['servers'][number];
+type Variable = Server['variables'] extends ReadonlyMap<string, infer V> ? V : never;
 type Security = RootApi['security'];
-type Shared = Extract<Step, { readonly step: 'named' | 'part' }>;
 
 /** A server a document has where it names none. */
 const NO_SERVER: JsonValue = [{ url: '/' }];
@@ -24,8 +25,23 @@ export function writeApi(
   api: Omit<RootApi, 'paths'>,
   id: DefinitionId,
 ): Readonly<Record<string, JsonValue | undefined>> {
-  const { title, version, summary, description, more, servers, security, tags, ...others } = api;
-  writing.others(placeOf(id), 'an API', others);
+  const {
+    title,
+    version,
+    summary,
+    description,
+    more,
+    servers,
+    security,
+    tags,
+    terms,
+    contact,
+    licence,
+    webhooks,
+    extensions,
+    ...left
+  } = api;
+  writing.others(placeOf(id), 'an API', { terms, contact, licence, webhooks, extensions }, left);
   const written = servers.map((server) => writeServer(writing, server, id));
   return {
     info: object({ title, version, summary, description }),
@@ -38,27 +54,30 @@ export function writeApi(
 
 /** A server by its address's own text, whose parts are there for other writers. */
 function writeServer(writing: Writing, server: Server, api: DefinitionId): JsonValue {
-  const { template, address: _parts, description, variables, ...others } = server;
-  writing.others(placeOf(api), 'a server', others);
+  const { template, address: _parts, description, variables, name, extensions, ...left } = server;
+  writing.others(placeOf(api), 'a server', { name, extensions }, left);
   return object({
     url: template,
     description,
     variables:
       variables.size === 0
         ? undefined
-        : objectOf(
-            [...variables].map(([name, { default: usual, allowed, description: words }]) => [
-              name,
-              object({ default: usual, enum: allowed && [...allowed], description: words }),
-            ]),
-          ),
+        : objectOf([...variables].map(([key, variable]) => [key, writeVariable(variable)])),
   });
+}
+
+function writeVariable({ default: usual, allowed, description, ...left }: Variable): JsonValue {
+  nothingElse(left);
+  return object({ default: usual, enum: allowed && [...allowed], description });
 }
 
 export function writeSecurity(writing: Writing, security: Security, of: DefinitionId): JsonValue {
   return security.map((requirement) =>
     objectOf(
-      requirement.map(({ scheme, asks }) => [nameAt(writing, 'scheme', scheme, of), [...asks]]),
+      requirement.map(({ scheme, asks, ...left }) => {
+        nothingElse(left);
+        return [nameAt(writing, 'scheme', scheme, of), [...asks]];
+      }),
     ),
   );
 }
@@ -78,9 +97,11 @@ export function writeTagUsed(
 function nameAt<K extends 'scheme' | 'tag'>(
   writing: Writing,
   kind: K,
-  { target }: UseOf<K>['edge'],
+  edge: UseOf<K>['edge'],
   from: DefinitionId,
 ): string {
+  const { kind: _kind, target, ...left } = edge;
+  nothingElse(left);
   const found =
     target.state === 'resolved' ? definitionAt(writing.root, kind, target.to) : undefined;
   const name = found && sharedName(found.id);
@@ -93,11 +114,21 @@ function nameAt<K extends 'scheme' | 'tag'>(
 /** The name a shared definition is filed under, where that is all that says where it is. */
 function sharedName({ place }: DefinitionId): string | undefined {
   const [step, ...deeper] = place;
-  return deeper.length === 0 && isShared(step) ? step.name : undefined;
+  return deeper.length === 0 ? nameIn(step) : undefined;
 }
 
-function isShared(step: Step | undefined): step is Shared {
-  return step?.step === 'named' || step?.step === 'part';
+function nameIn(step: Step | undefined): string | undefined {
+  if (step?.step === 'named') {
+    const { step: _step, name, ...left } = step;
+    nothingElse(left);
+    return name;
+  }
+  if (step?.step === 'part') {
+    const { step: _step, kind: _kind, name, ...left } = step;
+    nothingElse(left);
+    return name;
+  }
+  return undefined;
 }
 
 function writeTag(writing: Writing, use: UseOf<'tag'>, api: DefinitionId): JsonValue {
@@ -107,8 +138,8 @@ function writeTag(writing: Writing, use: UseOf<'tag'>, api: DefinitionId): JsonV
   if (found === undefined) {
     return null;
   }
-  const { name, description, ...others } = found.is;
-  writing.others(placeOf(found.id), 'a tag', others);
+  const { name, description, summary, more, parent, kind, extensions, ...left } = found.is;
+  writing.others(placeOf(found.id), 'a tag', { summary, more, parent, kind, extensions }, left);
   return object({ name, description });
 }
 
@@ -139,8 +170,8 @@ function writeShared<K extends 'shape' | 'scheme'>(
 }
 
 function writeScheme(writing: Writing, { id, is }: Defined<'scheme'>): JsonValue {
-  const { description, deprecated, by, ...others } = is;
-  writing.others(placeOf(id), 'a security scheme', others);
+  const { description, deprecated, by, extensions, ...left } = is;
+  writing.others(placeOf(id), 'a security scheme', { extensions }, left);
   if (deprecated) {
     writing.unsayable(placeOf(id), 'a security scheme', 'it is deprecated');
   }
@@ -148,7 +179,7 @@ function writeScheme(writing: Writing, { id, is }: Defined<'scheme'>): JsonValue
     writing.owed(placeOf(id), 'a kind of security scheme', by.scheme);
     return null;
   }
-  const { scheme: type, name: scheme, bearerFormat, ...rest } = by;
-  writing.others(placeOf(id), 'a security scheme', rest);
+  const { scheme: type, name: scheme, bearerFormat, ...others } = by;
+  nothingElse(others);
   return object({ type, description, scheme, bearerFormat });
 }

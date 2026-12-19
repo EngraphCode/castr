@@ -386,6 +386,19 @@ describe('an edge of a shape that reaches nothing is found', () => {
     expect(danglingEdges(value)).toEqual([{ kind: 'shape', to: at() }]);
   });
 
+  it('in a fact the model may come to have: beside an edge, inside one, and in a set', () => {
+    const more = {
+      kind: 'reference',
+      edge: { target: { state: 'undeclared', name: 'a' }, also: edge('tag', 'inside') },
+      beside: new Set([edge('tag', 'beside')]),
+    } as const;
+
+    expect(found(root({ shape: one<'shape'>(more) }))).toEqual([
+      ['tag', 'inside'],
+      ['tag', 'beside'],
+    ]);
+  });
+
   it('but an edge that says it is undeclared or ambiguous is not dangling', () => {
     const undeclared: Shape = {
       kind: 'reference',

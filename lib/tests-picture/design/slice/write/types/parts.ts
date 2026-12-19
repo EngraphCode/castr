@@ -5,6 +5,7 @@
 
 import type { TypeNode } from 'typescript';
 
+import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
@@ -67,8 +68,12 @@ export class PartWriter {
   }
 
   /** The definition a use is of. */
-  used<K extends WrittenKind>(kind: K, { edge }: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
-    const { target } = edge;
+  used<K extends WrittenKind>(kind: K, use: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
+    // Words given at a use, in place of the part's own, are not in a type.
+    const { edge, instead: _instead, ...unused } = use;
+    const { kind: _kind, target, ...left } = edge;
+    nothingElse(unused);
+    nothingElse(left);
     const found =
       target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
     if (found === undefined) {
@@ -147,9 +152,13 @@ export class PartWriter {
   }
 
   #carried(carried: RootCarried, at: ModelPlace): Written<TypeNode> {
-    return carried.by === 'shape'
-      ? this.#scope.write(carried.shape, at)
-      : notYetBuilt(at, 'parameters and headers', 'carried by a media type');
+    if (carried.by === 'media') {
+      return notYetBuilt(at, 'parameters and headers', 'carried by a media type');
+    }
+    // How a value is written as text is not in its type.
+    const { by: _by, shape, styled: _styled, ...left } = carried;
+    nothingElse(left);
+    return this.#scope.write(shape, at);
   }
 
   #body(use: UseOf<'body'> | undefined, from: ModelPlace): Written<Member> {
@@ -180,7 +189,8 @@ export class PartWriter {
     if (responses.length === 0) {
       return notYetBuilt(at, 'operations', 'no responses');
     }
-    const members = responses.map(({ on, response }) => {
+    const members = responses.map(({ on, response, ...left }) => {
+      nothingElse(left);
       const used = this.used('response', response, at);
       return used.ok
         ? mapped(this.#response(used.value), (type) => required(keyOf(on), type))
@@ -221,7 +231,8 @@ export class PartWriter {
   }
 
   #content(content: readonly RootContent[], from: ModelPlace): Written<TypeNode> {
-    const members = content.map(({ range, media }) => {
+    const members = content.map(({ range, media, ...left }) => {
+      nothingElse(left);
       const used = this.used('media', media, from);
       return used.ok
         ? mapped(this.#media(used.value), (type) => required(printMediaType(range), type))

@@ -3,6 +3,7 @@
  */
 
 import type { Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { accountsForKeys } from '../../branches.js';
 import { allOf, mapped, notYetBuilt, within } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -14,13 +15,11 @@ type Of<K extends Shape['kind']> = Extract<Shape, { readonly kind: K }>;
 const KEYWORDS = { some: 'anyOf', one: 'oneOf' } as const;
 
 export function writeChoice(
-  { kind, of }: Of<'some' | 'one'>,
+  { kind, of, ...left }: Of<'some' | 'one'>,
   at: ModelPlace,
   scope: Scope,
 ): Written<JsonSchema> {
-  if (of.length === 0) {
-    return notYetBuilt(at, 'choices', 'there is no branch to choose');
-  }
+  nothingElse(left);
   const branches = of.map((branch, index) =>
     scope.write(branch, within(at, { step: 'branch', index })),
   );
@@ -33,7 +32,8 @@ export function writeChoice(
  * no policy needs none, and is written as it stands: `close.ts` leaves it so by this test.
  */
 export function writeAll(shape: Of<'all'>, at: ModelPlace, scope: Scope): Written<JsonSchema> {
-  const { of, unknownKeys } = shape;
+  const { kind: _kind, of, unknownKeys, ...left } = shape;
+  nothingElse(left);
   if (unknownKeys !== undefined) {
     return notYetBuilt(at, 'choices', 'unknown keys taken together');
   }

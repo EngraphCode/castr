@@ -8,6 +8,7 @@ import type { Expression } from 'typescript';
 
 import { STRING } from '../../../build.js';
 import type { Field, ObjectPart, Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { callMethod, objectNode } from '../../tree.js';
 import {
   allOf,
@@ -29,18 +30,20 @@ type Entry = readonly [string, Expression];
  * Zod reads a key with `value[key]`, which finds what every object inherits. It skips
  * `__proto__`, and takes an absent `constructor` or `toString` to be present.
  */
-function misread(name: string, { presence }: Field): boolean {
+function misread(name: string, presence: Field['presence']): boolean {
   return name === '__proto__' || (presence === 'optional' && name in Object.prototype);
 }
 
 function writeField(name: string, field: Field, at: ModelPlace, scope: Scope): Written<Entry> {
+  const { presence, shape, ...left } = field;
+  nothingElse(left);
   const place = within(at, { step: 'field', name });
-  if (misread(name, field)) {
+  if (misread(name, presence)) {
     return unexpressible(place, 'objects', 'Zod misreads a key that every object inherits');
   }
-  return mapped(scope.write(field.shape, place), (schema) => [
+  return mapped(scope.write(shape, place), (schema) => [
     name,
-    field.presence === 'optional' ? callMethod(schema, 'exactOptional', []) : schema,
+    presence === 'optional' ? callMethod(schema, 'exactOptional', []) : schema,
   ]);
 }
 
@@ -82,10 +85,19 @@ export function writeObject(
   if (part === 'any') {
     return notYetBuilt(at, 'objects', 'nothing is said of the keys');
   }
-  const { fields = new Map<string, Field>(), rest, names, ...others } = part;
+  const {
+    fields = new Map<string, Field>(),
+    rest,
+    names,
+    patterns,
+    required,
+    count,
+    ...left
+  } = part;
+  const others = { patterns, required, count, names: refusingNames(names) };
   const entries = allOf([
     ...[...fields].map(([name, field]) => writeField(name, field, at, scope)),
-    ...refuseOthers(at, 'objects', { ...others, names: refusingNames(names) }),
+    ...refuseOthers(at, 'objects', others, left),
   ]);
   return joined(entries, writeRest(rest, fields.size > 0, at, scope), (written, withRest) =>
     withRest(zod('strictObject', objectNode(written))),

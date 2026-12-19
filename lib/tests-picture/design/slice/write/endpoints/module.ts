@@ -13,8 +13,17 @@ import { factory } from 'typescript';
 import { isJsonValue } from '../../../../refusals/judge.js';
 import { DOCUMENT } from '../../../build.js';
 import type { TemplatePart } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
-import type { Defined, Kind, Root, RootApi, RootCarried, RootPath, UseOf } from '../../../root.js';
+import type {
+  Defined,
+  Root,
+  RootApi,
+  RootCarried,
+  RootContent,
+  RootPath,
+  UseOf,
+} from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
 import { printStatus } from '../../grammar/status.js';
 import {
@@ -24,6 +33,8 @@ import {
   repeatedHeaders,
 } from '../../headers.js';
 import { constant, identifier, print, valueNode } from '../../tree.js';
+import { refusedFacts } from '../facts.js';
+import type { FatesByKind } from '../facts.js';
 import { allOf, joined, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 import { placeOf } from '../types/members.js';
@@ -78,25 +89,73 @@ export interface Endpoint {
 
 const THE_DOCUMENT: ModelPlace = { definition: { resource: DOCUMENT, place: [] }, steps: [] };
 
-/** What is said for a person to read, and changes no call. */
-const TO_READ = ['summary', 'description', 'tags', 'more', 'deprecated', 'examples', 'extensions'];
+type Opened =
+  'path-item' | 'operation' | 'parameter' | 'header' | 'body' | 'media' | 'response' | 'scheme';
 
-function isSaid(value: unknown): boolean {
-  return value !== undefined && value !== false && !(value instanceof Map && value.size === 0);
-}
+const CARRIER = {
+  description: 'left out',
+  required: 'written',
+  deprecated: 'left out',
+  carried: 'written',
+  examples: 'left out',
+  extensions: 'left out',
+} as const;
 
-/** A refusal for each thing said of a part that is neither written here nor only to read. */
-function others<K extends Kind>(
-  kind: K,
-  part: Defined<K>,
-  written: readonly (keyof Defined<K>['is'])[],
-): Written<Defined<K>> {
-  const known = new Set<PropertyKey>([...written, ...TO_READ]);
-  const refused = Object.entries(part.is)
-    .filter(([field, value]) => !known.has(field) && isSaid(value))
-    .map(([field]) => notYetBuilt(placeOf(part), kind, field));
-  return mapped(allOf(refused), () => part);
-}
+/** What is left out is said for a person to read, and changes no call, or is a schema. */
+const PARTS: FatesByKind<Opened> = {
+  'path-item': {
+    summary: 'left out',
+    description: 'left out',
+    servers: 'written',
+    parameters: 'written',
+    operations: 'written',
+    extensions: 'left out',
+  },
+  operation: {
+    name: 'written',
+    summary: 'left out',
+    description: 'left out',
+    tags: 'left out',
+    more: 'left out',
+    parameters: 'written',
+    body: 'written',
+    responses: 'written',
+    callbacks: 'not yet built',
+    deprecated: 'left out',
+    security: 'written',
+    servers: 'written',
+    extensions: 'left out',
+  },
+  parameter: { ...CARRIER, name: 'written', location: 'written', mayBeEmpty: 'not yet built' },
+  header: CARRIER,
+  body: {
+    description: 'left out',
+    required: 'written',
+    content: 'written',
+    extensions: 'left out',
+  },
+  media: {
+    whole: 'left out',
+    each: 'left out',
+    encodings: 'not yet built',
+    examples: 'left out',
+    extensions: 'left out',
+  },
+  response: {
+    summary: 'left out',
+    description: 'left out',
+    headers: 'written',
+    content: 'written',
+    follows: 'not yet built',
+    extensions: 'left out',
+  },
+  scheme: {
+    description: 'left out',
+    deprecated: 'left out',
+    by: 'left out',
+    extensions: 'left out',
+  },
+};
 
 class EndpointWriter {
   readonly #root: Root;
@@ -114,32 +173,39 @@ class EndpointWriter {
     return joined(allOf<never>(refused), endpoints, (_, all) => all.flat());
   }
 
-  #used<K extends Kind>(
-    kind: K,
-    { edge: { target } }: UseOf<K>,
-    from: ModelPlace,
-    written: readonly (keyof Defined<K>['is'])[],
-  ): Written<Defined<K>> {
+  #used<K extends Opened>(kind: K, use: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
+    // Words given at a use, in place of the part's own, are for a person to read.
+    const { edge, instead: _instead, ...unused } = use;
+    const { kind: _kind, target, ...left } = edge;
+    nothingElse(unused);
+    nothingElse(left);
     const found =
       target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
     return found === undefined
       ? notYetBuilt(from, 'references', 'the document does not hold the target')
-      : others(kind, found, written);
+      : mapped(allOf(refusedFacts(kind, found.is, PARTS[kind], placeOf(found))), () => found);
+  }
+
+  /** The media types of a content. */
+  #content(content: readonly RootContent[], from: ModelPlace): Written<readonly string[]> {
+    return allOf(
+      content.map(({ range, media, ...left }) => {
+        nothingElse(left);
+        return mapped(this.#used('media', media, from), () => printMediaType(range));
+      }),
+    );
   }
 
   #path({ template, path, item }: RootPath): Written<readonly Endpoint[]> {
-    const used = this.#used('path-item', item, THE_DOCUMENT, [
-      'parameters',
-      'operations',
-      'servers',
-    ]);
+    const used = this.#used('path-item', item, THE_DOCUMENT);
     if (!used.ok) {
       return used;
     }
     const at = placeOf(used.value);
     const shared = this.#parameters(used.value.is.parameters, at);
-    const endpoints = used.value.is.operations.map(({ method, operation }) =>
-      joined(
+    const endpoints = used.value.is.operations.map(({ method, operation, ...left }) => {
+      nothingElse(left);
+      return joined(
         shared,
         this.#operation(operation, used.value),
         (given, { parameters, ...rest }): Endpoint => ({
@@ -149,8 +215,8 @@ class EndpointWriter {
           ...rest,
           parameters: withShared(parameters, given),
         }),
-      ),
-    );
+      );
+    });
     return allOf(endpoints);
   }
 
@@ -159,14 +225,7 @@ class EndpointWriter {
     use: UseOf<'operation'>,
     path: Defined<'path-item'>,
   ): Written<Omit<Endpoint, 'method' | 'path' | 'parts'>> {
-    const used = this.#used('operation', use, placeOf(path), [
-      'name',
-      'parameters',
-      'body',
-      'responses',
-      'security',
-      'servers',
-    ]);
+    const used = this.#used('operation', use, placeOf(path));
     if (!used.ok) {
       return used;
     }
@@ -203,12 +262,7 @@ class EndpointWriter {
   ): Written<readonly Parameter[]> {
     const parameters = allOf(
       uses.map((use) => {
-        const used = this.#used('parameter', use, from, [
-          'name',
-          'location',
-          'required',
-          'carried',
-        ]);
+        const used = this.#used('parameter', use, from);
         return used.ok
           ? mapped(carrier(used.value.is.name, used.value), (one) => ({
               ...one,
@@ -230,17 +284,22 @@ class EndpointWriter {
     if (use === undefined) {
       return { ok: true, value: {} };
     }
-    const used = this.#used('body', use, from, ['required', 'content']);
-    return mapped(used, ({ is: { required, content } }) => ({
-      body: { required, content: content.map(({ range }) => printMediaType(range)) },
+    const used = this.#used('body', use, from);
+    if (!used.ok) {
+      return used;
+    }
+    const { required, content } = used.value.is;
+    return mapped(this.#content(content, placeOf(used.value)), (types) => ({
+      body: { required, content: types },
     }));
   }
 
   #response(
-    { on, response }: NonNullable<Defined<'operation'>['is']['responses']>[number],
+    { on, response, ...left }: NonNullable<Defined<'operation'>['is']['responses']>[number],
     from: ModelPlace,
   ): Written<Answer> {
-    const used = this.#used('response', response, from, ['headers', 'content']);
+    nothingElse(left);
+    const used = this.#used('response', response, from);
     if (!used.ok) {
       return used;
     }
@@ -251,12 +310,12 @@ class EndpointWriter {
       return notYetBuilt(at, 'headers', 'two of one name');
     }
     const written = stated.map(([name, use]) => {
-      const header = this.#used('header', use, at, ['required', 'carried']);
+      const header = this.#used('header', use, at);
       return header.ok ? carrier(name, header.value) : header;
     });
-    return mapped(allOf(written), (all) => ({
+    return joined(this.#content(content, at), allOf(written), (types, all) => ({
       status: printStatus(on),
-      content: content.map(({ range }) => printMediaType(range)),
+      content: types,
       headers: all,
     }));
   }
@@ -265,8 +324,9 @@ class EndpointWriter {
     return allOf(
       security.map((requirement) =>
         allOf(
-          requirement.map(({ scheme, asks }) => {
-            const used = this.#used('scheme', { edge: scheme }, at, ['by']);
+          requirement.map(({ scheme, asks, ...left }) => {
+            nothingElse(left);
+            const used = this.#used('scheme', { edge: scheme }, at);
             return used.ok
               ? mapped(nameOfScheme(used.value), (name) => ({ scheme: name, asks }))
               : used;
@@ -292,16 +352,24 @@ function withShared(own: readonly Parameter[], shared: readonly Parameter[]): re
 
 function nameOfScheme(scheme: Defined<'scheme'>): Written<string> {
   const step = scheme.id.place.at(-1);
-  return step?.step === 'part'
-    ? { ok: true, value: step.name }
-    : notYetBuilt(placeOf(scheme), 'security', 'a scheme with no name');
+  if (step?.step !== 'part') {
+    return notYetBuilt(placeOf(scheme), 'security', 'a scheme with no name');
+  }
+  const { step: _step, kind: _kind, name, ...left } = step;
+  nothingElse(left);
+  return { ok: true, value: name };
 }
 
 function carrier(name: string, part: Defined<'parameter'> | Defined<'header'>): Written<Header> {
   const { carried, required } = part.is;
-  return carried.by === 'shape'
-    ? { ok: true, value: { name, required, ...carried.styled } }
-    : notYetBuilt(placeOf(part), 'parameters and headers', 'carried by a media type');
+  if (carried.by === 'media') {
+    return notYetBuilt(placeOf(part), 'parameters and headers', 'carried by a media type');
+  }
+  const { by: _by, shape: _shape, styled, ...left } = carried;
+  const { style, explode, reserved, ...others } = styled;
+  nothingElse(left);
+  nothingElse(others);
+  return { ok: true, value: { name, required, style, explode, reserved } };
 }
 
 /** The definition of every endpoint, in the order of the document, or every refusal. */

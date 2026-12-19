@@ -9,6 +9,7 @@ import { factory } from 'typescript';
 import type { TypeNode } from 'typescript';
 
 import type { ByKind, Edge, Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { allOf, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -56,7 +57,12 @@ function writeKinds(kinds: ByKind, at: ModelPlace, scope: Scope): Written<TypeNo
   };
 }
 
-function writeReference({ target }: Edge, at: ModelPlace, scope: Scope): Written<TypeNode> {
+function writeReference(
+  { target, ...left }: Edge,
+  at: ModelPlace,
+  scope: Scope,
+): Written<TypeNode> {
+  nothingElse(left);
   return target.state === 'resolved'
     ? scope.refer(target.to, at)
     : notYetBuilt(at, 'references', target.state);

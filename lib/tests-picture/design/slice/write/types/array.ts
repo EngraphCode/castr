@@ -20,9 +20,10 @@ export function writeArray(
     return notYetBuilt(at, 'arrays', 'nothing is said of the items');
   }
   // A count of items is not in the type: Zod checks it.
-  const { after, length: _length, ...others } = part;
+  const { after, length: _length, positions, contains, distinct, ...left } = part;
+  const others = { positions, contains, distinct };
   const item = scope.write(after, within(at, { step: 'after' }));
   const type = mapped(item, (items) => factory.createArrayTypeNode(items));
-  const written = allOf<TypeNode>([type, ...refuseOthers(at, 'arrays', others)]);
+  const written = allOf<TypeNode>([type, ...refuseOthers(at, 'arrays', others, left)]);
   return written.ok ? type : written;
 }

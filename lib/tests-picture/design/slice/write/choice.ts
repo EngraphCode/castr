@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { object } from '../../build.js';
 import type { Shape } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import { allOf, mapped, notYetBuilt, within } from './refusal.js';
 import type { ModelPlace, Written } from './refusal.js';
 
@@ -45,7 +46,16 @@ function takesOnlyObjects(shape: Shape): boolean {
       return shape.of.every(takesOnlyObjects);
     case 'all':
       return shape.of.some(takesOnlyObjects);
-    default:
+    case 'every':
+    case 'none':
+    case 'values':
+    case 'first':
+    case 'not':
+    case 'when':
+    case 'reference':
+    case 'reference-in-scope':
+    case 'rest-of':
+    case 'absent-becomes':
       return false;
   }
 }
@@ -63,10 +73,11 @@ function leavesKeysUnstated(shape: Shape): boolean {
 }
 
 function writeBranches<T>(
-  { kind, of }: Choice,
+  { kind, of, ...left }: Choice,
   at: ModelPlace,
   write: WriteBranch<T>,
 ): Written<WrittenChoice<T>> {
+  nothingElse(left);
   const written = of.map((branch, index) => {
     const place = within(at, { step: 'branch', index });
     return leavesKeysUnstated(branch)
@@ -91,14 +102,20 @@ export function writeChoiceWith<T>(
   if (isChoice(shape)) {
     return writeBranches(shape, at, write);
   }
-  const [beside, choice, ...others] = shape.kind === 'all' ? shape.of : [];
+  if (shape.kind !== 'all') {
+    return notYetBuilt(at, 'choices', shape.kind);
+  }
+  const { kind, of, unknownKeys, ...left } = shape;
+  nothingElse(left);
+  const [beside, choice, ...others] = of;
   if (
+    unknownKeys !== undefined ||
     choice === undefined ||
     !isChoice(choice) ||
     others.length > 0 ||
     !isDeepStrictEqual(beside, ANY_OBJECT)
   ) {
-    return notYetBuilt(at, 'choices', shape.kind);
+    return notYetBuilt(at, 'choices', kind);
   }
   return writeBranches(choice, within(at, { step: 'branch', index: 1 }), (branch, place) =>
     takesOnlyObjects(branch)

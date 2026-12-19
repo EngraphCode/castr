@@ -22,16 +22,19 @@ import type {
   ArrayPart,
   ByKind,
   DefinitionId,
+  Field,
   HavingOne,
   ObjectPart,
   Shape,
   Step,
 } from '../model.js';
+import { nothingElse } from '../nothing-else.js';
 import { definitionAt } from '../root.js';
 import type { Defined, Root, RootCarried } from '../root.js';
 import { defaulting, eachOf, saying } from '../shapes.js';
 
 import { accountsForKeys, canCloseAlone, isToldApart } from './branches.js';
+import { carriedByHeader, carriedByParameter } from './carrier.js';
 import { lookIn } from './look.js';
 import type { Look } from './look.js';
 import { allOf, mapped, notYetBuilt, within } from './write/refusal.js';
@@ -127,20 +130,13 @@ class Closer {
         shape: definitions.shape.map((one) => ({ ...one, is: this.named(one) })),
         parameter: definitions.parameter.map((one) => ({
           ...one,
-          is: { ...one.is, carried: this.#carried(one.is.carried, one.id) },
+          is: { ...one.is, carried: this.#carried(carriedByParameter(one), one.id) },
         })),
         header: definitions.header.map((one) => ({
           ...one,
-          is: { ...one.is, carried: this.#carried(one.is.carried, one.id) },
+          is: { ...one.is, carried: this.#carried(carriedByHeader(one), one.id) },
         })),
-        media: definitions.media.map(({ is, ...one }) => ({
-          ...one,
-          is: {
-            ...is,
-            ...(is.whole && { whole: this.#held(is.whole, one.id) }),
-            ...(is.each && { each: this.#held(is.each, one.id) }),
-          },
-        })),
+        media: definitions.media.map((one) => ({ ...one, is: this.#media(one) })),
       },
     };
   }
@@ -151,14 +147,27 @@ class Closer {
     return this.#shape(definition.is, { at, answer: this.#answers.get(definition) ?? ALONE });
   }
 
+  #media({ is, id }: Defined<'media'>): Defined<'media'>['is'] {
+    const { whole, each, encodings: _encodings, examples: _examples, extensions: _e, ...left } = is;
+    nothingElse(left);
+    return {
+      ...is,
+      ...(whole && { whole: this.#held(whole, id) }),
+      ...(each && { each: this.#held(each, id) }),
+    };
+  }
+
   #held(shape: Shape, definition: DefinitionId): Shape {
     return this.#shape(shape, { at: { definition, steps: [] }, answer: ALONE });
   }
 
   #carried(carried: RootCarried, definition: DefinitionId): RootCarried {
-    return carried.by === 'shape'
-      ? { ...carried, shape: this.#held(carried.shape, definition) }
-      : carried;
+    if (carried.by === 'media') {
+      return carried;
+    }
+    const { by: _by, shape, styled: _styled, ...left } = carried;
+    nothingElse(left);
+    return { ...carried, shape: this.#held(shape, definition) };
   }
 
   #shape(shape: Shape, here: Here): Shape {
@@ -170,16 +179,25 @@ class Closer {
       case 'by-kind':
         return { ...shape, kinds: this.#kinds(shape.kinds, here) };
       case 'reference':
-      case 'reference-in-scope':
-        if (shape.edge.target.state === 'resolved') {
-          this.#refer(shape.edge.target.to, here.answer);
+      case 'reference-in-scope': {
+        const { target, ...left } = shape.edge;
+        nothingElse(left);
+        if (target.state === 'resolved') {
+          this.#refer(target.to, here.answer);
         }
         return shape;
+      }
       case 'said':
         return saying(shape.said, this.#shape(shape.of, here));
       case 'absent-becomes':
         return defaulting(shape, this.#shape(shape.of, here));
-      default:
+      case 'all':
+      case 'some':
+      case 'one':
+      case 'first':
+      case 'not':
+      case 'when':
+      case 'rest-of':
         return this.#composition(shape, here);
     }
   }
@@ -219,7 +237,9 @@ class Closer {
       }
       case 'all':
         return this.#branches(shape, here, this.#conjuncts(shape, here.answer));
-      default:
+      case 'some':
+      case 'one':
+      case 'first':
         return this.#branches(shape, here, this.#choices(shape, here.answer));
     }
   }
@@ -254,7 +274,11 @@ class Closer {
   }
 
   /** The branches of a choice, each answered by how it stands among the others. */
-  #choices({ kind, of }: Choice, answer: Answer): (branch: Shape, index: number) => Answer {
+  #choices(
+    { kind, of, ...left }: Choice,
+    answer: Answer,
+  ): (branch: Shape, index: number) => Answer {
+    nothingElse(left);
     if (answer.own === 'leave') {
       return () => AS_IT_STANDS;
     }
@@ -271,7 +295,8 @@ class Closer {
   }
 
   #kinds(kinds: HavingOne<ByKind>, here: Here): HavingOne<ByKind> {
-    const { object, array } = kinds;
+    const { object, array, null: _n, boolean: _b, number: _d, string: _s, ...left } = kinds;
+    nothingElse(left);
     return {
       ...kinds,
       ...(object && { object: object === 'any' ? object : this.#object(object, here) }),
@@ -281,15 +306,16 @@ class Closer {
 
   /** A pattern's keys may be a field's too, so what it holds is not closed alone. */
   #object(part: ObjectPart, here: Here): ObjectPart {
-    const { fields, patterns, names } = part;
+    const { fields, patterns, names, rest, required: _required, count: _count, ...left } = part;
+    nothingElse(left);
     return {
       ...part,
-      rest: this.#rest(part.rest, here),
+      rest: this.#rest(rest, here),
       ...(fields && {
         fields: new Map(
           [...fields].map(([name, field]) => [
             name,
-            { ...field, shape: this.#shape(field.shape, into(here, { step: 'field', name })) },
+            this.#field(field, into(here, { step: 'field', name })),
           ]),
         ),
       }),
@@ -301,6 +327,11 @@ class Closer {
       }),
       ...(names && { names: this.#shape(names, beside(here, REFUSED)) }),
     };
+  }
+
+  #field({ presence, shape, ...left }: Field, here: Here): Field {
+    nothingElse(left);
+    return { presence, shape: this.#shape(shape, here) };
   }
 
   #rest(rest: ObjectPart['rest'], here: Here): ObjectPart['rest'] {
@@ -323,7 +354,8 @@ class Closer {
   }
 
   #array(part: ArrayPart, here: Here): ArrayPart {
-    const { positions, after, contains } = part;
+    const { positions, after, contains, length: _length, distinct: _distinct, ...left } = part;
+    nothingElse(left);
     return {
       ...part,
       ...(positions && {

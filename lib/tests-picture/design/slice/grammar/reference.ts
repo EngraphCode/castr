@@ -7,7 +7,8 @@
  * is. Reading undoes the two in the other order.
  */
 
-import type { Result, Steps } from '../read/source.js';
+import type { Steps } from '../../types/place.js';
+import type { Result } from '../read/source.js';
 
 import { Cursor } from './cursor.js';
 import { printPointer, readPointer } from './pointer.js';

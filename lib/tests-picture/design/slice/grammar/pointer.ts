@@ -3,7 +3,8 @@
  * text of some steps. Each undoes the other, whatever the steps are.
  */
 
-import type { Result, Steps } from '../read/source.js';
+import type { Steps } from '../../types/place.js';
+import type { Result } from '../read/source.js';
 
 /** What stops a text being a JSON Pointer, and the offset it stops at. */
 interface PointerFault {

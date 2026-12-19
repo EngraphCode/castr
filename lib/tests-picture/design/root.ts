@@ -32,7 +32,6 @@ import type {
   Resource,
   ResourceId,
   Shape,
-  Status,
   TemplatePart,
 } from './model.js';
 import { positionsOf } from './positions.js';
@@ -63,24 +62,30 @@ type UsesByName<K extends Kind> = ReadonlyMap<string, UseOf<K>>;
 /** What `boundary.ts` says a part of one kind is, before its edges say their kinds. */
 type Stated<K extends Part['part']> = Extract<Part, { readonly part: K }>['is'];
 
-interface RootRequired {
+type StatedRequired = Security[number][number];
+
+interface RootRequired extends StatedRequired {
   readonly scheme: EdgeTo<'scheme'>;
-  readonly asks: Security[number][number]['asks'];
 }
 
 /** `Security`, its edges each to a scheme. */
 type RootSecurity = readonly (readonly RootRequired[])[];
 
-/** One entry of a body's or a response's content. */
-export interface RootContent {
-  /** The media type, in parts. A writer keys the entry by the text they print as. */
-  readonly range: MediaRange;
+type StatedContent = Body['content'][number];
+
+/**
+ * One entry of a body's or a response's content. A writer keys it by the text its media
+ * type prints as.
+ */
+export interface RootContent extends StatedContent {
   readonly media: UseOf<'media'>;
 }
 
-export type RootCarried =
-  | Extract<Carried, { readonly by: 'shape' }>
-  | { readonly by: 'media'; readonly range: MediaRange; readonly media: UseOf<'media'> };
+interface CarriedByMedia extends Extract<Carried, { readonly by: 'media' }> {
+  readonly media: UseOf<'media'>;
+}
+
+export type RootCarried = Extract<Carried, { readonly by: 'shape' }> | CarriedByMedia;
 
 interface RootParameter extends Parameter {
   readonly carried: RootCarried;
@@ -100,13 +105,16 @@ interface RootEncoding extends StatedEncoding {
   readonly within?: RootEncodings;
 }
 
-type RootEncodings =
-  | { readonly by: 'name'; readonly names: ReadonlyMap<string, RootEncoding> }
-  | {
-      readonly by: 'position';
-      readonly positions: readonly RootEncoding[];
-      readonly after?: RootEncoding;
-    };
+interface EncodingsByName extends Extract<StatedEncodings, { readonly by: 'name' }> {
+  readonly names: ReadonlyMap<string, RootEncoding>;
+}
+
+interface EncodingsByPosition extends Extract<StatedEncodings, { readonly by: 'position' }> {
+  readonly positions: readonly RootEncoding[];
+  readonly after?: RootEncoding;
+}
+
+type RootEncodings = EncodingsByName | EncodingsByPosition;
 
 export interface RootMedia extends Media {
   readonly encodings?: RootEncodings;
@@ -127,35 +135,44 @@ interface RootFollow extends Stated<'follow'> {
   readonly operation: EdgeTo<'operation'>;
 }
 
+type StatedCall = Stated<'callback'>['calls'][number];
+
+interface RootCall extends StatedCall {
+  readonly item: UseOf<'path-item'>;
+}
+
 interface RootCallback extends Stated<'callback'> {
-  readonly calls: readonly {
-    readonly to: Stated<'callback'>['calls'][number]['to'];
-    readonly item: UseOf<'path-item'>;
-  }[];
+  readonly calls: readonly RootCall[];
 }
 
 interface RootTag extends Stated<'tag'> {
   readonly parent?: EdgeTo<'tag'>;
 }
 
+type StatedResponse = NonNullable<Operation['responses']>[number];
+
+interface ResponseOn extends StatedResponse {
+  readonly response: UseOf<'response'>;
+}
+
 export interface RootOperation extends Operation {
   readonly tags: readonly EdgeTo<'tag'>[];
   readonly parameters: readonly UseOf<'parameter'>[];
   readonly body?: UseOf<'body'>;
-  readonly responses?: readonly {
-    readonly on: Status;
-    readonly response: UseOf<'response'>;
-  }[];
+  readonly responses?: readonly ResponseOn[];
   readonly callbacks: UsesByName<'callback'>;
   readonly security?: RootSecurity;
 }
 
+type StatedOperation = PathItem['operations'][number];
+
+interface OperationAt extends StatedOperation {
+  readonly operation: UseOf<'operation'>;
+}
+
 interface RootPathItem extends PathItem {
   readonly parameters: readonly UseOf<'parameter'>[];
-  readonly operations: readonly {
-    readonly method: PathItem['operations'][number]['method'];
-    readonly operation: UseOf<'operation'>;
-  }[];
+  readonly operations: readonly OperationAt[];
 }
 
 /** What is held of each kind of thing. An example and a scheme hold no edge. */
@@ -192,11 +209,12 @@ export interface Defined<K extends Kind> {
  */
 export type Definitions = { readonly [K in Kind]: readonly Defined<K>[] };
 
+type StatedPath = NonNullable<Api['paths']>[number];
+
 /** One path of an API. */
-export interface RootPath {
+export interface RootPath extends StatedPath {
   /** The path's own text, which a writer keys the path by. `path` is its parts. */
   readonly template: string;
-  readonly path: readonly TemplatePart[];
   readonly item: UseOf<'path-item'>;
 }
 
@@ -257,8 +275,15 @@ function isReference(value: object): value is { readonly edge: Edge } {
   );
 }
 
-function pointsAt(kind: Kind, { target }: Edge): readonly Dangling[] {
-  return target.state === 'resolved' ? [{ kind, to: target.to }] : [];
+/** Where an edge points, and all that the rest of what is said of it points at. */
+function pointsAt(kind: Kind, { target, ...others }: Edge): readonly Dangling[] {
+  const own = target.state === 'resolved' ? [{ kind, to: target.to }] : [];
+  return [...own, ...targetsIn(others)];
+}
+
+/** What any value holds, so that a fact added to the model is gone through unnamed. */
+function membersOf(value: object): readonly unknown[] {
+  return value instanceof Map || value instanceof Set ? [...value.values()] : Object.values(value);
 }
 
 /**
@@ -270,14 +295,12 @@ function targetsIn(value: unknown): readonly Dangling[] {
   if (typeof value !== 'object' || value === null) {
     return [];
   }
-  if (value instanceof Map) {
-    return [...value.values()].flatMap((member) => targetsIn(member));
-  }
   if (isReference(value)) {
-    return pointsAt('shape', value.edge);
+    const { edge, ...others } = value;
+    return [...pointsAt('shape', edge), ...targetsIn(others)];
   }
   if (!isEdge(value)) {
-    return Object.values(value).flatMap((member) => targetsIn(member));
+    return membersOf(value).flatMap((member) => targetsIn(member));
   }
   if (!saysItsKind(value)) {
     throw new Error('an edge of a part does not say what kind of thing it points at');
@@ -429,8 +452,7 @@ function requiredTwiceIn(value: unknown): readonly string[] {
     part === undefined || part === 'any'
       ? []
       : [...(part.required ?? [])].filter((key) => part.fields?.has(key) === true);
-  const members = value instanceof Map ? [...value.values()] : Object.values(value);
-  return [...own, ...members.flatMap((member) => requiredTwiceIn(member))];
+  return [...own, ...membersOf(value).flatMap((member) => requiredTwiceIn(member))];
 }
 
 function requiredTwice({ definitions }: Root): readonly Fault[] {

@@ -3,6 +3,7 @@
  */
 
 import type { DefinitionId } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Root } from '../../../root.js';
 import { printReference } from '../../grammar/reference.js';
@@ -32,8 +33,10 @@ export function writeReference(
   if (step?.step !== 'named' || rest.length > 0) {
     return notYetBuilt(from, 'references', 'the target has no name of its own');
   }
-  const $ref = printReference(stepsTo(step.name));
+  const { step: _step, name, ...left } = step;
+  nothingElse(left);
+  const $ref = printReference(stepsTo(name));
   return $ref === undefined
     ? unexpressible(from, 'references', 'no reference can hold half a character')
-    : { ok: true, value: { name: step.name, schema: { $ref } } };
+    : { ok: true, value: { name, schema: { $ref } } };
 }

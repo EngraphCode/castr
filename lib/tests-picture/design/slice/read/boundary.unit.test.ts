@@ -19,7 +19,8 @@ import { printMediaType } from '../grammar/media-type.js';
 import { readDocument, readOperation } from './boundary.js';
 import { nodeAt } from './pointer.js';
 import { notYetBuilt, readText } from './source.js';
-import type { Read, Rejection, SourceNode, Steps, Words } from './source.js';
+import type { Steps } from '../../types/place.js';
+import type { Read, Rejection, SourceNode, Words } from './source.js';
 
 const NAME = 'getSubjectsGetSubjectKeyStages';
 const PATH = '/subjects/{subject}/key-stages';

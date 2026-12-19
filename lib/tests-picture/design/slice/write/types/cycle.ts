@@ -7,7 +7,8 @@
  * is worked out at once, with whatever it names.
  */
 
-import type { DefinitionId, Shape } from '../../../model.js';
+import type { ArrayPart, DefinitionId, Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root } from '../../../root.js';
 import { allBefore } from '../../referred.js';
@@ -37,9 +38,7 @@ function namedOutsideObjects(shape: Shape, levels = 1): readonly Named<Definitio
     }
     case 'by-kind': {
       const { array } = shape.kinds;
-      const items = array === undefined || array === 'any' ? [] : [...(array.positions ?? [])];
-      const after = typeof array === 'object' && array.after !== 'unstated' ? [array.after] : [];
-      return [...items, ...after].flatMap(inside);
+      return array === undefined || array === 'any' ? [] : itemsOf(array).flatMap(inside);
     }
     case 'all':
     case 'some':
@@ -61,6 +60,13 @@ function namedOutsideObjects(shape: Shape, levels = 1): readonly Named<Definitio
     case 'values':
       return [];
   }
+}
+
+/** The shapes of the items of a list. What only counts items is in no type. */
+function itemsOf(part: ArrayPart): readonly Shape[] {
+  const { positions, after, contains: _c, length: _l, distinct: _d, ...left } = part;
+  nothingElse(left);
+  return [...(positions ?? []), ...(after === 'unstated' ? [] : [after])];
 }
 
 type Definition = Defined<'shape'>;

@@ -7,7 +7,8 @@ import { stepOfIndex } from '../grammar/pointer.js';
 import { readReference } from '../grammar/reference.js';
 
 import { notRead, notYetBuilt } from './source.js';
-import type { Read, SourceNode, Steps, TextNode } from './source.js';
+import type { Steps } from '../../types/place.js';
+import type { Read, SourceNode, TextNode } from './source.js';
 
 function child(node: SourceNode, step: string): SourceNode | undefined {
   switch (node.kind) {
@@ -15,7 +16,10 @@ function child(node: SourceNode, step: string): SourceNode | undefined {
       return node.members.get(step);
     case 'array':
       return node.items.find((_item, index) => stepOfIndex(index) === step);
-    default:
+    case 'null':
+    case 'boolean':
+    case 'number':
+    case 'string':
       return undefined;
   }
 }

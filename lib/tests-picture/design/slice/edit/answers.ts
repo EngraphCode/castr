@@ -16,12 +16,14 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { object } from '../../build.js';
 import type { Field, ObjectPart, Shape, Step } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Root } from '../../root.js';
 import { lookIn } from '../look.js';
 import { within } from '../write/refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
 
+import { carriedByHeader, carriedByParameter } from '../carrier.js';
 import { areApart, isClosed } from './apart.js';
 import type { Documents } from './apart.js';
 import { placeOf } from './edited.js';
@@ -47,6 +49,10 @@ interface Inner {
   readonly use?: string;
 }
 
+function innerOfBranch(shape: Shape, index: number): Inner {
+  return { shape, steps: [{ step: 'branch', index }] };
+}
+
 /** Every shape a shape holds. A new kind of shape does not compile until it is here. */
 function innerOf(shape: Shape): readonly Inner[] {
   switch (shape.kind) {
@@ -57,17 +63,33 @@ function innerOf(shape: Shape): readonly Inner[] {
     case 'reference-in-scope':
       return [];
     case 'by-kind': {
-      const { object: part, array } = shape.kinds;
+      const {
+        object: part,
+        array,
+        null: _n,
+        boolean: _b,
+        number: _d,
+        string: _s,
+        ...left
+      } = shape.kinds;
+      nothingElse(left);
       return [
         ...(part === undefined || part === 'any' ? [] : innerOfObject(part)),
         ...(array === undefined || array === 'any' ? [] : innerOfArray(array)),
       ];
     }
-    case 'all':
+    case 'all': {
+      const { kind: _kind, of, unknownKeys: _unknownKeys, ...left } = shape;
+      nothingElse(left);
+      return of.map(innerOfBranch);
+    }
     case 'some':
     case 'one':
-    case 'first':
-      return shape.of.map((one, index) => ({ shape: one, steps: [{ step: 'branch', index }] }));
+    case 'first': {
+      const { kind: _kind, of, ...left } = shape;
+      nothingElse(left);
+      return of.map(innerOfBranch);
+    }
     case 'said':
       return [{ shape: shape.of, steps: [] }];
     case 'absent-becomes':
@@ -93,12 +115,17 @@ function innerOf(shape: Shape): readonly Inner[] {
   }
 }
 
-function innerOfObject({ fields, patterns, names, rest }: ObjectPart): readonly Inner[] {
+function innerOfField(name: string, field: Field): Inner {
+  const { shape, presence: _presence, ...left } = field;
+  nothingElse(left);
+  return { shape, steps: [{ step: 'field', name }] };
+}
+
+function innerOfObject(part: ObjectPart): readonly Inner[] {
+  const { fields, patterns, names, rest, required: _required, count: _count, ...left } = part;
+  nothingElse(left);
   return [
-    ...[...(fields ?? [])].map(([name, { shape }]): Inner => ({
-      shape,
-      steps: [{ step: 'field', name }],
-    })),
+    ...[...(fields ?? [])].map(([name, field]) => innerOfField(name, field)),
     ...(patterns ?? []).map(({ shape }) => ({ shape, steps: [] })),
     ...(names ? [{ shape: names, steps: [] }] : []),
     ...(typeof rest === 'object' ? [{ shape: rest, steps: [{ step: 'rest' } as const] }] : []),
@@ -110,7 +137,9 @@ type ArrayPart = Exclude<
   'any'
 >;
 
-function innerOfArray({ positions, after, contains }: ArrayPart): readonly Inner[] {
+function innerOfArray(part: ArrayPart): readonly Inner[] {
+  const { positions, after, contains, length: _length, distinct: _distinct, ...left } = part;
+  nothingElse(left);
   return [
     ...(positions ?? []).map((shape, index): Inner => ({
       shape,
@@ -293,13 +322,20 @@ class Answers {
           (array === undefined || (array !== 'any' && this.#areItemsAlike(array)))
         );
       }
-      default:
+      case 'every':
+      case 'not':
+      case 'when':
+      case 'reference-in-scope':
+      case 'rest-of':
+      case 'absent-becomes':
         return false;
     }
   }
 
   /** Items told distinct may be so by the property alone. */
-  #areItemsAlike({ positions, contains, distinct, after }: ArrayPart): boolean {
+  #areItemsAlike(part: ArrayPart): boolean {
+    const { positions, contains, distinct, after, length: _length, ...left } = part;
+    nothingElse(left);
     return (
       positions === undefined &&
       contains === undefined &&
@@ -318,16 +354,24 @@ export function answersChanged(addition: Addition): readonly Reason[] {
     answers.look(one.is, placeOf(one));
   });
   media.forEach((one) => {
-    [one.is.whole, one.is.each].forEach((held) => {
+    const { whole, each, encodings: _c, examples: _e, extensions: _x, ...left } = one.is;
+    nothingElse(left);
+    [whole, each].forEach((held) => {
       if (held !== undefined) {
         answers.look(held, placeOf(one));
       }
     });
   });
-  [...parameter, ...header].forEach((one) => {
-    if (one.is.carried.by === 'shape') {
-      answers.look(one.is.carried.shape, placeOf(one));
+  const carriers = [
+    ...parameter.map((one) => ({ at: placeOf(one), carried: carriedByParameter(one) })),
+    ...header.map((one) => ({ at: placeOf(one), carried: carriedByHeader(one) })),
+  ];
+  for (const { at, carried } of carriers) {
+    if (carried.by === 'shape') {
+      const { by: _by, shape: held, styled: _styled, ...left } = carried;
+      nothingElse(left);
+      answers.look(held, at);
     }
-  });
+  }
   return answers.reasons;
 }

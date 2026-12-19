@@ -12,6 +12,7 @@ import type { Statement, TypeNode } from 'typescript';
 
 import { DOCUMENT } from '../../../build.js';
 import type { Method, Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootApi, RootPath } from '../../../root.js';
 import { exportedInterface, identifier, print } from '../../tree.js';
@@ -46,7 +47,12 @@ function isWritten({ method }: Method): boolean {
 /** The name a source gave a schema, where it stands among the document's named schemas. */
 function nameOf({ id }: Defined<'shape'>): string | undefined {
   const [step, ...rest] = id.place;
-  return step?.step === 'named' && rest.length === 0 ? step.name : undefined;
+  if (step?.step !== 'named' || rest.length > 0) {
+    return undefined;
+  }
+  const { step: _step, name, ...left } = step;
+  nothingElse(left);
+  return name;
 }
 
 /** Names a schema the document holds by its place in `components`. */
@@ -134,7 +140,8 @@ class ModuleWriter {
     if (!shared.ok) {
       return shared;
     }
-    const held = is.operations.map(({ method, operation: one }): Written<Member> => {
+    const held = is.operations.map(({ method, operation: one, ...left }): Written<Member> => {
+      nothingElse(left);
       if (!isWritten(method)) {
         return notYetBuilt(at, 'methods', method.method);
       }

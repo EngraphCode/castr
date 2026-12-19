@@ -125,7 +125,16 @@ function composed(walk: Walk, shape: Shape, here: Here): boolean {
         }
       });
       return true;
-    default:
+    case 'every':
+    case 'none':
+    case 'by-kind':
+    case 'values':
+    case 'not':
+    case 'reference':
+    case 'reference-in-scope':
+    case 'rest-of':
+    case 'absent-becomes':
+    case 'said':
       return false;
   }
 }
@@ -156,8 +165,18 @@ function visit(walk: Walk, shape: Shape, here: Here): void {
     case 'said':
       visit(walk, shape.of, here);
       return;
-    default:
-    // `every`, `none`, `values` and a negation describe no object.
+    case 'every':
+    case 'none':
+    case 'values':
+    case 'not':
+      // None of these describes an object.
+      return;
+    case 'all':
+    case 'some':
+    case 'one':
+    case 'first':
+    case 'when':
+      throw new Error('a composition is gone through before the other kinds');
   }
 }
 

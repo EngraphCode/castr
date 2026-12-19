@@ -28,6 +28,7 @@ export { PARAMETER_REASONS } from './parameter.js';
 export { PART_REASONS } from './part.js';
 export { PATH_ITEM_REASONS } from './path-item.js';
 export { PATTERN_REASONS } from './pattern.js';
+export { PLACE_REASONS } from './place.js';
 export { RECORD_REASONS } from './record.js';
 export { RESPONSE_REASONS } from './response.js';
 export { ROOT_REASONS } from './root.js';

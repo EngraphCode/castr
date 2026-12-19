@@ -12,6 +12,7 @@ import type { TypeElement, TypeNode } from 'typescript';
 
 import { STRING } from '../../../build.js';
 import type { Field, ObjectPart, Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { identifier, property } from '../../tree.js';
 import {
   allOf,
@@ -42,10 +43,11 @@ const INHERITED: ReadonlySet<string> = new Set([
 
 function writeField(
   name: string,
-  { presence, shape }: Field,
+  { presence, shape, ...left }: Field,
   at: ModelPlace,
   scope: Scope,
 ): Written<TypeElement> {
+  nothingElse(left);
   const place = within(at, { step: 'field', name });
   return presence === 'optional' && INHERITED.has(name)
     ? unexpressible(place, 'objects', 'TypeScript finds in every object a key that it inherits')
@@ -101,10 +103,19 @@ export function writeObject(
   if (part === 'any') {
     return notYetBuilt(at, 'objects', 'nothing is said of the keys');
   }
-  const { fields = new Map<string, Field>(), rest, names, ...others } = part;
+  const {
+    fields = new Map<string, Field>(),
+    rest,
+    names,
+    patterns,
+    required,
+    count,
+    ...left
+  } = part;
+  const others = { patterns, required, count, names: refusingNames(names) };
   const members = allOf([
     ...[...fields].map(([name, field]) => writeField(name, field, at, scope)),
-    ...refuseOthers(at, 'objects', { ...others, names: refusingNames(names) }),
+    ...refuseOthers(at, 'objects', others, left),
   ]);
   return joined(members, writeRest(rest, fields.size > 0, at, scope), (named, rested) =>
     factory.createTypeLiteralNode([...named, ...rested]),

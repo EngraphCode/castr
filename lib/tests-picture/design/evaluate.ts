@@ -19,6 +19,7 @@ import type {
   ByKind,
   DefinitionId,
   Edge,
+  Exact,
   Model,
   NumberPart,
   ObjectPart,
@@ -28,6 +29,8 @@ import type {
   Shape,
   StringPart,
 } from './model.js';
+import { nothingElse } from './nothing-else.js';
+import type { Format } from './types/format.js';
 
 /** A value, or the absence of one at a key, a position or the top. */
 export type Given =
@@ -109,8 +112,14 @@ function definitionAt(model: Model, id: DefinitionId): Shape {
   return found.shape;
 }
 
+/** The one definition an edge points at, where it is resolved. */
+function targetOf({ target, ...left }: Edge): DefinitionId | undefined {
+  nothingElse(left);
+  return target.state === 'resolved' ? target.to : undefined;
+}
+
 function follow(edge: Edge, id: DefinitionId | undefined, given: Given, context: Context): Outcome {
-  const target = id ?? (edge.target.state === 'resolved' ? edge.target.to : undefined);
+  const target = id ?? targetOf(edge);
   if (target === undefined) {
     throw new Error('a reference with no one target was followed');
   }
@@ -143,29 +152,45 @@ function within(
   );
 }
 
-function bounded(value: number, least: Bound | undefined, most: Bound | undefined): boolean {
-  const given = exactOfDouble(value);
-  const above = least === undefined ? 1 : compare(given, least.value);
-  const below = most === undefined ? 1 : compare(most.value, given);
-  return (
-    (above > 0 || (above === 0 && least?.exclusive === false)) &&
-    (below > 0 || (below === 0 && most?.exclusive === false))
-  );
+/** Whether a number is on the side of a bound that it must be, or on an inclusive one. */
+function isWithinBound(given: Exact, bound: Bound | undefined, side: 'least' | 'most'): boolean {
+  if (bound === undefined) {
+    return true;
+  }
+  const { value, exclusive, ...left } = bound;
+  nothingElse(left);
+  const inside = side === 'least' ? compare(given, value) : compare(value, given);
+  return inside > 0 || (inside === 0 && !exclusive);
+}
+
+/** What a format accepts is for a validator to say: here its value is accepted unchecked. */
+function formatIsNotChecked(format: Format | undefined): void {
+  if (format !== undefined) {
+    const { name: _name, asserted: _asserted, ...left } = format;
+    nothingElse(left);
+  }
 }
 
 function number(part: NumberPart, value: number): boolean {
+  const { whole, least, most, multipleOf, format, ...left } = part;
+  nothingElse(left);
+  formatIsNotChecked(format);
   const given = exactOfDouble(value);
   return (
-    (part.whole !== true || isWhole(given)) &&
-    bounded(value, part.least, part.most) &&
-    (part.multipleOf === undefined || isMultipleOf(given, part.multipleOf))
+    (whole !== true || isWhole(given)) &&
+    isWithinBound(given, least, 'least') &&
+    isWithinBound(given, most, 'most') &&
+    (multipleOf === undefined || isMultipleOf(given, multipleOf))
   );
 }
 
 function string(part: StringPart, value: string): boolean {
+  const { length, patterns, format, ...left } = part;
+  nothingElse(left);
+  formatIsNotChecked(format);
   return (
-    (part.length === undefined || within([...value].length, part.length)) &&
-    (part.patterns ?? []).every((pattern) => matches(pattern, value))
+    (length === undefined || within([...value].length, length)) &&
+    (patterns ?? []).every((pattern) => matches(pattern, value))
   );
 }
 
@@ -198,11 +223,22 @@ function fillsAbsence(shape: Shape, context: Context): boolean {
       return true;
     case 'said':
       return fillsAbsence(shape.of, context);
-    case 'reference':
-      return shape.edge.target.state === 'resolved'
-        ? fillsAbsence(definitionAt(context.model, shape.edge.target.to), context)
-        : false;
-    default:
+    case 'reference': {
+      const target = targetOf(shape.edge);
+      return target !== undefined && fillsAbsence(definitionAt(context.model, target), context);
+    }
+    case 'every':
+    case 'none':
+    case 'by-kind':
+    case 'values':
+    case 'all':
+    case 'some':
+    case 'one':
+    case 'first':
+    case 'not':
+    case 'when':
+    case 'reference-in-scope':
+    case 'rest-of':
       return false;
   }
 }
@@ -269,16 +305,17 @@ function absentFields(
   gathered: Gathered,
   produced: Record<string, JsonValue>,
 ): void {
-  for (const [name, field] of part.fields ?? []) {
+  for (const [name, { presence, shape, ...left }] of part.fields ?? []) {
+    nothingElse(left);
     if (name in value) {
       continue;
     }
-    if (fillsAbsence(field.shape, context)) {
-      const filled = child(field.shape, name, ABSENT, context, gathered);
+    if (fillsAbsence(shape, context)) {
+      const filled = child(shape, name, ABSENT, context, gathered);
       if (filled.present) {
         produced[name] = filled.value;
       }
-    } else if (field.presence === 'required') {
+    } else if (presence === 'required') {
       gathered.refused = true;
     }
   }
@@ -296,6 +333,16 @@ function namesHold(part: ObjectPart, keys: readonly string[], context: Context):
 }
 
 function object(part: ObjectPart, value: Record<string, JsonValue>, context: Context): Outcome {
+  const {
+    fields: _fields,
+    patterns: _patterns,
+    required,
+    names: _names,
+    rest: _rest,
+    count,
+    ...left
+  } = part;
+  nothingElse(left);
   const gathered: Gathered = { below: new Map(), refused: false };
   const held = heldRest(part, context);
   const keys = new Set<string>();
@@ -318,9 +365,9 @@ function object(part: ObjectPart, value: Record<string, JsonValue>, context: Con
   const present = Object.keys(value);
   const whole =
     !gathered.refused &&
-    [...(part.required ?? [])].every((key) => key in value) &&
+    [...(required ?? [])].every((key) => key in value) &&
     namesHold(part, present, context) &&
-    (part.count === undefined || within(present.length, part.count));
+    (count === undefined || within(present.length, count));
   if (!whole) {
     return REFUSED;
   }
@@ -364,11 +411,12 @@ function contained(
 }
 
 function array(part: ArrayPart, value: readonly JsonValue[], context: Context): Outcome {
+  const { positions = [], after, contains: _contains, length, distinct, ...left } = part;
+  nothingElse(left);
   const gathered: Gathered = { below: new Map(), refused: false };
   const items = new Set<number>();
-  const positions = part.positions ?? [];
   const produced = value.map((item, index) => {
-    const shape = positions[index] ?? (part.after === 'unstated' ? undefined : part.after);
+    const shape = positions[index] ?? (after === 'unstated' ? undefined : after);
     if (shape === undefined) {
       return item;
     }
@@ -380,8 +428,8 @@ function array(part: ArrayPart, value: readonly JsonValue[], context: Context): 
   const whole =
     !gathered.refused &&
     matched !== undefined &&
-    (part.length === undefined || within(value.length, part.length)) &&
-    (part.distinct !== true ||
+    (length === undefined || within(value.length, length)) &&
+    (distinct !== true ||
       value.every(
         (item, index) => value.findIndex((other) => isDeepStrictEqual(other, item)) === index,
       ));
@@ -395,6 +443,8 @@ function array(part: ArrayPart, value: readonly JsonValue[], context: Context): 
 }
 
 function byKind(kinds: ByKind, value: JsonValue, context: Context): Outcome {
+  const { null: _n, boolean: _b, number: _d, string: _s, array: _a, object: _o, ...left } = kinds;
+  nothingElse(left);
   const same: Given = { present: true, value };
   if (value === null) {
     return kinds.null === undefined ? REFUSED : accept(same);
@@ -494,9 +544,11 @@ function unordered(
   given: Given,
   context: Context,
 ): Outcome {
-  const outcomes = accepting(shape.of, given, context);
+  const { kind, of, ...left } = shape;
+  nothingElse(left);
+  const outcomes = accepting(of, given, context);
   const [first] = outcomes;
-  if (first === undefined || (shape.kind === 'one' && outcomes.length !== 1)) {
+  if (first === undefined || (kind === 'one' && outcomes.length !== 1)) {
     return REFUSED;
   }
   if (!outcomes.every((outcome) => isDeepStrictEqual(outcome.produced, first.produced))) {
@@ -624,7 +676,10 @@ function present(shape: Shape, value: JsonValue, context: Context): Outcome {
       return when(shape, given, context);
     case 'rest-of':
       return restOf(shape, given, context);
-    default:
+    case 'reference':
+    case 'reference-in-scope':
+    case 'absent-becomes':
+    case 'said':
       return through(shape, given, context);
   }
 }
@@ -657,7 +712,17 @@ function apply(shape: Shape, given: Given, context: Context): Outcome {
     case 'absent-becomes':
     case 'said':
       return through(shape, given, context);
-    default:
+    case 'every':
+    case 'none':
+    case 'by-kind':
+    case 'values':
+    case 'all':
+    case 'some':
+    case 'one':
+    case 'first':
+    case 'not':
+    case 'when':
+    case 'rest-of':
       return REFUSED;
   }
 }

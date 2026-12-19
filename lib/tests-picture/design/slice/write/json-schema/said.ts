@@ -44,7 +44,7 @@ export function writeSaid(
   at: ModelPlace,
   scope: Scope,
 ): Written<JsonSchema> {
-  const { title, description, default: otherwise, examples, ...others } = said;
+  const { title, description, default: otherwise, examples, deprecated, direction, ...left } = said;
   const stated: readonly (readonly [string, Constant | undefined])[] = [
     ['title', title === undefined ? undefined : { kind: 'string', value: title }],
     ['description', description === undefined ? undefined : { kind: 'string', value: description }],
@@ -58,7 +58,7 @@ export function writeSaid(
   );
   const annotations = joined(
     allOf(written),
-    allOf(refuseOthers(at, 'annotations', others)),
+    allOf(refuseOthers(at, 'annotations', { deprecated, direction }, left)),
     (entries) => Object.fromEntries(entries),
   );
   return joined(annotations, scope.write(of, at), (words, schema) => ({ ...words, ...schema }));

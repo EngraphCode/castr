@@ -5,7 +5,8 @@
 import { SyntaxKind, factory } from 'typescript';
 import type { TypeNode } from 'typescript';
 
-import type { ByKind, Constant } from '../../../model.js';
+import type { ByKind, Constant, NumberPart, StringPart } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { stringNode } from '../../tree.js';
 import { allOf, mapped, notYetBuilt, refuseOthers } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -14,25 +15,34 @@ type Part<K extends keyof ByKind> = NonNullable<ByKind[K]>;
 
 /** A type says which kind of value, and nothing of a format or a bound: Zod checks those. */
 export function writeString(part: Part<'string'>, at: ModelPlace): Written<TypeNode> {
-  const { format: _format, ...unwritten } = part === 'any' ? {} : part;
-  const others = refuseOthers(at, 'strings', unwritten);
+  const { format, length, patterns, ...left }: StringPart = part === 'any' ? {} : part;
+  if (format !== undefined) {
+    const { name: _name, asserted: _asserted, ...unnamed } = format;
+    nothingElse(unnamed);
+  }
+  const others = refuseOthers(at, 'strings', { length, patterns }, left);
   return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.StringKeyword));
 }
 
 export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<TypeNode> {
-  const { most: _most, ...unwritten } = part === 'any' ? {} : part;
-  const others = refuseOthers(at, 'numbers', unwritten);
+  const { most, whole, least, multipleOf, format, ...left }: NumberPart =
+    part === 'any' ? {} : part;
+  if (most !== undefined) {
+    const { value: _value, exclusive: _exclusive, ...unnamed } = most;
+    nothingElse(unnamed);
+  }
+  const others = refuseOthers(at, 'numbers', { whole, least, multipleOf, format }, left);
   return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.NumberKeyword));
 }
 
 /** Nothing can be said of a boolean or of null yet. What the model comes to say is refused. */
 export function writeBoolean(part: Part<'boolean'>, at: ModelPlace): Written<TypeNode> {
-  const others = part === 'any' ? [] : refuseOthers(at, 'booleans', part);
+  const others = part === 'any' ? [] : refuseOthers(at, 'booleans', {}, part);
   return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.BooleanKeyword));
 }
 
 export function writeNull(part: Part<'null'>, at: ModelPlace): Written<TypeNode> {
-  const others = part === 'any' ? [] : refuseOthers(at, 'null', part);
+  const others = part === 'any' ? [] : refuseOthers(at, 'null', {}, part);
   return mapped(allOf(others), () => factory.createLiteralTypeNode(factory.createNull()));
 }
 

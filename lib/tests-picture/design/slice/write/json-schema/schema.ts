@@ -5,7 +5,8 @@
  * not compile until it has a writer here. A family that has not built a form refuses it.
  */
 
-import type { ByKind, Shape } from '../../../model.js';
+import type { ByKind, Edge, Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { allOf, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -70,6 +71,17 @@ function writeKinds(kinds: ByKind, at: ModelPlace, scope: Scope): Written<JsonSc
   return { ok: true, value: { type, ...joinKeywords(keywords.value) } };
 }
 
+function writeReference(
+  { target, ...left }: Edge,
+  at: ModelPlace,
+  scope: Scope,
+): Written<JsonSchema> {
+  nothingElse(left);
+  return target.state === 'resolved'
+    ? scope.refer(target.to, at)
+    : notYetBuilt(at, 'references', target.state);
+}
+
 const SHAPES: ShapeWriters = {
   every: (_shape, at) => notYetBuilt(at, 'shapes', 'every value is accepted'),
   none: (_shape, at) => notYetBuilt(at, 'shapes', 'no value is accepted'),
@@ -81,10 +93,7 @@ const SHAPES: ShapeWriters = {
   first: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
   not: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
   when: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
-  reference: ({ edge: { target } }, at, scope) =>
-    target.state === 'resolved'
-      ? scope.refer(target.to, at)
-      : notYetBuilt(at, 'references', target.state),
+  reference: ({ edge }, at, scope) => writeReference(edge, at, scope),
   'reference-in-scope': (_shape, at) => notYetBuilt(at, 'references', 'a reference in scope'),
   'rest-of': writeClosure,
   'absent-becomes': (_shape, at) => notYetBuilt(at, 'defaults', 'an absent value becomes another'),

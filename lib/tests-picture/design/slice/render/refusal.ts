@@ -4,7 +4,8 @@
  */
 
 import { printPointer } from '../grammar/pointer.js';
-import type { Place, Rejection, SourceNode, Words } from '../read/source.js';
+import type { Place } from '../../types/place.js';
+import type { Rejection, SourceNode, Words } from '../read/source.js';
 
 const KINDS: Readonly<Record<SourceNode['kind'], string>> = {
   null: 'null',

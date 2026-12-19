@@ -7,6 +7,7 @@
  */
 
 import type { DefinitionId, Shape } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootCarried, RootContent, UseOf } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
@@ -17,6 +18,8 @@ import {
   isSameParameter,
   repeatedHeaders,
 } from '../headers.js';
+import { refusedFacts } from './facts.js';
+import type { FatesByKind } from './facts.js';
 import { allOf, joined, mapped, notYetBuilt } from './refusal.js';
 import type { ModelPlace, Written } from './refusal.js';
 
@@ -35,6 +38,69 @@ export interface Format<T> {
 /** The kinds of part that hold a schema. */
 const HOLDERS = ['parameter', 'body', 'response', 'header', 'media'] as const;
 
+type Opened = 'path-item' | 'operation' | (typeof HOLDERS)[number];
+
+const CARRIER = {
+  description: 'left out',
+  required: 'left out',
+  deprecated: 'left out',
+  carried: 'written',
+  examples: 'left out',
+  extensions: 'left out',
+} as const;
+
+/** What is left out holds no schema: the module of types or of endpoints says it. */
+const PARTS: FatesByKind<Opened> = {
+  'path-item': {
+    summary: 'left out',
+    description: 'left out',
+    servers: 'left out',
+    parameters: 'written',
+    operations: 'written',
+    extensions: 'left out',
+  },
+  operation: {
+    name: 'written',
+    summary: 'left out',
+    description: 'left out',
+    tags: 'left out',
+    more: 'left out',
+    parameters: 'written',
+    body: 'written',
+    responses: 'written',
+    // A callback's operations are definitions as any other, and are written as they are.
+    callbacks: 'left out',
+    deprecated: 'left out',
+    security: 'left out',
+    servers: 'left out',
+    extensions: 'left out',
+  },
+  parameter: { ...CARRIER, name: 'written', location: 'written', mayBeEmpty: 'left out' },
+  header: CARRIER,
+  body: {
+    description: 'left out',
+    required: 'left out',
+    content: 'written',
+    extensions: 'left out',
+  },
+  media: {
+    whole: 'written',
+    each: 'not yet built',
+    // A header an encoding uses is a part that no operation uses, and is refused as that.
+    encodings: 'left out',
+    examples: 'left out',
+    extensions: 'left out',
+  },
+  response: {
+    summary: 'left out',
+    description: 'left out',
+    headers: 'written',
+    content: 'written',
+    follows: 'left out',
+    extensions: 'left out',
+  },
+};
+
 function placeOf({ id }: { readonly id: DefinitionId }): ModelPlace {
   return { definition: id, steps: [] };
 }
@@ -46,9 +112,12 @@ function under<T>(key: string, value: Written<T>): Written<Entry<T>> {
 /** Every name of a schema the document names, its own first. */
 function schemaNames({ id, aliases }: Defined<'shape'>): readonly string[] {
   const [step, ...rest] = id.place;
-  return step?.step === 'named' && rest.length === 0
-    ? [...new Set([step.name, ...aliases])]
-    : aliases;
+  if (step?.step !== 'named' || rest.length > 0) {
+    return aliases;
+  }
+  const { step: _step, name, ...left } = step;
+  nothingElse(left);
+  return [...new Set([name, ...aliases])];
 }
 
 function operationNames({ is, aliases }: Defined<'operation'>): readonly string[] {
@@ -198,7 +267,8 @@ export class RegistryWriter<T> {
     write: (response: Defined<'response'>) => Written<T>,
   ): Written<T> {
     const at = placeOf(operation);
-    const entries = (operation.is.responses ?? []).map(({ on, response }) => {
+    const entries = (operation.is.responses ?? []).map(({ on, response, ...left }) => {
+      nothingElse(left);
       const part = this.#part('response', response, at);
       return under(printStatus(on), part.ok ? write(part.value) : part);
     });
@@ -218,7 +288,10 @@ export class RegistryWriter<T> {
 
   #contents(content: readonly RootContent[], at: ModelPlace): Written<T> {
     return this.#entries(
-      content.map(({ range, media }) => under(printMediaType(range), this.#content(media, at))),
+      content.map(({ range, media, ...left }) => {
+        nothingElse(left);
+        return under(printMediaType(range), this.#content(media, at));
+      }),
       at,
     );
   }
@@ -228,9 +301,15 @@ export class RegistryWriter<T> {
     readonly is: { readonly carried: RootCarried };
   }): Written<T> {
     const { carried } = part.is;
-    return carried.by === 'shape'
-      ? this.#format.write(carried.shape, placeOf(part))
-      : this.#content(carried.media, placeOf(part));
+    if (carried.by === 'shape') {
+      // How a value is written as text is not in its schema.
+      const { by: _by, shape, styled: _styled, ...left } = carried;
+      nothingElse(left);
+      return this.#format.write(shape, placeOf(part));
+    }
+    const { by: _by, range: _range, media, ...left } = carried;
+    nothingElse(left);
+    return this.#content(media, placeOf(part));
   }
 
   #content(use: UseOf<'media'>, from: ModelPlace): Written<T> {
@@ -239,24 +318,28 @@ export class RegistryWriter<T> {
       return part;
     }
     const at = placeOf(part.value);
-    const { whole, each } = part.value.is;
-    return whole === undefined || each !== undefined
+    const { whole } = part.value.is;
+    return whole === undefined
       ? notYetBuilt(at, 'addresses', 'content with no one shape for the whole of it')
       : this.#format.write(whole, at);
   }
 
-  #target<K extends Kind>(kind: K, { edge }: UseOf<K>): Defined<K> | undefined {
-    const { target } = edge;
+  #target<K extends Kind>(kind: K, use: UseOf<K>): Defined<K> | undefined {
+    // Words given at a use, in place of the part's own, are not in a schema.
+    const { edge, instead: _instead, ...unused } = use;
+    const { kind: _kind, target, ...left } = edge;
+    nothingElse(unused);
+    nothingElse(left);
     return target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
   }
 
-  #part<K extends Kind>(kind: K, use: UseOf<K>, at: ModelPlace): Written<Defined<K>> {
+  #part<K extends Opened>(kind: K, use: UseOf<K>, at: ModelPlace): Written<Defined<K>> {
     const part = this.#target(kind, use);
     if (part === undefined) {
       return notYetBuilt(at, 'references', 'the document does not hold the target');
     }
     this.#used.add(part);
-    return { ok: true, value: part };
+    return mapped(allOf(refusedFacts(kind, part.is, PARTS[kind], placeOf(part))), () => part);
   }
 
   /** What has no address however the rest is written. */
@@ -267,6 +350,12 @@ export class RegistryWriter<T> {
       ...shape.map((one) => notYetBuilt(placeOf(one), 'addresses', 'a document of one shape')),
       ...misnamed(definitions.shape, schemaNames),
       ...misnamed(definitions.operation, operationNames),
+      ...definitions['path-item'].flatMap((one) =>
+        refusedFacts('path-item', one.is, PARTS['path-item'], placeOf(one)),
+      ),
+      ...definitions.operation.flatMap((one) =>
+        refusedFacts('operation', one.is, PARTS.operation, placeOf(one)),
+      ),
       ...this.#holders()
         .filter(({ aliases }) => aliases.length > 0)
         .map((one) => notYetBuilt(placeOf(one), 'addresses', 'the other names of a part')),
