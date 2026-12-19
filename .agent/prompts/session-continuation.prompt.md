@@ -23,8 +23,8 @@ Every pull request follows the plan's "What every sub-plan holds" and merges whe
 it is green and clean under SPEC-G-1. Use fresh branches from current `origin/main`, intact
 hooks and canonical `pnpm check`.
 
-The completed loop-review record in `active/` awaits lifecycle reconciliation; its location
-does not make it primary or authorise execution.
+The completed loop-review record is in
+[the archive](../plans/archive/proof-programme-loop-review.md); it authorises no execution.
 
 Earlier session narratives are [conserved verbatim](../memory/operational/archive/correction-entry-paths-2026-09-06.md).
 They are history, not current instructions or evidence that a present defect is fixed.

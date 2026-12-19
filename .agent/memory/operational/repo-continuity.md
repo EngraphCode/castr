@@ -180,8 +180,8 @@ thread convention. Re-read live claims and queue entries before writing/staging.
    13 not judged; the wrong count is a floor. One more owner step
    lies ahead: before MOVE, the course's HOME todo changes section 10's "early in the
    course".
-3. **The example-input library is being pinned now**, beside the prototype, by the plan's
-   wave T-EC: the pin record's shape for many sources, then its OpenAPI sources ([its plan](../../plans/active/example-input-library.md)). EC-0, attribution and
+3. **The example-input library holds its OpenAPI sources**, pinned by #217 in the plan's
+   wave T-EC; its first reader is the plan's T4.1 ([its plan](../../plans/active/example-input-library.md)). EC-0, attribution and
    third-party notices, is done: a newer copy of any example is a new pin recorded in the
    notices file, and the directory is never re-fetched as a whole. Its OpenAPI tranches
    precede MOVE and its JSON Schema tranches wait for SPEC-C-2. The owner asked for the

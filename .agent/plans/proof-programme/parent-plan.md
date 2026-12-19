@@ -175,7 +175,7 @@ queue work or PR driving. Intentionally paused intervals are neither missed nor
 failed runs, and do not change failure or zero-progress counters.
 
 **Interactive commission — Q-30 (owner-approved 6 September 2026; superseded 21 September
-2026 by the [course plan](../active/castr-course.md)).** Execute the
+2026 by the [course plan](../archive/castr-course.md)).** Execute the
 [correction delivery plan](../archive/castr-documentation-and-fidelity-correction.md)
 in small coherent PRs, merging each by merge commit when all current-head checks,
 reviews and ruleset conditions hold. This authorises interactive work and merges;
