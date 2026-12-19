@@ -124,7 +124,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 
 asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
 url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${asset}"
-if ! curl -sSfL --connect-timeout 10 --max-time 40 -o "${tmp_dir}/${asset}" "$url"; then
+if ! curl -sSfL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 40 -o "${tmp_dir}/${asset}" "$url"; then
   warn "download failed for ${url}; pre-commit secrets:scan will fail until gitleaks ${GITLEAKS_VERSION} is installed"
   exit 0
 fi
