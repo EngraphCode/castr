@@ -104,7 +104,7 @@ not a plan promotion, native graph-format commitment or change to full JSON Sche
 - [Paused workstreams](current/paused/README.md) retain their named obligations;
   the [transplant tracker](transplant/README.md) records the stopped wholesale
   transplant. Parity remains an intent without authorising a renewed transplant.
-- [Future plans](future/) retain all nine strategic obligations, subject
+- [Future plans](future/) retain all ten strategic obligations, subject
   to their actual promotion triggers and the commission's exclusions.
 - [Completion staging](current/complete/) and [archive](archive/)
   preserve evidence; a status changes only when its original acceptance is proven.
