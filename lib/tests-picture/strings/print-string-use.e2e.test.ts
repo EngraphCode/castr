@@ -49,7 +49,8 @@ afterEach(async () => {
   await rm(project, { recursive: true, force: true });
 });
 
-describe('the count of string use', () => {
+// Each test starts the command, which loads the compiler and a whole project.
+describe('the count of string use', { timeout: 30_000 }, () => {
   it('prints the uses by kind, and apart from them those that word a diagnostic', async () => {
     const { stdout } = await count('source');
 
