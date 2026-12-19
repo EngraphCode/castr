@@ -18,7 +18,7 @@ import {
   ref,
 } from './build.js';
 import { NOTHING, address, method, on, range } from './build-boundary.js';
-import type { DefinitionId, Edge, Shape } from './model.js';
+import type { DefinitionId, Edge, MediaRange, Shape } from './model.js';
 import { danglingEdges, definitionAt, faultsIn } from './root.js';
 import type {
   Defined,
@@ -100,7 +100,6 @@ function found(value: Root): readonly (readonly [Kind, string])[] {
 }
 
 const JSON_CONTENT: RootContent = {
-  text: 'application/json',
   range: range('application', 'json'),
   media: use('media', 'content'),
 };
@@ -541,4 +540,29 @@ describe('an edge of the wrong target kind does not compile', () => {
 
     expect([anyFits, noneFits]).toEqual([false, true]);
   });
+});
+
+it.each<[string, MediaRange, boolean]>([
+  ['its parts', range('application', 'json'), false],
+  ['a type with a slash', range('application/json', ''), true],
+  ['letters of the other case', range('Text', 'plain'), true],
+  ['a parameter with no name', { ...range('a', 'b'), parameters: new Map([['', 'c']]) }, true],
+])('content is of a media type that some text has: %s', (_what, stated, isFault) => {
+  const content = [{ ...JSON_CONTENT, range: stated }];
+  const body: Defined<'body'> = {
+    id: at(named('sent')),
+    aliases: [],
+    is: { required: true, content, extensions: NOTHING },
+  };
+  const header: Defined<'header'> = {
+    id: at(named('carried')),
+    aliases: [],
+    is: { ...BY_MEDIA, carried: { by: 'media', range: stated, media: use('media', 'sent') } },
+  };
+  const faults = faultsIn(root({ body: [body], header: [header] }));
+  const fault = { fault: 'no media type', range: stated };
+
+  expect(faults.filter((one) => one.fault === 'no media type')).toEqual(
+    isFault ? [fault, fault] : [],
+  );
 });

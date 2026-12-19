@@ -15,10 +15,12 @@ import { DOCUMENT } from '../../../build.js';
 import type { TemplatePart } from '../../../model.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Kind, Root, RootApi, RootCarried, UseOf } from '../../../root.js';
+import { printMediaType } from '../../grammar/media-type.js';
+import { printStatus } from '../../grammar/status.js';
 import { constant, identifier, print, valueNode } from '../../tree.js';
 import { allOf, joined, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
-import { keyOf, placeOf } from '../types/members.js';
+import { placeOf } from '../types/members.js';
 
 type Styled = Extract<RootCarried, { readonly by: 'shape' }>['styled'];
 
@@ -194,7 +196,7 @@ class EndpointWriter {
     }
     const used = this.#used('body', use, from, ['required', 'content']);
     return mapped(used, ({ is: { required, content } }) => ({
-      body: { required, content: content.map(({ text }) => text) },
+      body: { required, content: content.map(({ range }) => printMediaType(range)) },
     }));
   }
 
@@ -213,8 +215,8 @@ class EndpointWriter {
       return header.ok ? carrier(name, header.value) : header;
     });
     return mapped(allOf(written), (all) => ({
-      status: String(keyOf(on)),
-      content: content.map(({ text }) => text),
+      status: printStatus(on),
+      content: content.map(({ range }) => printMediaType(range)),
       headers: all,
     }));
   }

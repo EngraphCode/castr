@@ -9,6 +9,7 @@ import type { Method, Shape, TemplatePart } from '../../model.js';
 import type { Root, RootApi, UseOf } from '../../root.js';
 
 import { readApi, readDocumentFields, readSecurity, readTagUsed } from './boundary-api.js';
+import { kindOfPathsKey } from '../grammar/path-template.js';
 import { VERSIONS_3_1 } from '../openapi-versions.js';
 
 import { readBody, readParameters, readResponses } from './boundary-operation.js';
@@ -76,12 +77,13 @@ function readPath(
   reading: Reading,
   { address, item, operations }: AtPath,
 ): RootApi['paths'][number] | undefined {
-  if (address[0] !== '/') {
-    if (address[0] === 'x' && address[1] === '-') {
-      reading.owed(item, 'a field of the paths', address);
-    } else {
-      reading.invalid(item, 'a path does not start with /');
-    }
+  const kind = kindOfPathsKey(address);
+  if (kind === 'extension') {
+    reading.owed(item, 'a field of the paths', address);
+    return undefined;
+  }
+  if (kind === 'neither') {
+    reading.invalid(item, 'a path does not start with /');
     return undefined;
   }
   const read = reading.template(item, address);
@@ -241,18 +243,22 @@ export function readDocument(document: SourceNode, readShape: ReadShape): Read<R
   return readPaths(document, readShape, pathsIn(membersOf(document).get('paths')));
 }
 
-/** As `readDocument`, but of the operations only the one of a name. The others are not read. */
+/**
+ * As `readDocument`, but of the operations only the one of a name. The others are not read.
+ * A name no operation has is refused, where the document holds its paths.
+ */
 export function readOperation(
   document: SourceNode,
   name: string,
   readShape: ReadShape,
 ): Read<Root> {
-  const found = pathsIn(membersOf(document).get('paths')).flatMap((path) => {
+  const paths = membersOf(document).get('paths');
+  const found = pathsIn(paths).flatMap((path) => {
     const operations = path.operations.filter((one) => nameOf(one) === name);
     return operations.length === 0 ? [] : [{ ...path, operations }];
   });
-  if (found.length === 0 && versionOf(document).ok) {
-    throw new Error(`the document has no operation named ${name}`);
-  }
-  return readPaths(document, readShape, found);
+  const version = versionOf(document);
+  return found.length === 0 && version.ok
+    ? notRead(paths ?? document, 'reference with no target', { says: 'no operation', name })
+    : readPaths(document, readShape, found);
 }

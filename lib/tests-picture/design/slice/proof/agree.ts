@@ -38,6 +38,7 @@ import * as z from 'zod';
 import type { Shape } from '../../model.js';
 import { definitionAt, faultsIn } from '../../root.js';
 import type { Defined, Kind, Root, UseOf } from '../../root.js';
+import { printMediaType } from '../grammar/media-type.js';
 import { readOperation } from '../read/boundary.js';
 import { readSchema } from '../read/schema.js';
 import { readText } from '../read/source.js';
@@ -193,12 +194,12 @@ function responseTypes(root: Root, { is }: Defined<'operation'>): TypeNode {
       if (on.status !== 'code') {
         throw new Error('a response has no code');
       }
-      const content = held(root, 'response', response).is.content.map(({ text, media }) => {
+      const content = held(root, 'response', response).is.content.map(({ range, media }) => {
         const one = held(root, 'media', media);
         if (one.is.whole === undefined) {
           throw new Error('a response has no shape');
         }
-        return [text, typeOf(one.is.whole, one)] as const;
+        return [printMediaType(range), typeOf(one.is.whole, one)] as const;
       });
       return [String(on.code), literal(content)];
     }),

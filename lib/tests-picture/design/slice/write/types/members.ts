@@ -6,6 +6,7 @@ import { SyntaxKind, factory } from 'typescript';
 import type { PropertySignature, TypeNode } from 'typescript';
 
 import type { DefinitionId, Status } from '../../../model.js';
+import { printStatus } from '../../grammar/status.js';
 import { property, stringNode } from '../../tree.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -17,17 +18,8 @@ export interface Member {
   readonly type: TypeNode;
 }
 
-const RANGES = { 1: '1XX', 2: '2XX', 3: '3XX', 4: '4XX', 5: '5XX' } as const;
-
 export function keyOf(on: Status): string | number {
-  switch (on.status) {
-    case 'code':
-      return on.code;
-    case 'class':
-      return RANGES[on.hundreds];
-    case 'rest':
-      return 'default';
-  }
+  return on.status === 'code' ? on.code : printStatus(on);
 }
 
 export function placeOf({ id }: { readonly id: DefinitionId }): ModelPlace {

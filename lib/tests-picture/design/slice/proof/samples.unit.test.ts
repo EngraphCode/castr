@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { closeUnstated, judge } from './samples.js';
+import { FREE_TEXTS, closeUnstated, judge } from './samples.js';
 
 const TEXT = { type: 'string' };
 
@@ -153,9 +153,9 @@ const FORMS: readonly (readonly [string, object, readonly unknown[], readonly un
   ['`oneOf` beside `type: object`', BESIDE, [{ kind: 'image', url: 's' }], [{ kind: 'text' }]],
   ['array', { type: 'array', items: TEXT }, [[], ['s'], ['s', 's']], [['s', null], {}]],
   ['`minItems`', { type: 'array', items: TEXT, minItems: 2 }, [['s', 's']], [['s'], []]],
-  ['string', TEXT, ['s', ''], [7, null]],
-  ['`enum`', { type: 'string', enum: ['a', 'b'] }, ['a', 'b'], ['zz']],
-  ['`const`', { type: 'string', const: 'a' }, ['a'], ['zz']],
+  ['string', TEXT, ['s', '', ...FREE_TEXTS], [7, null]],
+  ['`enum`', { type: 'string', enum: ['a', 'b'] }, ['a', 'b'], ['zz', 'A', 'bx', ['b']]],
+  ['`const`', { type: 'string', const: 'a' }, ['a'], ['zz', 'A', 'ax', ['a']]],
   ['`uri`', { type: 'string', format: 'uri' }, ['https://example.org/a?b=c'], ['not a uri', 'zz']],
   ['number', { type: 'number' }, [1, -2.5], ['7', null]],
   ['`maximum`', { type: 'number', maximum: 100 }, [100], [101]],
@@ -180,6 +180,32 @@ describe('samples', () => {
 
   it('covers the 18 forms', () => {
     expect(FORMS).toHaveLength(18);
+  });
+
+  it.each([
+    ['a number', '10', 10],
+    ['true', 'true', true],
+    ['null', 'null', null],
+  ])('tries a stated text as %s, where it reads as one', (_what, text, value) => {
+    const { samples } = judge({ type: 'string', enum: [text] }, {});
+
+    expect(samples).toContainEqual({ value, accepted: false });
+  });
+
+  it('holds texts that a change of case, of spaces, of length or of form would alter', () => {
+    const changes: readonly ((text: string) => string)[] = [
+      (text) => text.toLowerCase(),
+      (text) => text.toUpperCase(),
+      (text) => text.trimStart(),
+      (text) => text.trimEnd(),
+      (text) => text.slice(0, 1000),
+      (text) => text.normalize('NFC'),
+      (text) => [...text].filter((one) => one.length === 1).join(''),
+    ];
+
+    expect(changes.map((change) => FREE_TEXTS.some((text) => change(text) !== text))).toEqual(
+      changes.map(() => true),
+    );
   });
 
   it('reaches a value that two branches of `oneOf` accept, which it refuses', () => {

@@ -1,0 +1,37 @@
+/**
+ * What a description says of the API as a whole.
+ */
+
+import type { TemplatePart } from './address.js';
+import type { Extensions } from './extensions.js';
+import type { Link } from './link.js';
+import type { Security } from './security.js';
+import type { Server } from './server.js';
+import type { Use } from './use.js';
+import type { Words } from './words.js';
+
+/** What a description says of the API as a whole. */
+export interface Api extends Words {
+  readonly title: string;
+  readonly version: string;
+  readonly terms?: string;
+  readonly contact?: { readonly name?: string; readonly url?: string; readonly email?: string };
+  readonly licence?: {
+    readonly name: string;
+    readonly held:
+      | { readonly as: 'identifier'; readonly spdx: string }
+      | { readonly as: 'url'; readonly url: string }
+      | { readonly as: 'unsaid' };
+  };
+  readonly more?: Link;
+  /** Always at least one: a description that names none has one, at `/`. */
+  readonly servers: readonly Server[];
+  readonly security: Security;
+  /** In the order the description gives them, which a tool may show them in. */
+  readonly tags: readonly Use[];
+  /** The paths the API has, each with what is said of it. A path with nothing said is here too. */
+  readonly paths: readonly { readonly path: readonly TemplatePart[]; readonly item: Use }[];
+  /** Requests the provider may send that answer no call, by name. */
+  readonly webhooks: ReadonlyMap<string, Use>;
+  readonly extensions: Extensions;
+}

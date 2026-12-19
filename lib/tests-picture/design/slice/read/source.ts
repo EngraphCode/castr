@@ -21,6 +21,11 @@ import {
 } from 'js-yaml';
 import type { Event, ScalarEvent } from 'js-yaml';
 
+import { lineStarts } from '../grammar/lines.js';
+import { stepOfIndex } from '../grammar/pointer.js';
+import { yamlMajorBefore } from '../grammar/yaml-directive.js';
+import { isYamlNumber } from '../grammar/yaml-number.js';
+
 export type Result<T, E> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
 
@@ -40,26 +45,39 @@ export interface Place {
 type NotReadCase =
   'not well formed' | 'version' | 'dialect' | 'validity' | 'reference with no target';
 
+/**
+ * What a rejection says: words that are always the same, or the parts of what it says, each
+ * as data. `render/refusal.ts` makes sentences of them.
+ */
+export type Words =
+  | string
+  | { readonly says: 'a field of'; readonly part: string }
+  | { readonly says: 'the keyword'; readonly keyword: string }
+  | { readonly says: 'the type'; readonly type: string }
+  | { readonly says: 'missing'; readonly field: string }
+  | { readonly says: 'no operation'; readonly name: string }
+  | { readonly says: 'wanted'; readonly kind: SourceNode['kind'] };
+
 /** A located rejection, of exactly one of the specification's three kinds. */
 export type Rejection =
   | {
       readonly kind: 'NOT-READ';
       readonly case: NotReadCase;
       readonly place: Place;
-      readonly why: string;
+      readonly why: Words;
     }
   | {
       readonly kind: 'NOT-YET-BUILT';
-      readonly capability: string;
+      readonly capability: Words;
       readonly place: Place;
-      readonly why: string;
+      readonly why: Words;
     }
   | {
       readonly kind: 'UNEXPRESSIBLE';
       readonly from: string;
       readonly to: string;
       readonly place: Place;
-      readonly why: string;
+      readonly why: Words;
     };
 
 type Rejections = readonly [Rejection, ...Rejection[]];
@@ -95,38 +113,22 @@ export type SourceNode =
   | (Placed & { readonly kind: 'array'; readonly items: readonly SourceNode[] })
   | (Placed & { readonly kind: 'object'; readonly members: ReadonlyMap<string, SourceNode> });
 
-function unbuilt(place: Place, capability: string, why: string): Rejection {
+function unbuilt(place: Place, capability: Words, why: Words): Rejection {
   return { kind: 'NOT-YET-BUILT', capability, place, why };
 }
 
-function unread(place: Place, of: NotReadCase, why: string): Rejection {
+function unread(place: Place, of: NotReadCase, why: Words): Rejection {
   return { kind: 'NOT-READ', case: of, place, why };
 }
 
 /** The refusal of a value that Castr has not built a reading of. */
-export function notYetBuilt(node: SourceNode, capability: string, why: string): Refused {
+export function notYetBuilt(node: SourceNode, capability: Words, why: Words): Refused {
   return { ok: false, error: [unbuilt(node.place, capability, why)] };
 }
 
 /** The refusal of a document for what stands at a value, in one of the reader's five cases. */
-export function notRead(node: SourceNode, of: NotReadCase, why: string): Refused {
+export function notRead(node: SourceNode, of: NotReadCase, why: Words): Refused {
   return { ok: false, error: [unread(node.place, of, why)] };
-}
-
-const LINE_FEED = '\n';
-const CARRIAGE_RETURN = '\r';
-
-/** The offset each line starts at. LF, CRLF and CR each end a line, as YAML 1.2 has it. */
-function lineStarts(text: string): readonly number[] {
-  const starts = [0];
-  for (let at = 0; at < text.length; at += 1) {
-    const ends =
-      text[at] === LINE_FEED || (text[at] === CARRIAGE_RETURN && text[at + 1] !== LINE_FEED);
-    if (ends) {
-      starts.push(at + 1);
-    }
-  }
-  return starts;
 }
 
 type PlaceAt = (offset: number, steps: Steps) => Place;
@@ -169,9 +171,6 @@ function startOf(event: Event): number | undefined {
   }
 }
 
-/** The words `Number` reads as an infinity and YAML reads as text. */
-const INFINITY_WORDS: ReadonlySet<string> = new Set(['Infinity', '+Infinity', '-Infinity']);
-
 /**
  * The double nearest a plain scalar that is a number. The parser's tags call a number too
  * large for a double text, so one is found here, and is given as an infinity.
@@ -185,8 +184,7 @@ function numberIn(text: string): number | undefined {
   if (decimal !== NOT_RESOLVED) {
     return decimal;
   }
-  const beyond = Math.abs(Number(text)) === Infinity && !INFINITY_WORDS.has(text);
-  return beyond ? Infinity : undefined;
+  return isYamlNumber(text) ? Infinity : undefined;
 }
 
 /** The grammar a text is to be read by. */
@@ -342,7 +340,7 @@ class NodeReader {
   #items(steps: Steps): readonly SourceNode[] {
     const items: SourceNode[] = [];
     while (!this.#ended()) {
-      items.push(this.#node([...steps, String(items.length)]));
+      items.push(this.#node([...steps, stepOfIndex(items.length)]));
     }
     return items;
   }
@@ -405,30 +403,56 @@ class NodeReader {
 
 /** The levels read, as the parser counts them: the document, each collection, a scalar. */
 const DEEPEST = 512;
-const TOO_DEEP = `nesting exceeded maxDepth (${String(DEEPEST)})`;
-const TOO_NEW = 'unacceptable YAML version of the document';
 
-function refusedByParser({ reason, mark }: YAMLException, placeAt: PlaceAt): Rejection {
-  const place = placeAt(mark?.position ?? 0, []);
-  if (reason === TOO_DEEP) {
-    return unbuilt(place, 'deeper nesting', reason);
-  }
-  if (reason === TOO_NEW) {
-    return unbuilt(placeAt(0, []), OTHER_YAML, reason);
-  }
-  return unread(place, 'not well formed', reason);
-}
+/**
+ * More than the levels that can start at one character: a mapping, a list that is its first
+ * key, and a scalar. Read so much deeper, a text fails at the same place only for itself.
+ */
+const A_LITTLE_DEEPER = DEEPEST + 4;
 
-function readEvents(text: string, json: boolean, placeAt: PlaceAt): Read<SourceNode> {
+/** Reads a text's events, or gives the parser's failure. */
+function eventsOf(text: string, maxDepth: number): Result<readonly Event[], YAMLException> {
   try {
-    const events = parseEvents(text, { maxDepth: DEEPEST });
-    return new NodeReader(text, json, placeAt, events).document();
+    return { ok: true, value: parseEvents(text, { maxDepth }) };
   } catch (thrown: unknown) {
     if (!(thrown instanceof YAMLException)) {
       throw thrown;
     }
-    return { ok: false, error: [refusedByParser(thrown, placeAt)] };
+    return { ok: false, error: thrown };
   }
+}
+
+/** Whether a text failed only for its depth: read deeper, it does not fail where it did. */
+function isTooDeep(text: string, at: number | undefined): boolean {
+  const deeper = eventsOf(text, A_LITTLE_DEEPER);
+  return deeper.ok || deeper.error.mark?.position !== at;
+}
+
+/**
+ * The parser's failure as a refusal. Which it is, is found from its place and the text, and
+ * never from its words, which are for a person.
+ */
+function refusedByParser(
+  text: string,
+  { reason, mark }: YAMLException,
+  placeAt: PlaceAt,
+): Rejection {
+  const offset = mark?.position ?? 0;
+  const major = yamlMajorBefore(text, offset);
+  if (major !== undefined && major !== 1n) {
+    return unbuilt(placeAt(0, []), OTHER_YAML, reason);
+  }
+  const place = placeAt(offset, []);
+  return isTooDeep(text, mark?.position)
+    ? unbuilt(place, 'deeper nesting', reason)
+    : unread(place, 'not well formed', reason);
+}
+
+function readEvents(text: string, json: boolean, placeAt: PlaceAt): Read<SourceNode> {
+  const events = eventsOf(text, DEEPEST);
+  return events.ok
+    ? new NodeReader(text, json, placeAt, events.value).document()
+    : { ok: false, error: [refusedByParser(text, events.error, placeAt)] };
 }
 
 /**

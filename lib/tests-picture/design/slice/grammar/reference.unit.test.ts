@@ -7,11 +7,11 @@ import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 
-import { nodeAt, readPointer, targetOf } from '../read/pointer.js';
+import { nodeAt, targetOf } from '../read/pointer.js';
 import { readText } from '../read/source.js';
-import type { SourceNode, Steps, TextNode } from '../read/source.js';
+import type { SourceNode, TextNode } from '../read/source.js';
 
-import { printReference } from './reference.js';
+import { printReference, readReference } from './reference.js';
 
 /** Each name, and the last step of its reference: RFC 6901, section 6, gives most of them. */
 const NAMES: readonly (readonly [string, string])[] = [
@@ -33,16 +33,6 @@ const NAMES: readonly (readonly [string, string])[] = [
   ["-._!$&'()*+,;=:@?", "-._!$&'()*+,;=:@?"],
 ];
 
-/** The steps of a reference: its fragment's escapes are RFC 3986's, and then it is a pointer. */
-function stepsOf(reference: string): Steps {
-  const { hash } = new URL(reference, 'https://a.example/');
-  const steps = readPointer(decodeURIComponent(hash.slice(1)));
-  if (!steps.ok) {
-    throw new Error(steps.error.why);
-  }
-  return steps.value;
-}
-
 describe('a printed reference', () => {
   it.each(NAMES)('to %j escapes what the standards say, and nothing else', (name, step) => {
     expect(printReference(['$defs', name])).toBe(`#/$defs/${step}`);
@@ -54,7 +44,10 @@ describe('a printed reference', () => {
       ['$defs', name],
       ['components', 'schemas', name],
     ] as const) {
-      expect(stepsOf(printReference(steps) ?? '')).toEqual(steps);
+      expect(readReference(printReference(steps) ?? 'none')).toEqual({
+        ok: true,
+        value: { to: 'steps', steps },
+      });
     }
   });
 

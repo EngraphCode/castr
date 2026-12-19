@@ -82,7 +82,6 @@ const DOCUMENT = document({
       headers: NOTHING,
       content: [
         {
-          text: 'application/json',
           range: range('application', 'json'),
           media: use('media', name),
         },

@@ -60,11 +60,11 @@ const FORMS = {
     properties: {
       inner: { type: 'object', properties: { c: TEXT } },
       list: { type: 'array', items: { type: 'object', properties: { d: TEXT } } },
-      note: { $ref: '#/components/schemas/unstated, and named' },
+      note: { $ref: '#/components/schemas/unstated-and-named' },
     },
     required: ['inner'],
   },
-  'unstated, and named': { type: 'object', properties: { text: TEXT }, required: ['text'] },
+  'unstated-and-named': { type: 'object', properties: { text: TEXT }, required: ['text'] },
   'unstated in extra keys': {
     type: 'object',
     additionalProperties: { type: 'object', properties: { e: TEXT } },
@@ -224,7 +224,7 @@ describe('what closing an object says', () => {
         { definition: depths, steps: [] },
         { definition: depths, steps: [{ step: 'field', name: 'inner' }] },
         { definition: depths, steps: [{ step: 'field', name: 'list' }, { step: 'after' }] },
-        { definition: at(named('unstated, and named')), steps: [] },
+        { definition: at(named('unstated-and-named')), steps: [] },
         { definition: at(named('unstated in extra keys')), steps: [{ step: 'rest' }] },
       ]),
     );

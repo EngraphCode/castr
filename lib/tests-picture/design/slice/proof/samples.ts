@@ -300,6 +300,19 @@ const ANY_TYPE: readonly Json[] = [null, 7, 'zz', '7', 'true', true, [], {}];
 /** A key no schema in hand names. */
 const UNNAMED = 'unnamed';
 
+/**
+ * Texts that a free string accepts, each of which some change to a text would alter or
+ * refuse: its case, the spaces around it, its length, and the characters it is made of. The
+ * last has a letter and its accent apart, which normalising joins, and a character outside
+ * the first 65,536, which is two units of a JavaScript string.
+ */
+export const FREE_TEXTS: readonly string[] = [
+  'Mixed Case',
+  ' spaces around ',
+  'long '.repeat(1000),
+  'e\u0301 \u{1F600}',
+];
+
 function without(value: JsonObject, key: string): JsonObject {
   return Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
 }
@@ -364,12 +377,43 @@ function arrayValues(sampler: Sampler, schema: JsonObject): Values {
 function stringValues(schema: JsonObject): Values {
   const { format } = schema;
   if (format === undefined) {
-    return { good: 's', others: [''] };
+    return { good: 's', others: ['', ...FREE_TEXTS] };
   }
   if (format !== 'uri') {
     throw new Error(`the judge does not know the format ${JSON.stringify(format)}`);
   }
-  return { good: 'https://example.org/a?b=c', others: ['not a uri'] };
+  return {
+    good: 'https://example.org/a?b=c',
+    others: ['not a uri', 'https://example.org/Mixed/Case', 'urn:isbn:0451450523'],
+  };
+}
+
+/** A text's value where it is also the JSON of another type, as `'7'` is of a number. */
+function asAnotherType(text: string): readonly Json[] {
+  try {
+    const value = json(JSON.parse(text));
+    return typeof value === 'string' ? [] : [value];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Values close to a stated one, for what would accept a little more than it: the text in
+ * another case, with one character more, and as another type. A list of one text is that
+ * text to a validator that coerces.
+ */
+function nearMisses(stated: Json): readonly Json[] {
+  if (typeof stated !== 'string') {
+    return [JSON.stringify(stated)];
+  }
+  const upper = stated.toUpperCase();
+  return [
+    upper === stated ? stated.toLowerCase() : upper,
+    `${stated}x`,
+    [stated],
+    ...asAnotherType(stated),
+  ];
 }
 
 function numberValues(schema: JsonObject): Values {
@@ -417,7 +461,7 @@ function joined(several: readonly Values[]): Values {
 function typedValues(sampler: Sampler, types: readonly Json[], schema: JsonObject): Values {
   if (statesWhole(schema)) {
     const stated = 'const' in schema ? [schema['const'] ?? null] : list(schema['enum'], '`enum`');
-    return joined(stated.map((good) => ({ good, others: [] })));
+    return joined(stated.map((good) => ({ good, others: nearMisses(good) })));
   }
   return joined(types.map((type) => valuesOfType(sampler, type, schema)));
 }

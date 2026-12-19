@@ -427,7 +427,6 @@ describe('a response added to an operation', () => {
     description: 'There are no key stages',
     content: [
       {
-        text: JSON_TYPE,
         range: range('application', 'json'),
         shape: ref(at(named('error.NOT_FOUND'))),
       },

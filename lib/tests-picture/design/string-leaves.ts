@@ -5,13 +5,13 @@
  * grammar some specification defines. The last kind is what the specification forbids
  * without an exception its owner approves, so each string must be listed with its
  * reason, and a string nobody listed must fail a check. This module finds them: it reads
- * the types of `model.ts` and `boundary.ts` through the compiler and names each property that can hold a
- * string, as text itself or as the key or member of a list, set or map.
+ * every file that holds the prototype's types through the compiler and names each property
+ * that can hold a string, as text itself or as the key or member of a list, set or map.
  */
 
-import { fileURLToPath } from 'node:url';
-
 import { Node, Project, type PropertySignature, type Type } from 'ts-morph';
+
+import { addTypeFiles } from './type-files.js';
 
 function holdsString(type: Type): boolean {
   if (type.isString()) {
@@ -62,8 +62,7 @@ function nameOf(property: PropertySignature): string {
  */
 export function stringLeaves(): readonly string[] {
   const project = new Project({ compilerOptions: { strict: true } });
-  const names = ['model.ts', 'boundary.ts']
-    .map((name) => project.addSourceFileAtPath(fileURLToPath(new URL(name, import.meta.url))))
+  const names = addTypeFiles(project)
     .flatMap((file) => file.getDescendants())
     .filter((node) => Node.isPropertySignature(node))
     .filter((property) => holdsString(property.getType()))

@@ -6,9 +6,11 @@
  * one is an address of it. A schema or a name with no address is refused.
  */
 
-import type { DefinitionId, Shape, Status } from '../../model.js';
+import type { DefinitionId, Shape } from '../../model.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootCarried, RootContent, UseOf } from '../../root.js';
+import { printMediaType } from '../grammar/media-type.js';
+import { printStatus } from '../grammar/status.js';
 import { allOf, joined, mapped, notYetBuilt } from './refusal.js';
 import type { ModelPlace, Written } from './refusal.js';
 
@@ -24,24 +26,11 @@ export interface Format<T> {
   readonly share: (value: T) => T;
 }
 
-const CLASSES = { 1: '1XX', 2: '2XX', 3: '3XX', 4: '4XX', 5: '5XX' } as const;
-
 /** The kinds of part that hold a schema. */
 const HOLDERS = ['parameter', 'body', 'response', 'header', 'media'] as const;
 
 function placeOf({ id }: { readonly id: DefinitionId }): ModelPlace {
   return { definition: id, steps: [] };
-}
-
-function statusKey(on: Status): string {
-  switch (on.status) {
-    case 'code':
-      return String(on.code);
-    case 'class':
-      return CLASSES[on.hundreds];
-    case 'rest':
-      return 'default';
-  }
 }
 
 function under<T>(key: string, value: Written<T>): Written<Entry<T>> {
@@ -195,7 +184,7 @@ export class RegistryWriter<T> {
     const at = placeOf(operation);
     const entries = operation.is.responses.map(({ on, response }) => {
       const part = this.#part('response', response, at);
-      return under(statusKey(on), part.ok ? write(part.value) : part);
+      return under(printStatus(on), part.ok ? write(part.value) : part);
     });
     return this.#entries(entries, at);
   }
@@ -211,7 +200,7 @@ export class RegistryWriter<T> {
 
   #contents(content: readonly RootContent[], at: ModelPlace): Written<T> {
     return this.#entries(
-      content.map(({ text, media }) => under(text, this.#content(media, at))),
+      content.map(({ range, media }) => under(printMediaType(range), this.#content(media, at))),
       at,
     );
   }

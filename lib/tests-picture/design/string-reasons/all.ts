@@ -1,0 +1,42 @@
+/**
+ * The join of the reasons: one line for each file of types that holds a string.
+ *
+ * A file of reasons left out of here leaves its strings without a reason, which the
+ * check of the strings finds.
+ */
+
+export { ADDRESS_REASONS } from './address.js';
+export { API_REASONS } from './api.js';
+export { BODY_REASONS } from './body.js';
+export { BOUNDARIES_REASONS } from './boundaries.js';
+export { CALLBACK_REASONS } from './callback.js';
+export { CARRIED_REASONS } from './carried.js';
+export { CONSTANT_REASONS } from './constant.js';
+export { DEFINITION_REASONS } from './definition.js';
+export { EDGE_REASONS } from './edge.js';
+export { ENCODING_REASONS } from './encoding.js';
+export { EXAMPLE_REASONS } from './example.js';
+export { FOLLOW_REASONS } from './follow.js';
+export { IDENTITY_REASONS } from './identity.js';
+export { LINK_REASONS } from './link.js';
+export { MEDIA_REASONS } from './media.js';
+export { MEDIA_RANGE_REASONS } from './media-range.js';
+export { METHOD_REASONS } from './method.js';
+export { OBJECT_REASONS } from './object.js';
+export { OPERATION_REASONS } from './operation.js';
+export { PARAMETER_REASONS } from './parameter.js';
+export { PART_REASONS } from './part.js';
+export { PATH_ITEM_REASONS } from './path-item.js';
+export { PATTERN_REASONS } from './pattern.js';
+export { RECORD_REASONS } from './record.js';
+export { RESPONSE_REASONS } from './response.js';
+export { ROOT_REASONS } from './root.js';
+export { RUNTIME_REASONS } from './runtime.js';
+export { SAID_REASONS } from './said.js';
+export { SCHEME_REASONS } from './scheme.js';
+export { SECURITY_REASONS } from './security.js';
+export { SERVER_REASONS } from './server.js';
+export { SHAPE_REASONS } from './shape.js';
+export { STEP_REASONS } from './step.js';
+export { TAG_REASONS } from './tag.js';
+export { WORDS_REASONS } from './words.js';

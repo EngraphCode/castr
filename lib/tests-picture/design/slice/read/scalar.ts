@@ -93,7 +93,11 @@ export function readScalar(schema: Keywords): Shape | undefined {
   if (types === undefined || other !== undefined) {
     return other === undefined
       ? undefined
-      : schema.unbuilt(type, `the type ${other}`, 'the reader does not read this type here');
+      : schema.unbuilt(
+          type,
+          { says: 'the type', type: other },
+          'the reader does not read this type here',
+        );
   }
   if (schema.peek('const') === undefined && schema.peek('enum') === undefined) {
     return { kind: 'by-kind', kinds: readKinds(schema, types) };

@@ -4,7 +4,14 @@
  *
  * The schemas to prove are counted in the raw text (`proof/stated.ts`) and never in what
  * was read, so one the reader lost fails here. The samples are the judge's, which throws
- * where a schema has none accepted or none refused.
+ * where a schema has none accepted or none refused. A value that is accepted must also be
+ * given back as it was, so a schema that changes a value is seen as one that refuses it is.
+ *
+ * Zod and Ajv are known to differ on some texts of `uri` (SPEC-P-8). No sample is one of
+ * them: they are listed here with the places they apply to, and held to differ there.
+ *
+ * A sample shows what it tries and no more. A value added to an `enum` is seen where it is
+ * close to one that is stated (`proof/samples.ts`), and not where it is any other.
  *
  * Decisions alone do not tell apart two schemas that decide alike. Oak's three named
  * schemas do, so one of them written under the name of another is not seen here; the last
@@ -19,11 +26,13 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import {
   factory,
+  isArrayLiteralExpression,
   isCallExpression,
   isObjectLiteralExpression,
   isPropertyAccessExpression,
   isStringLiteral,
 } from 'typescript';
+import type { CallExpression, Expression, Node } from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 
@@ -41,6 +50,7 @@ import type { Change } from './proof/agree.js';
 import { judge } from './proof/samples.js';
 import { schemasIn, statedSchemas, unstatedIn } from './proof/stated.js';
 import type { StatedSchema } from './proof/stated.js';
+import { printMediaType } from './grammar/media-type.js';
 import { readDocument } from './read/boundary.js';
 import { readSchema } from './read/schema.js';
 import { readText } from './read/source.js';
@@ -131,7 +141,7 @@ function jsonSchemaOf(
     const ajv = new Ajv2020({ strict: true, strictTypes: false, ownProperties: true });
     addFormats.default(ajv);
     // As a consumer has it: after its trip through text.
-    const text = JSON.stringify(alone(written, ...address));
+    const text = JSON.stringify(given(alone(written, ...address)));
     const validate = ajv.compile(change(objectIn(JSON.parse(text)), address));
     return (value) => ({ accepted: validate(value), returned: value });
   };
@@ -169,13 +179,22 @@ function decideAll(output: Output): readonly Decided[] {
 
 const KINDS = ['component', 'parameter', 'body', 'response', 'header'] as const;
 
-function countsOf(decided: readonly Decided[], output: string): readonly object[] {
+/** How many samples there are, which are what "every sample" means here. */
+const COUNTS = [
+  { kind: 'component', schemas: 3, accepted: 108, refused: 168, disagreements: 0 },
+  { kind: 'parameter', schemas: 77, accepted: 586, refused: 1431, disagreements: 0 },
+  { kind: 'body', schemas: 1, accepted: 18, refused: 27, disagreements: 0 },
+  { kind: 'response', schemas: 124, accepted: 28405, refused: 46974, disagreements: 0 },
+  { kind: 'header', schemas: 1, accepted: 3, refused: 9, disagreements: 0 },
+  { kind: 'all', schemas: 206, accepted: 29120, refused: 48609, disagreements: 0 },
+];
+
+function countsOf(decided: readonly Decided[]): readonly object[] {
   const sum = (some: readonly Decided[], of: (one: Decided) => number): number =>
     some.reduce((total, one) => total + of(one), 0);
   return [...KINDS, 'all'].map((kind) => {
     const some = decided.filter(({ stated }) => kind === 'all' || stated.kind === kind);
     return {
-      output,
       kind,
       schemas: some.length,
       accepted: sum(some, (one) => one.accepted),
@@ -190,6 +209,88 @@ function failing(decided: readonly Decided[]): readonly string[] {
   return decided
     .filter(({ disagreements }) => disagreements.length > 0)
     .map(({ stated }) => stated.address.join(' '));
+}
+
+/** Every schema a stated one uses, those its references name included. */
+function reached({ schema }: StatedSchema): readonly JsonObject[] {
+  return schemasIn(schema).flatMap(({ schema: one }) => {
+    const { $ref } = one;
+    const named = Object.keys(COMPONENTS).find((name) => $ref === `#/components/schemas/${name}`);
+    if ($ref !== undefined && named === undefined) {
+      throw new Error('a reference names no component', { cause: $ref });
+    }
+    return named === undefined
+      ? [one]
+      : schemasIn(objectIn(COMPONENTS[named])).map((inside) => inside.schema);
+  });
+}
+
+function isFreeText({ type, ...others }: JsonObject): boolean {
+  const isText = type === 'string' || (Array.isArray(type) && type.includes('string'));
+  return isText && !['const', 'enum', 'format'].some((keyword) => keyword in others);
+}
+
+function addressesOf(stated: readonly StatedSchema[]): readonly string[] {
+  return stated.map(({ address }) => address.join(' '));
+}
+
+function addressesWith(test: (schema: JsonObject) => boolean): readonly string[] {
+  return addressesOf(STATED.filter((stated) => reached(stated).some(test)));
+}
+
+//#endregion
+//#region the known limit of `uri`
+
+/**
+ * Texts that Zod's `z.url()`, which is the WHATWG URL Standard, and Ajv's `uri`, which is
+ * RFC 3986, decide differently: whether Ajv accepts each, and whether Zod does.
+ */
+const LIMIT: readonly (readonly [string, boolean, boolean])[] = [
+  ['https://example.org/a b', false, true],
+  [' https://example.org/a ', false, true],
+  ['https://example.org/\u00e9', false, true],
+  ['https://example.org/{id}', false, true],
+  ['https://example.org/%zz', false, true],
+  ['http://', true, false],
+  ['http://example.org:99999/', true, false],
+];
+
+const JSON_TYPE = 'application/json';
+/** The places in Oak's document where the limit applies, by address and the keys from there. */
+const LIMIT_PLACES: readonly (readonly [string, string])[] = [
+  [`responses getAssetsGetLessonAssets 200 ${JSON_TYPE}`, 'properties oakUrl'],
+  ['headers getAssetsGetLessonAsset 302 Location', ''],
+  [`responses getLessonsGetLesson 200 ${JSON_TYPE}`, 'properties canonicalUrl'],
+  [`responses getLessonsGetLesson 200 ${JSON_TYPE}`, 'properties oakUrl'],
+  [`responses getLessonsSearchByTextSimilarity 200 ${JSON_TYPE}`, 'items properties oakUrl'],
+];
+
+/** A copy of a value for each place in it that holds the judge's address, with a text there. */
+function withText(value: unknown, text: string): readonly unknown[] {
+  if (value === 'https://example.org/a?b=c') {
+    return [text];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item: unknown, index) =>
+      withText(item, text).map((other) =>
+        value.map((one: unknown, at) => (at === index ? other : one)),
+      ),
+    );
+  }
+  return isJsonObject(value)
+    ? Object.entries(value).flatMap(([key, member]) =>
+        withText(member, text).map((other) => ({ ...value, [key]: other })),
+      )
+    : [];
+}
+
+/** What Ajv and an output decide of a text, at each place that holds an address. */
+function decidedOf(text: string, output: Output): readonly (readonly [boolean, boolean])[] {
+  return JUDGED.flatMap(({ stated: { address }, accepts, samples }) => {
+    // The judge's first sample is its good one, which has every key.
+    const values = withText(samples[0]?.value, text);
+    return values.map((value) => [accepts(value), output(address)(value).accepted] as const);
+  });
 }
 
 //#endregion
@@ -218,12 +319,35 @@ describe.each(OUTPUTS)('%s written of Oak’s document', (name, outputOf) => {
   it('decides every sample as Ajv does by the raw document', async () => {
     const decided = decideAll(await outputOf(CLOSED.root));
 
-    console.table(countsOf(decided, name));
+    console.table(countsOf(decided));
     expect(faultsIn(CLOSED.root)).toEqual([]);
-    expect(decided).toHaveLength(206);
     expect(decided.filter((one) => one.accepted === 0 || one.refused === 0)).toEqual([]);
     expect(decided.flatMap(({ disagreements }) => disagreements)).toEqual([]);
+    expect(countsOf(decided)).toEqual(COUNTS);
   });
+
+  it('is known to differ on 7 texts of `uri`, at 5 places, where it is Zod', async () => {
+    const output = await outputOf(CLOSED.root);
+
+    expect(LIMIT.map(([text]) => [text, decidedOf(text, output)])).toEqual(
+      LIMIT.map(([text, byAjv, byZod]) => [
+        text,
+        LIMIT_PLACES.map(() => [byAjv, name === 'Zod' ? byZod : byAjv]),
+      ]),
+    );
+  });
+});
+
+it('the known limit of `uri` applies at 5 places, and none of its texts is a sample', () => {
+  const places = STATED.flatMap(({ address, schema }) =>
+    schemasIn(schema)
+      .filter((one) => 'format' in one.schema)
+      .map(({ keys }) => [address.join(' '), keys.join(' ')]),
+  );
+  const uri = judge({ type: 'string', format: 'uri' }, {}).samples.map(({ value }) => value);
+
+  expect(places).toEqual(LIMIT_PLACES);
+  expect(LIMIT.filter(([text]) => uri.includes(text))).toEqual([]);
 });
 
 describe('the choices of Oak’s document', () => {
@@ -278,7 +402,7 @@ describe('the closures Castr supplied', () => {
     return CLOSED.root.definitions.operation.flatMap(({ is }) =>
       (is.body ? targetOf(CLOSED.root, 'body', is.body).is.content : [])
         .filter(({ media }) => isDeepStrictEqual(targetOf(CLOSED.root, 'media', media).id, id))
-        .map(({ text }) => ['bodies', is.name ?? '', text]),
+        .map(({ range }) => ['bodies', is.name ?? '', printMediaType(range)]),
     );
   }
 
@@ -294,55 +418,6 @@ describe('the closures Castr supplied', () => {
       })),
     ).toEqual(needed.map(({ address, keys }) => ({ addresses: [address], steps: keys })));
     expect(needed).toHaveLength(1);
-  });
-});
-
-/**
- * The known limit of `uri` (SPEC-P-8), which `scalar.e2e.test.ts` lists: at each address in
- * Oak's document Zod differs from Ajv on these texts, and the written JSON Schema does not.
- */
-describe('the known limit of `uri`, at each of the 5 places Oak’s document has one', () => {
-  const ADDRESS = 'https://example.org/a?b=c';
-
-  /** A copy of a value for each place that holds the judge's address, with a text there. */
-  function withText(value: unknown, text: string): readonly unknown[] {
-    if (value === ADDRESS) {
-      return [text];
-    }
-    if (Array.isArray(value)) {
-      return value.flatMap((item: unknown, index) =>
-        withText(item, text).map((other) =>
-          value.map((one: unknown, at) => (at === index ? other : one)),
-        ),
-      );
-    }
-    return isJsonObject(value)
-      ? Object.entries(value).flatMap(([key, member]) =>
-          withText(member, text).map((other) => ({ ...value, [key]: other })),
-        )
-      : [];
-  }
-
-  it.each([
-    ['a space', 'https://example.org/a b', false, true],
-    ['a letter outside ASCII', 'https://example.org/\u00e9', false, true],
-    ['braces', 'https://example.org/{id}', false, true],
-    ['a broken escape', 'https://example.org/%zz', false, true],
-    ['no host', 'http://', true, false],
-    ['a port too great', 'http://example.org:99999/', true, false],
-  ])('%s', async (_what, text, byAjv, byZod) => {
-    const [zod, jsonSchema] = [await zodOf(CLOSED.root), jsonSchemaOf(CLOSED.root)];
-    const decisions = JUDGED.flatMap(({ stated: { address }, accepts, samples }) => {
-      // The judge's first sample is its good one, which has every key.
-      const [good] = samples;
-      return withText(good?.value, text).map((value) => [
-        accepts(value),
-        zod(address)(value).accepted,
-        jsonSchema(address)(value).accepted,
-      ]);
-    });
-
-    expect(decisions).toEqual(Array.from({ length: 5 }, () => [byAjv, byZod, byAjv]));
   });
 });
 
@@ -452,10 +527,104 @@ const USES_NOT_FOUND = STATED.filter(
   ({ address, schema }) => address[1] === 'error.NOT_FOUND' || isDeepStrictEqual(schema, REFERENCE),
 );
 
-const addressesOf = (stated: readonly StatedSchema[]): readonly string[] =>
-  stated.map(({ address }) => address.join(' '));
+/** Puts something else in place of each call of some of Zod's builders. It may hold the call. */
+function callsBecome(
+  names: readonly string[],
+  change: (call: CallExpression) => Expression,
+): Change {
+  const met = new WeakSet<Node>();
+  return (node) => {
+    if (
+      met.has(node) ||
+      !isCallExpression(node) ||
+      !isPropertyAccessExpression(node.expression) ||
+      !names.includes(node.expression.name.text)
+    ) {
+      return undefined;
+    }
+    met.add(node);
+    return change(node);
+  };
+}
+
+function method(on: Expression, name: string, ...args: readonly Expression[]): CallExpression {
+  return factory.createCallExpression(
+    factory.createPropertyAccessExpression(on, name),
+    undefined,
+    args,
+  );
+}
+
+/** A written schema of listed texts with one more, made from the last of them. */
+function withOneMore(other: (text: string) => string): (call: CallExpression) => Expression {
+  return ({ arguments: [stated] }) => {
+    const texts = stated && isArrayLiteralExpression(stated) ? stated.elements : [stated];
+    const all = texts.map((text) => {
+      if (text === undefined || !isStringLiteral(text)) {
+        throw new Error('the break knows listed texts only');
+      }
+      return text.text;
+    });
+    const more = [...all, ...all.slice(-1).map(other)];
+    return method(
+      factory.createIdentifier('z'),
+      'enum',
+      factory.createArrayLiteralExpression(more.map((text) => factory.createStringLiteral(text))),
+    );
+  };
+}
 
 //#endregion
+
+describe('a written Zod module that changes a text, or refuses one, is seen in each schema with a free one', () => {
+  const free = addressesWith(isFreeText);
+
+  it.each<readonly [string, (call: CallExpression) => Expression]>([
+    ['in lower case', (call) => method(call, 'toLowerCase')],
+    ['without the spaces around it', (call) => method(call, 'trim')],
+    ['normalised', (call) => method(call, 'normalize')],
+    [
+      'of 4,999 characters at most',
+      (call) => method(call, 'max', factory.createNumericLiteral(4999)),
+    ],
+  ])('%s', async (_what, change) => {
+    const output = await zodOf(CLOSED.root, (text) =>
+      broken(text, callsBecome(['string'], change)),
+    );
+    const found = failing(decideAll(output));
+
+    expect(found).toEqual(free);
+    expect(found).toHaveLength(146);
+  });
+});
+
+describe('a written Zod module that accepts more than the listed texts is seen in each schema with a list', () => {
+  const listed = addressesWith((schema) => 'enum' in schema || 'const' in schema);
+
+  it.each<readonly [string, (call: CallExpression) => Expression]>([
+    ['one in another case', withOneMore((text) => text.toUpperCase())],
+    ['one with a character more', withOneMore((text) => `${text}x`)],
+    [
+      'one as another type',
+      (call) =>
+        method(
+          method(
+            factory.createPropertyAccessExpression(factory.createIdentifier('z'), 'coerce'),
+            'string',
+          ),
+          'pipe',
+          call,
+        ),
+    ],
+  ])('%s', async (_what, change) => {
+    const breaks = callsBecome(['enum', 'literal'], change);
+    const output = await zodOf(CLOSED.root, (text) => broken(text, breaks));
+    const found = failing(decideAll(output));
+
+    expect(found).toEqual(listed);
+    expect(found).toHaveLength(48);
+  });
+});
 
 describe('the request body left open is seen, and nothing else is', () => {
   const body = STATED.filter(({ kind }) => kind === 'body');

@@ -33,7 +33,8 @@ import type {
   Shape,
   TemplatePart,
 } from './model.js';
-import { readTemplate } from './slice/read/path-template.js';
+import { printMediaType, readMediaType } from './slice/grammar/media-type.js';
+import { readTemplate } from './slice/grammar/path-template.js';
 
 /** The kinds of thing a document defines: a shape, or one of the kinds of part. */
 export type Kind = 'shape' | Part['part'];
@@ -69,8 +70,7 @@ type RootSecurity = readonly (readonly RootRequired[])[];
 
 /** One entry of a body's or a response's content. */
 export interface RootContent {
-  /** The media type's own text, which a writer keys the entry by. `range` is its parts. */
-  readonly text: string;
+  /** The media type, in parts. A writer keys the entry by the text they print as. */
   readonly range: MediaRange;
   readonly media: UseOf<'media'>;
 }
@@ -311,7 +311,8 @@ type Fault =
       readonly fault: 'template of another server';
       readonly template: string;
       readonly address: readonly TemplatePart[];
-    };
+    }
+  | { readonly fault: 'no media type'; readonly range: MediaRange };
 
 /** The members of a list that are equal to an earlier one, each said once. */
 function repeated<T>(list: readonly T[]): readonly T[] {
@@ -386,6 +387,21 @@ function serversOfOthers({ entry, definitions }: Root): readonly Fault[] {
     .map(({ template, address }) => ({ fault: 'template of another server', template, address }));
 }
 
+/** The media types, of a content or of what carries a value, whose parts no text has. */
+function rangesOfNothing({ definitions }: Root): readonly Fault[] {
+  const { body, response, parameter, header } = definitions;
+  const carried = [...parameter, ...header].map(({ is }) => is.carried);
+  return [
+    ...[...body, ...response].flatMap(({ is }) => is.content),
+    ...carried.filter((one) => one.by === 'media'),
+  ]
+    .filter(({ range }) => {
+      const read = readMediaType(printMediaType(range));
+      return !read.ok || !isDeepStrictEqual(read.value, range);
+    })
+    .map(({ range }) => ({ fault: 'no media type', range }));
+}
+
 function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
   const read = readTemplate(template);
   return read.ok && isDeepStrictEqual(read.value.path, parts);
@@ -393,8 +409,7 @@ function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
 
 /**
  * Every way in which a document does not hold together. A reader's caller asks this before
- * it relies on the document. One way is not looked for: a content entry's
- * text that is not its range, because nothing here reads the grammar of a media type.
+ * it relies on the document.
  */
 export function faultsIn(root: Root): readonly Fault[] {
   return [
@@ -404,5 +419,6 @@ export function faultsIn(root: Root): readonly Fault[] {
     ...resourcesNotHeld(root),
     ...templatesOfOthers(root),
     ...serversOfOthers(root),
+    ...rangesOfNothing(root),
   ];
 }

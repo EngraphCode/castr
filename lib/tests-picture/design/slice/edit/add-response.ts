@@ -12,8 +12,6 @@ interface NewResponse {
   readonly on: Status;
   readonly description: string;
   readonly content: readonly {
-    /** The media type's own text. `range` is its parts. */
-    readonly text: string;
     readonly range: MediaRange;
     /** A shape, or a reference to a schema the document names. */
     readonly shape: Shape;
@@ -48,9 +46,9 @@ export function addResponse(
     is: {
       description,
       headers: new Map(),
-      content: content.map(({ text, range }) => {
+      content: content.map(({ range }) => {
         const held = { ...id, place: [...place, { step: 'media', range } as const] };
-        return { text, range, media: { edge: edgeTo('media', held) } };
+        return { range, media: { edge: edgeTo('media', held) } };
       }),
       follows: new Map(),
       extensions: new Map(),

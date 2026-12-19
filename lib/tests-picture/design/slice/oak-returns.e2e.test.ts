@@ -256,7 +256,24 @@ describe('the comparison sees what the model or its writer lost', () => {
     });
     const schema = [...FIRST, 'responses', '400', 'content', 'application/json', 'schema'];
 
-    expect(places(ROOT, inPlace)[0]).toEqual([...schema, '$ref']);
+    const found = places(ROOT, inPlace);
+
+    // The reference is gone, and every keyword of the schema it named stands in its place.
+    expect(found).toHaveLength(8);
+    expect(new Set(found.map((at) => JSON.stringify(at)))).toEqual(
+      new Set(
+        [
+          '$ref',
+          'type',
+          'title',
+          'description',
+          'examples',
+          'properties',
+          'required',
+          'additionalProperties',
+        ].map((keyword) => JSON.stringify([...schema, keyword])),
+      ),
+    );
   });
 
   it('a description inside a schema', () => {

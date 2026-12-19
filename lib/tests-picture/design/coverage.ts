@@ -5,623 +5,86 @@
  * kind, or says the kind decides how a document is read and is held nowhere, or cites the
  * clause of the specification that puts it outside the model, or says plainly that it is
  * owed. `coverage.e2e.test.ts` recomputes the lists of kinds and fails on a kind with no
- * entry, an entry for a kind that is gone, and an entry naming an element the prototype
- * does not have.
+ * entry or with two, an entry for a kind that is gone, and an entry naming an element the
+ * prototype does not have.
  *
- * So far: the keywords and the type values of JSON Schema Draft 2020-12 and Draft-07, the
- * four names the 2020-12 dialect constrains outside its vocabularies, Zod's schema
- * definitions and checks, and the rows of the JSON Schema hand list that say what a model
- * must hold. the objects and fields of an OpenAPI document, and the rows of the OpenAPI hand list
- * that say what a model must hold, and Zod's formats, which are all owed.
+ * The entries are in `coverage-map/settled/`, one file for each format, and in
+ * `coverage-map/groups/`, one file for each group of kinds the model owes. A group is what one
+ * unit of the plan builds, whatever formats it touches. This file only joins them.
+ *
+ * The lists are the keywords and the type values of JSON Schema Draft 2020-12 and
+ * Draft-07, the four names the 2020-12 dialect constrains outside its vocabularies, Zod's
+ * schema definitions and checks, the objects and fields of an OpenAPI document, the
+ * vocabulary OpenAPI adds to a schema, and the rows of the JSON Schema and the OpenAPI hand
+ * lists that say what a model must hold, or what an absence means. The other rows of those
+ * lists say how a document is read, written or judged, or that the text leaves a thing
+ * undefined, and have no entry. Zod's formats are all owed, under one entry.
  */
 
-/** What the prototype does with one kind. */
-export type Coverage =
-  /** Held by these elements, each a name `elements()` gives. */
-  | { readonly held: readonly string[] }
-  /** Decides how a document is read. The model holds what was read, not this. */
-  | { readonly reading: string }
-  /** Outside the model, by this clause of the specification. */
-  | { readonly refused: string }
-  /** Not yet held, and not refused. */
-  | { readonly owed: string };
+import { COMBINED_ANNOTATIONS } from './coverage-map/groups/combined-annotations.js';
+import { CONTENT } from './coverage-map/groups/content.js';
+import { DISCRIMINATOR } from './coverage-map/groups/discriminator.js';
+import { DOCUMENTS_AND_DATA } from './coverage-map/groups/documents-and-data.js';
+import { EXTENSIONS_AND_EXAMPLES } from './coverage-map/groups/extensions-and-examples.js';
+import { FORMATS } from './coverage-map/groups/formats.js';
+import { FORMS_OF_DATA } from './coverage-map/groups/forms-of-data.js';
+import { NOTES_AND_LINKS } from './coverage-map/groups/notes-and-links.js';
+import { PLACES_AND_ABSENCES } from './coverage-map/groups/places-and-absences.js';
+import { UNDEFINED_KEYWORDS } from './coverage-map/groups/undefined-keywords.js';
+import { XML } from './coverage-map/groups/xml.js';
+import { ZOD_ONLY } from './coverage-map/groups/zod-only.js';
+import type { Coverage, Group, KindsByList, ListName, Placed } from './coverage-map/kinds.js';
+import { SETTLED_JSON_SCHEMA } from './coverage-map/settled/json-schema.js';
+import { SETTLED_OPENAPI } from './coverage-map/settled/openapi.js';
+import { SETTLED_ZOD } from './coverage-map/settled/zod.js';
 
-const WHEN = { held: ['Shape[when]'] } as const;
-const LEAST_OR_MOST = { held: ['NumberPart.least', 'NumberPart.most', 'Bound.exclusive'] } as const;
+export type { Coverage } from './coverage-map/kinds.js';
 
-/** Keywords that mean the same in both drafts. */
-const SHARED: Readonly<Record<string, Coverage>> = {
-  $id: { held: ['Resource.id', 'Definition.aliases'] },
-  $schema: { reading: 'names the dialect a resource is read under' },
-  $ref: { held: ['Shape[reference]', 'Edge.target'] },
-  $comment: { owed: 'a note for whoever maintains the schema; no element' },
-  items: { held: ['ArrayPart.after', 'ArrayPart.positions'] },
-  contains: { held: ['ArrayPart.contains'] },
-  additionalProperties: { held: ['ObjectPart.rest'] },
-  properties: { held: ['ObjectPart.fields'] },
-  patternProperties: { held: ['ObjectPart.patterns'] },
-  propertyNames: { held: ['ObjectPart.names'] },
-  if: WHEN,
-  then: WHEN,
-  else: WHEN,
-  allOf: { held: ['Shape[all]'] },
-  anyOf: { held: ['Shape[some]'] },
-  oneOf: { held: ['Shape[one]'] },
-  not: { held: ['Shape[not]'] },
-  type: { held: ['ByKind', 'NumberPart.whole'] },
-  const: { held: ['Shape[values]'] },
-  enum: { held: ['Shape[values]'] },
-  multipleOf: { held: ['NumberPart.multipleOf'] },
-  maximum: LEAST_OR_MOST,
-  exclusiveMaximum: LEAST_OR_MOST,
-  minimum: LEAST_OR_MOST,
-  exclusiveMinimum: LEAST_OR_MOST,
-  maxLength: { held: ['StringPart.length'] },
-  minLength: { held: ['StringPart.length'] },
-  pattern: { held: ['StringPart.patterns'] },
-  maxItems: { held: ['ArrayPart.length'] },
-  minItems: { held: ['ArrayPart.length'] },
-  uniqueItems: { held: ['ArrayPart.distinct'] },
-  maxProperties: { held: ['ObjectPart.count'] },
-  minProperties: { held: ['ObjectPart.count'] },
-  required: { held: ['ObjectPart.required', 'Field.presence'] },
-  format: { owed: 'held on number and string parts only; a format may stand on any kind' },
-  contentEncoding: { owed: 'no element' },
-  contentMediaType: { owed: 'no element' },
-  title: { held: ['Said.title'] },
-  description: { held: ['Said.description'] },
-  default: { held: ['Said.default'] },
-  readOnly: { held: ['Said.direction'] },
-  writeOnly: { held: ['Said.direction'] },
-  examples: { held: ['Said.examples'] },
-};
+/** Every group of kinds the model owes. */
+export const GROUPS: readonly Group[] = [
+  EXTENSIONS_AND_EXAMPLES,
+  NOTES_AND_LINKS,
+  FORMATS,
+  CONTENT,
+  DISCRIMINATOR,
+  XML,
+  ZOD_ONLY,
+  COMBINED_ANNOTATIONS,
+  UNDEFINED_KEYWORDS,
+  DOCUMENTS_AND_DATA,
+  FORMS_OF_DATA,
+  PLACES_AND_ABSENCES,
+];
 
-export const DRAFT_2020_12: Readonly<Record<string, Coverage>> = {
-  ...SHARED,
-  $anchor: { held: ['Definition.aliases'] },
-  $dynamicRef: { held: ['Shape[reference-in-scope]'] },
-  $dynamicAnchor: { held: ['Resource.dynamicAnchors'] },
-  $vocabulary: { reading: 'in a meta-schema, names the vocabularies a dialect has' },
-  $defs: { held: ['Definition', 'Step[named]'] },
-  prefixItems: { held: ['ArrayPart.positions'] },
-  dependentSchemas: WHEN,
-  dependentRequired: WHEN,
-  unevaluatedItems: { held: ['Shape[rest-of].items'] },
-  unevaluatedProperties: { held: ['Shape[rest-of].keys'] },
-  maxContains: { held: ['ArrayPart.contains'] },
-  minContains: { held: ['ArrayPart.contains'] },
-  contentSchema: { owed: 'no element' },
-  deprecated: { held: ['Said.deprecated'] },
-};
+/** What is settled, by its format. A settled kind is owed nothing. */
+export const SETTLED: readonly (readonly [string, KindsByList])[] = [
+  ['settled JSON Schema', SETTLED_JSON_SCHEMA],
+  ['settled OpenAPI', SETTLED_OPENAPI],
+  ['settled Zod', SETTLED_ZOD],
+];
 
-export const DRAFT_07: Readonly<Record<string, Coverage>> = {
-  ...SHARED,
-  additionalItems: { held: ['ArrayPart.after'] },
-  definitions: { held: ['Definition', 'Step[named]'] },
-  dependencies: WHEN,
-};
+const PARTS: readonly (readonly [string, KindsByList])[] = [
+  ...SETTLED,
+  ...GROUPS.map(({ unit, kinds }) => [unit, kinds] as const),
+];
 
-/** The values of `type`, the same seven in both drafts. */
-export const TYPE_VALUES: Readonly<Record<string, Coverage>> = {
-  array: { held: ['ByKind.array'] },
-  boolean: { held: ['ByKind.boolean'] },
-  integer: { held: ['ByKind.number', 'NumberPart.whole'] },
-  null: { held: ['ByKind.null'] },
-  number: { held: ['ByKind.number'] },
-  object: { held: ['ByKind.object'] },
-  string: { held: ['ByKind.string'] },
-};
+/** Every entry for a kind of one list, and the part of the map it is in. */
+export function entriesOf(list: ListName): readonly (Placed & { readonly entry: Coverage })[] {
+  return PARTS.flatMap(([part, kinds]) =>
+    Object.entries(kinds[list] ?? {}).map(([kind, entry]) => ({ kind, part, entry })),
+  );
+}
 
-/** Names the 2020-12 dialect constrains that are keywords of none of its vocabularies. */
-export const DIALECT_2020_12_OWN_NAMES: Readonly<Record<string, Coverage>> = {
-  definitions: { held: ['Step[data]'] },
-  dependencies: { owed: 'a name that is not a keyword, with a value: no element for one' },
-  $recursiveAnchor: { owed: 'a name that is not a keyword, with a value: no element for one' },
-  $recursiveRef: { owed: 'a name that is not a keyword, with a value: no element for one' },
-};
+function mapOf(list: ListName): Readonly<Record<string, Coverage>> {
+  return Object.fromEntries(entriesOf(list).map(({ kind, entry }) => [kind, entry]));
+}
 
-const OUTSIDE_VALUES = { refused: 'SPEC-P-5, by Appendix A: not in the value domain' } as const;
-const AUTHOR_CODE = { refused: 'SPEC-P-2, by Appendix A: a function its author supplied' } as const;
-const CHANGES_VALUE = {
-  refused: 'SPEC-P-2: what it produces differs by more than a default or a dropped key',
-} as const;
-/** Outside the model by a clause, for a construct Appendix A's table has no row for yet. */
-const NO_ROW_VALUES = {
-  refused: 'SPEC-P-5: not in the value domain; Appendix A has no row for it, and is owed one',
-} as const;
-const NO_ROW_CODE = {
-  refused:
-    'SPEC-P-2: a function its author supplied; Appendix A has no row for it, and is owed one',
-} as const;
-const SIZE = { refused: 'SPEC-P-5, by Appendix A: a check on a set, a map or a file' } as const;
-
-/** Zod's schema definitions, by the name of the type that declares each. */
-export const ZOD_SCHEMAS: Readonly<Record<string, Coverage>> = {
-  $ZodAny: { held: ['Shape[every]'] },
-  $ZodArray: { held: ['ByKind.array', 'ArrayPart.after'] },
-  $ZodBigInt: OUTSIDE_VALUES,
-  $ZodBigIntFormat: OUTSIDE_VALUES,
-  $ZodBoolean: { held: ['ByKind.boolean'] },
-  $ZodCatch: CHANGES_VALUE,
-  $ZodCodec: AUTHOR_CODE,
-  $ZodCustom: AUTHOR_CODE,
-  $ZodCustomStringFormat: NO_ROW_CODE,
-  $ZodDate: OUTSIDE_VALUES,
-  $ZodDefault: { held: ['Shape[absent-becomes]'] },
-  $ZodDiscriminatedUnion: { owed: 'a choice decided by one key has no element yet' },
-  $ZodEnum: { owed: 'held as `Shape[values]`, which loses the names of the entries' },
-  $ZodExactOptional: { owed: 'a key that may be absent and may not be `undefined`' },
-  $ZodFile: OUTSIDE_VALUES,
-  $ZodFunction: NO_ROW_VALUES,
-  $ZodIntersection: { held: ['Shape[all].unknownKeys'] },
-  $ZodLazy: { held: ['Shape[reference]', 'Edge.target', 'Definition'] },
-  $ZodLiteral: { held: ['Shape[values]', 'Constant'] },
-  $ZodMap: OUTSIDE_VALUES,
-  $ZodNaN: OUTSIDE_VALUES,
-  $ZodNever: { held: ['Shape[none]'] },
-  $ZodNonOptional: { owed: 'refuses absence after a default has filled it: no element' },
-  $ZodNull: { held: ['ByKind.null'] },
-  $ZodNullable: { held: ['ByKind.null'] },
-  $ZodNumber: { owed: 'held as `ByKind.number`, which is exact; Zod tests a double' },
-  $ZodNumberFormat: { owed: 'a number format carries bounds and wholeness, not a name alone' },
-  $ZodObject: { held: ['ByKind.object', 'ObjectPart.fields', 'ObjectPart.rest', 'Field.presence'] },
-  $ZodOptional: { held: ['Field.presence'] },
-  $ZodPipe: AUTHOR_CODE,
-  $ZodPrefault: { held: ['Shape[absent-becomes].checked'] },
-  $ZodPreprocess: AUTHOR_CODE,
-  $ZodPromise: NO_ROW_VALUES,
-  $ZodReadonly: { owed: 'freezes what it produces, which no JSON value shows: no element' },
-  $ZodRecord: { owed: 'held as fields or patterns with a rest; a number key schema is not' },
-  $ZodSet: OUTSIDE_VALUES,
-  $ZodString: { held: ['ByKind.string'] },
-  $ZodStringFormat: { owed: 'a format carries parameters and a pattern, not a name alone' },
-  $ZodSuccess: CHANGES_VALUE,
-  $ZodSymbol: OUTSIDE_VALUES,
-  $ZodTemplateLiteral: { owed: 'the parts of a template have no element' },
-  $ZodTransform: AUTHOR_CODE,
-  $ZodTuple: { held: ['ArrayPart.positions', 'ArrayPart.after'] },
-  $ZodUndefined: OUTSIDE_VALUES,
-  $ZodUnion: { held: ['Shape[first]'] },
-  $ZodUnknown: { held: ['Shape[every]'] },
-  $ZodVoid: OUTSIDE_VALUES,
-  $ZodXor: { held: ['Shape[one]'] },
-};
-
-/** Zod's checks, by the name of the type that declares each. */
-export const ZOD_CHECKS: Readonly<Record<string, Coverage>> = {
-  $ZodCheckBigIntFormat: OUTSIDE_VALUES,
-  $ZodCheckGreaterThan: { held: ['NumberPart.least', 'Bound.exclusive'] },
-  $ZodCheckLengthEquals: { held: ['StringPart.length', 'ArrayPart.length'] },
-  $ZodCheckLessThan: { held: ['NumberPart.most', 'Bound.exclusive'] },
-  $ZodCheckMaxLength: { held: ['StringPart.length', 'ArrayPart.length'] },
-  $ZodCheckMaxSize: SIZE,
-  $ZodCheckMimeType: SIZE,
-  $ZodCheckMinLength: { held: ['StringPart.length', 'ArrayPart.length'] },
-  $ZodCheckMinSize: SIZE,
-  $ZodCheckMultipleOf: {
-    owed: 'held exactly as `NumberPart.multipleOf`; Zod tests within a tolerance',
-  },
-  $ZodCheckNumberFormat: { owed: 'a number format carries bounds and wholeness, not a name alone' },
-  $ZodCheckOverwrite: AUTHOR_CODE,
-  $ZodCheckProperties: { owed: 'a check on a property of the value: no element' },
-  $ZodCheckProperty: { owed: 'a check on a property of the value: no element' },
-  $ZodCheckSizeEquals: SIZE,
-  $ZodCheckStringFormat: { owed: 'a format carries parameters and a pattern, not a name alone' },
-};
-
-/**
- * The rows of the JSON Schema hand list whose disposition is that the model holds
- * something, or that an absent keyword has a meaning. The other rows say how a document
- * is read, written or judged, or that the text leaves a thing undefined, and have no
- * entry here.
- */
-export const JSON_SCHEMA_TEXT: Readonly<Record<string, Coverage>> = {
-  'JT-001': {
-    reading: 'the dialect decides how a resource is read; the model holds what was read',
-  },
-  'JT-003': { held: ['ByKind', 'Exact', 'Constant'] },
-  'JT-004': { held: ['Exact'] },
-  'JT-006': { held: ['NumberPart.whole'] },
-  'JT-007': { held: ['Constant'] },
-  'JT-008': { refused: 'SPEC-P-5: a value outside the six kinds is outside the value domain' },
-  'JT-009': { held: ['Shape[every]', 'Shape[none]'] },
-  'JT-010': { held: ['Shape[every]', 'Shape[none]'] },
-  'JT-011': { held: ['Shape[all]', 'Shape[rest-of]'] },
-  'JT-012': { reading: 'the category of a keyword decides what a reader makes of it' },
-  'JT-014': { held: ['Resource.id', 'Definition.aliases'] },
-  'JT-018': { held: ['Resource', 'Shape[reference-in-scope]'] },
-  'JT-020': { held: ['Shape[rest-of]'] },
-  'JT-021': { held: ['ObjectPart.rest', 'ArrayPart.after'] },
-  'JT-022': { held: ['Shape'] },
-  'JT-023': { held: ['ByKind'] },
-  'JT-024': { held: ['Shape[said]'] },
-  'JT-025': { owed: 'several values of one annotation at one place: no combining rule' },
-  'JT-026': { owed: 'where in a schema an annotation came from: no element' },
-  'JT-027': {
-    owed: 'an annotation reached across a reference told from one beside it: no element',
-  },
-  'JT-028': { held: ['Shape[reference]'] },
-  'JT-029': { held: ['Definition'] },
-  'JT-034': { held: ['Resource.id'] },
-  'JT-037': { held: ['Definition.aliases'] },
-  'JT-039': { held: ['Shape[reference]', 'Shape[all]'] },
-  'JT-040': { held: ['Shape[reference-in-scope]', 'Resource.dynamicAnchors'] },
-  'JT-041': { owed: 'a comment a tool may remove: no element' },
-  'JT-043': { held: ['Definition.aliases'] },
-  'JT-046': { reading: 'each embedded resource is read under its own dialect' },
-  'JT-047': { held: ['Definition', 'Resource'] },
-  'JT-050': { held: ['ObjectPart.rest', 'ArrayPart.after', 'ArrayPart.contains'] },
-  'JT-051': {
-    owed: 'the branches of a composition are a list in the prototype; the text gives them no order',
-  },
-  'JT-052': { held: ['Shape[all]', 'Shape[some]', 'Shape[one]'] },
-  'JT-053': { held: ['Shape[not]'] },
-  'JT-054': { held: ['Shape[when]'] },
-  'JT-055': { held: ['Shape[when]'] },
-  'JT-056': { held: ['ArrayPart.positions'] },
-  'JT-057': { held: ['ArrayPart.after'] },
-  'JT-058': { held: ['ArrayPart.contains'] },
-  'JT-059': { held: ['ObjectPart.fields'] },
-  'JT-060': { held: ['ObjectPart.patterns'] },
-  'JT-061': { held: ['ObjectPart.rest'] },
-  'JT-062': { held: ['ObjectPart.names'] },
-  'JT-063': { held: ['Shape[rest-of]'] },
-  'JT-064': { held: ['Shape[rest-of].items'] },
-  'JT-065': { held: ['Shape[rest-of].keys'] },
-  'JT-066': { held: ['Shape[rest-of]'] },
-  'JT-067': { held: ['Shape[reference]'] },
-  'JT-071': { held: ['Exact', 'Constant'] },
-  'JT-073': { held: ['ObjectPart.required'] },
-  'JT-074': { held: ['ByKind', 'NumberPart.whole'] },
-  'JT-075': { held: ['Shape[values]'] },
-  'JT-076': { held: ['Shape[values]'] },
-  'JT-077': { held: ['NumberPart.multipleOf'] },
-  'JT-078': { held: ['NumberPart.least', 'NumberPart.most', 'Bound.exclusive'] },
-  'JT-079': { held: ['StringPart.length'] },
-  'JT-080': { held: ['StringPart.length', 'ArrayPart.length', 'ObjectPart.count'] },
-  'JT-081': { held: ['ArrayPart.distinct'] },
-  'JT-082': { held: ['ArrayPart.contains'] },
-  'JT-083': { held: ['ObjectPart.required'] },
-  'JT-084': { held: ['Shape[when]'] },
-  'JT-085': { owed: 'the kinds a format applies to: a format is on number and string parts only' },
-  'JT-086': { held: ['Format.asserted'] },
-  'JT-087': { owed: 'a format no tool knows: the set of formats is closed' },
-  'JT-094': { owed: 'the content keywords: no element' },
-  'JT-096': { owed: 'the content keywords: no element' },
-  'JT-097': { held: ['Said.title', 'Said.description', 'Said.default'] },
-  'JT-098': { owed: 'several `deprecated` values at one place: no combining rule' },
-  'JT-099': { owed: 'several directions at one place: no combining rule' },
-  'JT-100': { owed: 'the examples of several schemas at one place: no combining rule' },
-  'JT-103': { held: ['Shape[said]'] },
-  'JT-105': { reading: 'the category of a keyword decides what a reader makes of it' },
-  'JT-109': { held: ['Resource.id'] },
-  'JT-113': { held: ['ObjectPart.rest', 'ArrayPart.after'] },
-  'JT-114': { owed: 'the content keywords: no element' },
-  'JT-115': { held: ['Shape[not]', 'Shape[said]'] },
-  'JT-118': { held: ['Shape[values]'] },
-  'JT-119': { held: ['Shape[values]'] },
-  'JT-120': { held: ['Bound.exclusive'] },
-  'JT-121': { held: ['ArrayPart.after', 'ArrayPart.positions'] },
-  'JT-122': { held: ['ArrayPart.after'] },
-  'JT-123': { held: ['ArrayPart.contains'] },
-  'JT-124': { held: ['ObjectPart.rest'] },
-  'JT-125': { held: ['Shape[when]'] },
-  'JT-126': { owed: 'a format no tool knows: the set of formats is closed' },
-  'JT-130': { owed: 'the content keywords: no element' },
-  'JT-132': { owed: 'the content keywords: no element' },
-  'JT-133': { held: ['Definition'] },
-  'JT-134': { owed: 'several directions at one place: no combining rule' },
-};
-
-/**
- * The objects of an OpenAPI document, by object and field. `object[key]` is the keys an
- * object's other entries are held under, and `object[x-]` is the fields no format defines
- * that the object admits. The map serves 3.1 and 3.2: every kind of 3.1 is one of 3.2's.
- */
-export const OPENAPI: Readonly<Record<string, Coverage>> = {
-  'openapi.$self': { held: ['ResourceId.resource'] },
-  'openapi.components': { held: ['PartDefinition', 'Definition'] },
-  'openapi.externalDocs': { held: ['Api.more'] },
-  'openapi.info': { held: ['Api'] },
-  'openapi.jsonSchemaDialect': {
-    reading: 'names the dialect a schema with no `$schema` is read under',
-  },
-  'openapi.openapi': { reading: 'names the version of the format the document is read as' },
-  'openapi.paths': { held: ['Api.paths'] },
-  'openapi.security': { held: ['Api.security'] },
-  'openapi.servers': { held: ['Api.servers'] },
-  'openapi.tags': { held: ['Api.tags'] },
-  'openapi.webhooks': { held: ['Api.webhooks'] },
-  'openapi[x-]': { held: ['Api.extensions'] },
-  'info.contact': { held: ['Api.contact'] },
-  'info.description': { held: ['Words.description'] },
-  'info.license': { held: ['Api.licence'] },
-  'info.summary': { held: ['Words.summary'] },
-  'info.termsOfService': { held: ['Api.terms'] },
-  'info.title': { held: ['Api.title'] },
-  'info.version': { held: ['Api.version'] },
-  'info[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'contact.email': { held: ['Api.contact'] },
-  'contact.name': { held: ['Api.contact'] },
-  'contact.url': { held: ['Api.contact'] },
-  'contact[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'license.identifier': { held: ['Api.licence'] },
-  'license.name': { held: ['Api.licence'] },
-  'license.url': { held: ['Api.licence'] },
-  'license[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'server.description': { held: ['Server.description'] },
-  'server.name': { held: ['Server.name'] },
-  'server.url': { held: ['Server.template', 'Server.address', 'TemplatePart'] },
-  'server.variables': { held: ['Server.variables'] },
-  'server[x-]': { held: ['Server.extensions'] },
-  'server-variable.default': { held: ['Server.variables'] },
-  'server-variable.description': { held: ['Server.variables'] },
-  'server-variable.enum': { held: ['Server.variables'] },
-  'server-variable[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'components.callbacks': { held: ['Part[callback]'] },
-  'components.examples': { held: ['Part[example]'] },
-  'components.headers': { held: ['Part[header]'] },
-  'components.links': { held: ['Part[follow]'] },
-  'components.mediaTypes': { held: ['Part[media]'] },
-  'components.parameters': { held: ['Part[parameter]'] },
-  'components.pathItems': { held: ['Part[path-item]'] },
-  'components.requestBodies': { held: ['Part[body]'] },
-  'components.responses': { held: ['Part[response]'] },
-  'components.schemas': { held: ['Definition'] },
-  'components.securitySchemes': { held: ['Part[scheme]'] },
-  'components[key]': { held: ['PartDefinition.aliases', 'Definition.aliases'] },
-  'components[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'paths[key]': { held: ['Api.paths', 'TemplatePart'] },
-  'paths[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'path-item.$ref': { held: ['Use.edge'] },
-  'path-item.additionalOperations': { held: ['Method[other]'] },
-  'path-item.delete': { held: ['PathItem.operations', 'Method'] },
-  'path-item.get': { held: ['PathItem.operations', 'Method'] },
-  'path-item.head': { held: ['PathItem.operations', 'Method'] },
-  'path-item.options': { held: ['PathItem.operations', 'Method'] },
-  'path-item.patch': { held: ['PathItem.operations', 'Method'] },
-  'path-item.post': { held: ['PathItem.operations', 'Method'] },
-  'path-item.put': { held: ['PathItem.operations', 'Method'] },
-  'path-item.query': { held: ['PathItem.operations', 'Method'] },
-  'path-item.trace': { held: ['PathItem.operations', 'Method'] },
-  'path-item.description': { held: ['Words.description'] },
-  'path-item.summary': { held: ['Words.summary'] },
-  'path-item.parameters': { held: ['PathItem.parameters'] },
-  'path-item.servers': { held: ['PathItem.servers'] },
-  'path-item[x-]': { held: ['PathItem.extensions'] },
-  'operation.callbacks': { held: ['Operation.callbacks'] },
-  'operation.deprecated': { held: ['Operation.deprecated'] },
-  'operation.description': { held: ['Words.description'] },
-  'operation.externalDocs': { held: ['Operation.more'] },
-  'operation.operationId': { held: ['Operation.name'] },
-  'operation.parameters': { held: ['Operation.parameters'] },
-  'operation.requestBody': { held: ['Operation.body'] },
-  'operation.responses': { held: ['Operation.responses'] },
-  'operation.security': { held: ['Operation.security'] },
-  'operation.servers': { held: ['Operation.servers'] },
-  'operation.summary': { held: ['Words.summary'] },
-  'operation.tags': { held: ['Operation.tags'] },
-  'operation[x-]': { held: ['Operation.extensions'] },
-  'external-documentation.description': { held: ['Link.description'] },
-  'external-documentation.url': { held: ['Link.url'] },
-  'external-documentation[x-]': {
-    owed: 'fields no format defines, on this object: no place for them',
-  },
-  'parameter.allowEmptyValue': { held: ['Parameter.mayBeEmpty'] },
-  'parameter.allowReserved': { held: ['Styled.reserved'] },
-  'parameter.content': { held: ['Carried[media]'] },
-  'parameter.deprecated': { held: ['Carrier.deprecated'] },
-  'parameter.description': { held: ['Carrier.description'] },
-  'parameter.example': { owed: 'one example given without a name: examples are held by name' },
-  'parameter.examples': { held: ['Carrier.examples'] },
-  'parameter.explode': { held: ['Styled.explode'] },
-  'parameter.in': { held: ['Parameter.location'] },
-  'parameter.name': { held: ['Parameter.name'] },
-  'parameter.required': { held: ['Carrier.required'] },
-  'parameter.schema': { held: ['Carried[shape]'] },
-  'parameter.style': { held: ['Styled.style'] },
-  'parameter[x-]': { held: ['Carrier.extensions'] },
-  'request-body.content': { held: ['Body.content'] },
-  'request-body.description': { held: ['Body.description'] },
-  'request-body.required': { held: ['Body.required'] },
-  'request-body[x-]': { held: ['Body.extensions'] },
-  'content[key]': { held: ['MediaRange'] },
-  'media-type.encoding': { held: ['Encodings[name]'] },
-  'media-type.example': { owed: 'one example given without a name: examples are held by name' },
-  'media-type.examples': { held: ['Media.examples'] },
-  'media-type.itemEncoding': { held: ['Encodings[position].after'] },
-  'media-type.itemSchema': { held: ['Media.each'] },
-  'media-type.prefixEncoding': { held: ['Encodings[position].positions'] },
-  'media-type.schema': { held: ['Media.whole'] },
-  'media-type[x-]': { held: ['Media.extensions'] },
-  'encoding.allowReserved': { held: ['Styled.reserved', 'Encoding.as'] },
-  'encoding.contentType': { held: ['Encoding.as', 'MediaRange'] },
-  'encoding.encoding': { held: ['Encoding.within'] },
-  'encoding.explode': { held: ['Styled.explode', 'Encoding.as'] },
-  'encoding.headers': { held: ['Encoding.headers'] },
-  'encoding.itemEncoding': { held: ['Encoding.within'] },
-  'encoding.prefixEncoding': { held: ['Encoding.within'] },
-  'encoding.style': { held: ['Styled.style', 'Encoding.as'] },
-  'encoding[x-]': { held: ['Encoding.extensions'] },
-  'responses.default': { held: ['Status[rest]'] },
-  'responses[key]': { held: ['Status[code]', 'Status[class]'] },
-  'responses[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'response.content': { held: ['Response.content'] },
-  'response.description': { held: ['Words.description'] },
-  'response.headers': { held: ['Response.headers'] },
-  'response.links': { held: ['Response.follows'] },
-  'response.summary': { held: ['Words.summary'] },
-  'response[x-]': { held: ['Response.extensions'] },
-  'callbacks[key]': { held: ['Callback.calls', 'Runtime'] },
-  'callbacks[x-]': { held: ['Callback.extensions'] },
-  'example.dataValue': { held: ['Example.value'] },
-  'example.description': { held: ['Words.description'] },
-  'example.externalValue': { held: ['Example.value'] },
-  'example.serializedValue': { held: ['Example.value'] },
-  'example.summary': { held: ['Words.summary'] },
-  'example.value': { held: ['Example.value'] },
-  'example[x-]': { held: ['Example.extensions'] },
-  'link.description': { held: ['Follow.description'] },
-  'link.operationId': { held: ['Follow.operation'] },
-  'link.operationRef': { held: ['Follow.operation'] },
-  'link.parameters': { held: ['Follow.parameters', 'Passed'] },
-  'link.requestBody': { held: ['Follow.body', 'Passed'] },
-  'link.server': { held: ['Follow.server'] },
-  'link[x-]': { held: ['Follow.extensions'] },
-  'header.content': { held: ['Carried[media]'] },
-  'header.deprecated': { held: ['Carrier.deprecated'] },
-  'header.description': { held: ['Carrier.description'] },
-  'header.example': { owed: 'one example given without a name: examples are held by name' },
-  'header.examples': { held: ['Carrier.examples'] },
-  'header.explode': { held: ['Styled.explode'] },
-  'header.required': { held: ['Carrier.required'] },
-  'header.schema': { held: ['Carried[shape]'] },
-  'header.style': { held: ['Styled.style'] },
-  'header[x-]': { held: ['Carrier.extensions'] },
-  'tag.description': { held: ['Words.description'] },
-  'tag.externalDocs': { held: ['Tag.more'] },
-  'tag.kind': { held: ['Tag.kind'] },
-  'tag.name': { held: ['Tag.name'] },
-  'tag.parent': { held: ['Tag.parent'] },
-  'tag.summary': { held: ['Words.summary'] },
-  'tag[x-]': { held: ['Tag.extensions'] },
-  'reference.$ref': { held: ['Use.edge'] },
-  'reference.description': { held: ['Use.instead'] },
-  'reference.summary': { held: ['Use.instead'] },
-  'security-scheme.bearerFormat': { held: ['Scheme.by'] },
-  'security-scheme.flows': { held: ['Scheme.by'] },
-  'security-scheme.in': { held: ['Scheme.by'] },
-  'security-scheme.name': { held: ['Scheme.by'] },
-  'security-scheme.oauth2MetadataUrl': { held: ['Scheme.by'] },
-  'security-scheme.openIdConnectUrl': { held: ['Scheme.by'] },
-  'security-scheme.scheme': { held: ['Scheme.by'] },
-  'security-scheme.type': { held: ['Scheme.by'] },
-  'security-scheme.deprecated': { held: ['Scheme.deprecated'] },
-  'security-scheme.description': { held: ['Scheme.description'] },
-  'security-scheme[x-]': { held: ['Scheme.extensions'] },
-  'oauth-flows.authorizationCode': { held: ['Scheme.by'] },
-  'oauth-flows.clientCredentials': { held: ['Scheme.by'] },
-  'oauth-flows.deviceAuthorization': { held: ['Scheme.by'] },
-  'oauth-flows.implicit': { held: ['Scheme.by'] },
-  'oauth-flows.password': { held: ['Scheme.by'] },
-  'oauth-flows[x-]': { owed: 'fields no format defines, on this object: no place for them' },
-  'security-requirement[key]': { held: ['Requirement'] },
-  'specification-extensions[key]': { held: ['Extensions'] },
-  'map-of-strings[key]': { held: ['Flow.scopes'] },
-  'oauth-flows/implicit.authorizationUrl': { held: ['Scheme.by'] },
-  'oauth-flows/implicit.refreshUrl': { held: ['Flow.refresh'] },
-  'oauth-flows/implicit.scopes': { held: ['Flow.scopes'] },
-  'oauth-flows/implicit[x-]': {
-    owed: 'fields no format defines, on this object: no place for them',
-  },
-  'oauth-flows/password.refreshUrl': { held: ['Flow.refresh'] },
-  'oauth-flows/password.scopes': { held: ['Flow.scopes'] },
-  'oauth-flows/password.tokenUrl': { held: ['Scheme.by'] },
-  'oauth-flows/password[x-]': {
-    owed: 'fields no format defines, on this object: no place for them',
-  },
-  'oauth-flows/client-credentials.refreshUrl': { held: ['Flow.refresh'] },
-  'oauth-flows/client-credentials.scopes': { held: ['Flow.scopes'] },
-  'oauth-flows/client-credentials.tokenUrl': { held: ['Scheme.by'] },
-  'oauth-flows/client-credentials[x-]': {
-    owed: 'fields no format defines, on this object: no place for them',
-  },
-  'oauth-flows/authorization-code.authorizationUrl': { held: ['Scheme.by'] },
-  'oauth-flows/authorization-code.refreshUrl': { held: ['Flow.refresh'] },
-  'oauth-flows/authorization-code.scopes': { held: ['Flow.scopes'] },
-  'oauth-flows/authorization-code.tokenUrl': { held: ['Scheme.by'] },
-  'oauth-flows/authorization-code[x-]': {
-    owed: 'fields no format defines, on this object: no place for them',
-  },
-  'oauth-flows/device-authorization.deviceAuthorizationUrl': { held: ['Scheme.by'] },
-  'oauth-flows/device-authorization.refreshUrl': { held: ['Flow.refresh'] },
-  'oauth-flows/device-authorization.scopes': { held: ['Flow.scopes'] },
-  'oauth-flows/device-authorization.tokenUrl': { held: ['Scheme.by'] },
-  'oauth-flows/device-authorization[x-]': {
-    owed: 'fields no format defines, on this object: no place for them',
-  },
-};
-
-/**
- * The rows of the OpenAPI hand list whose disposition is that the model holds something,
- * or that an absent field has a meaning. As with JSON Schema's, the other rows have no
- * entry here.
- */
-export const OPENAPI_TEXT: Readonly<Record<string, Coverage>> = {
-  'OT-002': { reading: 'a deprecated field is read like any other' },
-  'OT-003': { owed: 'that the text leaves a construct undefined: no element says so' },
-  'OT-005': { held: ['Media'] },
-  'OT-009': { held: ['ResourceId.resource'] },
-  'OT-010': { held: ['Api.servers', 'Unsaid.from'] },
-  'OT-011': { held: ['Security', 'Requirement'] },
-  'OT-012': { held: ['Api.tags', 'Operation.tags'] },
-  'OT-013': { held: ['Api.webhooks'] },
-  'OT-014': { owed: 'a description of several documents, one the entry: no element' },
-  'OT-017': {
-    owed: 'an address that identifies and an address that locates, told apart: no element',
-  },
-  'OT-024': { held: ['Edge'] },
-  'OT-028': { held: ['Server.variables'] },
-  'OT-029': { held: ['PartDefinition'] },
-  'OT-032': { held: ['Api.paths', 'PathItem'] },
-  'OT-034': { owed: 'what a path parameter’s value may not hold: no element' },
-  'OT-040': { held: ['Parameter.name', 'Parameter.location'] },
-  'OT-042': { held: ['Method[other]'] },
-  'OT-043': { held: ['Operation.name'] },
-  'OT-044': { held: ['Operation.deprecated', 'Carrier.deprecated', 'Unsaid.from'] },
-  'OT-047': { held: ['Parameter.location'] },
-  'OT-053': { held: ['Carrier.required', 'Unsaid.from'] },
-  'OT-054': { held: ['Parameter.mayBeEmpty'] },
-  'OT-055': { held: ['Carried'] },
-  'OT-057': { held: ['Styled.style', 'Unsaid.from'] },
-  'OT-058': { held: ['Styled.explode', 'Unsaid.from'] },
-  'OT-059': { held: ['Styled.explode'] },
-  'OT-062': { held: ['Styled.reserved'] },
-  'OT-064': { held: ['Styled.style'] },
-  'OT-071': { reading: 'which values a style treats as undefined is the style’s own rule' },
-  'OT-073': { held: ['Body.required', 'Unsaid.from'] },
-  'OT-074': { held: ['Media.whole'] },
-  'OT-075': { held: ['Media.each'] },
-  'OT-076': { owed: 'server-sent events described as the parsed event: no element' },
-  'OT-077': { held: ['Encodings[name]'] },
-  'OT-081': { held: ['Encodings[position]'] },
-  'OT-082': { owed: 'a length that counts octets on binary content: lengths count code points' },
-  'OT-083': { held: ['Media.whole'] },
-  'OT-084': { held: ['Encoding.as', 'Unsaid.from'] },
-  'OT-089': { held: ['Encoding.within'] },
-  'OT-092': { held: ['Status[rest]'] },
-  'OT-097': { held: ['Example.value'] },
-  'OT-098': { owed: 'the character set assumed for an example held elsewhere: no element' },
-  'OT-099': { held: ['Follow.operation'] },
-  'OT-102': { held: ['Runtime'] },
-  'OT-104': { held: ['Header', 'Response.headers'] },
-  'OT-105': { held: ['Carrier.required', 'Styled', 'Unsaid.from'] },
-  'OT-107': { owed: 'how a `Set-Cookie` value is laid out in an example: no element' },
-  'OT-108': { owed: 'a media type described through a schema for another form of it: no element' },
-  'OT-110': { held: ['Tag.name', 'Tag.parent', 'Tag.kind'] },
-  'OT-114': { owed: 'a keyword no vocabulary in force defines, with its value: no element' },
-  'OT-116': { held: ['NumberPart.whole', 'Exact'] },
-  'OT-117': { owed: 'the three forms of data, and which one a shape describes: no element' },
-  'OT-119': { held: ['Said.direction'] },
-  'OT-120': { held: ['Shape[all]'] },
-  'OT-121': {
-    owed: 'a choice of stated values each with words of its own, read as an enumeration: no element',
-  },
-  'OT-122': { owed: 'a discriminator: no element' },
-  'OT-124': { owed: 'a discriminator: no element' },
-  'OT-125': { owed: 'a discriminator: no element' },
-  'OT-129': { owed: 'how a value is written as XML: no element' },
-  'OT-130': { owed: 'how a value is written as XML: no element' },
-  'OT-132': { owed: 'how a value is written as XML: no element' },
-  'OT-137': { held: ['Requirement'] },
-  'OT-139': { held: ['Extensions'] },
-};
-
-/**
- * Every one of Zod's string, number and bigint formats. The prototype's `Format` is a
- * name from a small sample; a Zod format carries parameters, and for a string the
- * pattern Zod tests, so none is held by its name alone.
- */
-export const ZOD_FORMAT: Coverage = {
-  owed: 'a format carries parameters and a pattern, not a name alone',
-};
+export const DRAFT_2020_12 = mapOf('Draft 2020-12 keyword');
+export const DRAFT_07 = mapOf('Draft-07 keyword');
+export const TYPE_VALUES = mapOf('JSON Schema type');
+export const DIALECT_2020_12_OWN_NAMES = mapOf('Draft 2020-12 name outside its vocabularies');
+export const JSON_SCHEMA_TEXT = mapOf('JSON Schema text');
+export const OPENAPI = mapOf('OpenAPI');
+export const OPENAPI_TEXT = mapOf('OpenAPI text');
+export const ZOD_SCHEMAS = mapOf('Zod schema');
+export const ZOD_CHECKS = mapOf('Zod check');

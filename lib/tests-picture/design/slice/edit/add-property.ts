@@ -16,6 +16,7 @@ import { object } from '../../build.js';
 import type { ByKind, DefinitionId, Field, ObjectPart, Shape, Status } from '../../model.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootContent } from '../../root.js';
+import { readMediaType } from '../grammar/media-type.js';
 import { within } from '../write/refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
 
@@ -251,8 +252,9 @@ function mediaAt(root: Root, address: ResponseAddress): Edited<Defined<'media'>>
     const why = 'the operation has no response at this status';
     return refused('UNKNOWN-RESPONSE', why, { ...address, at: placeOf(operation.value) });
   }
+  const asked = readMediaType(address.mediaType);
   const entry: RootContent | undefined = response.is.content.find(
-    ({ text }) => text === address.mediaType,
+    ({ range }) => asked.ok && isDeepStrictEqual(range, asked.value),
   );
   const media = entry && targetOf(root, entry.media);
   if (media === undefined) {

@@ -8,6 +8,7 @@
 
 import { definitionAt } from '../../../root.js';
 import type { Root } from '../../../root.js';
+import type { Result } from '../../read/source.js';
 import { mapped } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 import { RegistryWriter } from '../registries.js';
@@ -95,15 +96,28 @@ export function writeJsonSchemas(root: Root): Written<JsonSchemas> {
   }));
 }
 
-function writtenAt({ root }: JsonSchemas, address: Address): Referring {
-  let found: Node | undefined = root;
-  for (const key of address) {
-    found = found?.is === 'registry' ? found.members.get(key) : undefined;
+/** An address that leads to no schema: a caller's, and no place in the model. */
+interface UnknownAddress {
+  readonly kind: 'UNKNOWN-ADDRESS';
+  readonly address: Address;
+  /** How many of its keys lead somewhere. */
+  readonly known: number;
+}
+
+type Found<T> = Result<T, readonly [UnknownAddress, ...UnknownAddress[]]>;
+
+function writtenAt({ root }: JsonSchemas, address: Address): Found<Referring> {
+  let found = root;
+  for (const [known, key] of address.entries()) {
+    const next = found.is === 'registry' ? found.members.get(key) : undefined;
+    if (next === undefined) {
+      return { ok: false, error: [{ kind: 'UNKNOWN-ADDRESS', address, known }] };
+    }
+    found = next;
   }
-  if (found?.is !== 'schema') {
-    throw new RangeError('no schema is at this address', { cause: address });
-  }
-  return found.written;
+  return found.is === 'schema'
+    ? { ok: true, value: found.written }
+    : { ok: false, error: [{ kind: 'UNKNOWN-ADDRESS', address, known: address.length }] };
 }
 
 /** The definitions these schemas use, and those that those use, and so on. */
@@ -126,14 +140,23 @@ function definitionsOf(
 }
 
 /** The schema at an address, whole: it says its dialect and holds the definitions it uses. */
-export function alone(schemas: JsonSchemas, ...address: Address): JsonSchema {
+export function alone(schemas: JsonSchemas, ...address: Address): Found<JsonSchema> {
   const written = writtenAt(schemas, address);
-  const $defs = definitionsOf(schemas, [written]);
-  return {
+  if (!written.ok) {
+    return written;
+  }
+  const $defs = definitionsOf(schemas, [written.value]);
+  const value = {
     $schema: DIALECT,
-    ...written.schema,
+    ...written.value.schema,
     ...(Object.keys($defs).length > 0 && { $defs }),
   };
+  return { ok: true, value };
+}
+
+interface Together {
+  readonly properties: Readonly<Record<string, JsonSchema>>;
+  readonly $defs: Readonly<Record<string, JsonSchema>>;
 }
 
 /**
@@ -144,18 +167,24 @@ export function alone(schemas: JsonSchemas, ...address: Address): JsonSchema {
 export function together(
   schemas: JsonSchemas,
   addresses: ReadonlyMap<string, Address>,
-): {
-  readonly properties: Readonly<Record<string, JsonSchema>>;
-  readonly $defs: Readonly<Record<string, JsonSchema>>;
-} {
-  const written = [...addresses].map(
-    ([name, address]) => [name, writtenAt(schemas, address)] as const,
-  );
-  return {
-    properties: Object.fromEntries(written.map(([name, { schema }]) => [name, schema])),
-    $defs: definitionsOf(
-      schemas,
-      written.map(([, one]) => one),
-    ),
+): Found<Together> {
+  const written = new Map<string, Referring>();
+  const unknown: UnknownAddress[] = [];
+  for (const [name, address] of addresses) {
+    const found = writtenAt(schemas, address);
+    if (found.ok) {
+      written.set(name, found.value);
+    } else {
+      unknown.push(...found.error);
+    }
+  }
+  const [first, ...rest] = unknown;
+  if (first !== undefined) {
+    return { ok: false, error: [first, ...rest] };
+  }
+  const value = {
+    properties: Object.fromEntries([...written].map(([name, { schema }]) => [name, schema])),
+    $defs: definitionsOf(schemas, [...written.values()]),
   };
+  return { ok: true, value };
 }

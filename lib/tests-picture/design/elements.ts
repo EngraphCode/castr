@@ -1,15 +1,15 @@
 /**
  * The elements of the prototype, named, found by the compiler.
  *
- * An element is a type of `model.ts` or `boundary.ts`, one of its properties, or one member of a union of
- * objects told apart by a literal: `ObjectPart`, `ObjectPart.rest`, `Shape[when]`,
- * `Shape[rest-of].keys`. The coverage map names elements, and this is how a name in it
+ * An element is a type of any file that holds the prototype's types, one of its
+ * properties, or one member of a union of objects told apart by a literal: `ObjectPart`,
+ * `ObjectPart.rest`, `Shape[when]`, `Shape[rest-of].keys`. The coverage map names elements, and this is how a name in it
  * is known to be real.
  */
 
-import { fileURLToPath } from 'node:url';
-
 import { Node, Project, type TypeElementMemberedNode, type TypeNode } from 'ts-morph';
+
+import { addTypeFiles } from './type-files.js';
 
 /** The literal property that tells a member of a union from the others, if it has one. */
 function variantOf(members: TypeElementMemberedNode): string | undefined {
@@ -39,9 +39,7 @@ function ofUnion(owner: string, type: TypeNode): readonly string[] {
  */
 export function elements(): ReadonlySet<string> {
   const project = new Project({ compilerOptions: { strict: true } });
-  const files = ['model.ts', 'boundary.ts'].map((name) =>
-    project.addSourceFileAtPath(fileURLToPath(new URL(name, import.meta.url))),
-  );
+  const files = addTypeFiles(project);
   const names = [
     ...files
       .flatMap((file) => file.getInterfaces())

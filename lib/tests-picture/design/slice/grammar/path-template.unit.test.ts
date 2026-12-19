@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { readTemplate } from './path-template.js';
+import { kindOfPathsKey, readTemplate } from './path-template.js';
 
 describe('a templated address', () => {
   it('is its text and its variables, beside the text it was read from', () => {
@@ -40,4 +40,17 @@ describe('a templated address', () => {
   ])('is refused in %s, at the character', (template, at, why) => {
     expect(readTemplate(template)).toEqual({ ok: false, error: { at, why } });
   });
+});
+
+it.each([
+  ['/', 'path'],
+  ['/a/{b}', 'path'],
+  ['x-a', 'extension'],
+  ['x-', 'extension'],
+  ['x', 'neither'],
+  ['X-a', 'neither'],
+  ['a/b', 'neither'],
+  ['', 'neither'],
+] as const)('the key %j of the paths is a key of this kind: %s', (key, kind) => {
+  expect(kindOfPathsKey(key)).toBe(kind);
 });

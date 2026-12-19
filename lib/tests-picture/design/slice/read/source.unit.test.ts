@@ -222,6 +222,30 @@ describe('what is refused', () => {
     ]);
   });
 
+  it('tells depth from a fault by where each stands, whatever the parser says of it', () => {
+    const lists = (depth: number): string => `${'- '.repeat(depth)}1`;
+    const keys = Array.from({ length: 512 }, (_, depth) => `${' '.repeat(depth)}a:`).join('\n');
+    const tooDeep = { kind: 'NOT-YET-BUILT', capability: 'deeper nesting' };
+    const bad = { kind: 'NOT-READ', case: 'not well formed' };
+
+    expect(readText(lists(510), 'yaml').ok).toBe(true);
+    expect(refusalsOf(readText(lists(511), 'yaml'))).toMatchObject([tooDeep]);
+    expect(refusalsOf(readText(`${'['.repeat(511)}[a]: 1`, 'yaml'))).toMatchObject([tooDeep]);
+    expect(refusalsOf(readText(keys, 'yaml'))).toMatchObject([tooDeep]);
+    expect(refusalsOf(readText(`${'['.repeat(100)}1`, 'yaml'))).toMatchObject([bad]);
+    expect(refusalsOf(readText(`${'['.repeat(510)}"\\q"`, 'yaml'))).toMatchObject([bad]);
+  });
+
+  it.each([
+    '%YAML 2\n---\n1',
+    '%YAML x.y\n---\n1',
+    '%YAML 1.2 3\n---\n1',
+    '%YAML 1.2\n%YAML 2.0\n---\n1',
+    'a: "\n%YAML 2.0\n---',
+  ])('does not take %j for another version of YAML', (text) => {
+    expect(refusalsOf(readText(text, 'yaml'))).toMatchObject([{ kind: 'NOT-READ' }]);
+  });
+
   it('says every failure, and NOT-READ before what is unbuilt', () => {
     expect(refusalsOf(readText('[.inf, .nan]', 'yaml'))).toHaveLength(2);
     expect(refusalsOf(readText('[.inf, {"a": 1, "a": 2}]', 'yaml'))).toMatchObject([

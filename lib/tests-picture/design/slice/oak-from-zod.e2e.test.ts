@@ -214,11 +214,11 @@ describe('Oak’s schemas return from the Zod written for them', () => {
 describe('what Oak’s document has none of returns too', () => {
   const SCHEMAS = {
     text: { type: 'string', title: 'Text', description: 'Some text', default: 'a' },
-    'only a reference': { $ref: '#/components/schemas/text' },
+    'only-a-reference': { $ref: '#/components/schemas/text' },
     holder: {
       type: 'object',
       properties: {
-        own: { $ref: '#/components/schemas/only a reference' },
+        own: { $ref: '#/components/schemas/only-a-reference' },
         target: { $ref: '#/components/schemas/text' },
         list: { type: 'array', items: { $ref: '#/components/schemas/text' } },
       },

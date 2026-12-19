@@ -256,7 +256,12 @@ describe('what is refused, where it stands', () => {
     const root = rootOf('{\n  "type": "string",\n  "maxLength": 3\n}');
     expect(readSchema(root, root)).toMatchObject({
       ok: false,
-      error: [{ place: { where: { line: 3, column: 16 } }, capability: 'the keyword maxLength' }],
+      error: [
+        {
+          place: { where: { line: 3, column: 16 } },
+          capability: { says: 'the keyword', keyword: 'maxLength' },
+        },
+      ],
     });
   });
 });

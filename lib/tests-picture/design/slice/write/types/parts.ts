@@ -7,6 +7,8 @@ import type { TypeNode } from 'typescript';
 
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
+import { isSameHeader } from '../../grammar/header-name.js';
+import { printMediaType } from '../../grammar/media-type.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -21,20 +23,23 @@ type Parameter = Defined<'parameter'>;
 const LOCATIONS = ['query', 'header', 'path', 'cookie'] as const;
 
 /** Header parameters OpenAPI says are ignored, because other fields describe them. */
-const IGNORED_PARAMETERS: ReadonlySet<string> = new Set([
-  'accept',
-  'content-type',
-  'authorization',
-]);
-const IGNORED_RESPONSE_HEADERS: ReadonlySet<string> = new Set(['content-type']);
+const IGNORED_PARAMETERS = ['accept', 'content-type', 'authorization'];
+const IGNORED_RESPONSE_HEADERS = ['content-type'];
 
-/** The name by which a parameter is one with another: a header's letters have no case. */
-function comparedName({ is }: Parameter): string {
-  return is.location === 'header' ? is.name.toLowerCase() : is.name;
+function isOneOf(names: readonly string[], header: string): boolean {
+  return names.some((name) => isSameHeader(name, header));
 }
 
-function isIgnored(parameter: Parameter): boolean {
-  return parameter.is.location === 'header' && IGNORED_PARAMETERS.has(comparedName(parameter));
+/** Whether two parameters are one, which an operation and its path may both state. */
+function isSame({ is: one }: Parameter, { is: other }: Parameter): boolean {
+  return (
+    one.location === other.location &&
+    (one.location === 'header' ? isSameHeader(one.name, other.name) : one.name === other.name)
+  );
+}
+
+function isIgnored({ is }: Parameter): boolean {
+  return is.location === 'header' && isOneOf(IGNORED_PARAMETERS, is.name);
 }
 
 /** The kinds of part that hold a shape, or a part that does. */
@@ -117,13 +122,7 @@ export class PartWriter {
       return stated;
     }
     const own = stated.value;
-    const others = shared.filter(
-      (one) =>
-        !own.some(
-          (other) =>
-            other.is.location === one.is.location && comparedName(other) === comparedName(one),
-        ),
-    );
+    const others = shared.filter((one) => !own.some((stated) => isSame(stated, one)));
     const all = [...own, ...others].filter((one) => !isIgnored(one));
     const locations = [
       ...all
@@ -219,7 +218,7 @@ export class PartWriter {
   #headers(response: Defined<'response'>): Written<Member> {
     const at = placeOf(response);
     const members = [...response.is.headers]
-      .filter(([name]) => !IGNORED_RESPONSE_HEADERS.has(name.toLowerCase()))
+      .filter(([name]) => !isOneOf(IGNORED_RESPONSE_HEADERS, name))
       .map(([name, use]) => {
         const used = this.used('header', use, at);
         return used.ok ? this.#carrier(name, used.value) : used;
@@ -230,9 +229,11 @@ export class PartWriter {
   }
 
   #content(content: readonly RootContent[], from: ModelPlace): Written<TypeNode> {
-    const members = content.map(({ text, media }) => {
+    const members = content.map(({ range, media }) => {
       const used = this.used('media', media, from);
-      return used.ok ? mapped(this.#media(used.value), (type) => required(text, type)) : used;
+      return used.ok
+        ? mapped(this.#media(used.value), (type) => required(printMediaType(range), type))
+        : used;
     });
     return typeOfAll(members, from);
   }

@@ -10,37 +10,76 @@
 
 import { fileURLToPath } from 'node:url';
 
-import { Node, Project } from 'ts-morph';
+import { Project, type TypeAliasDeclaration } from 'ts-morph';
 import { describe, it, expect } from 'vitest';
+
+import { addTypeFiles } from './type-files.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-/** Compiles a program beside the prototype and counts what the compiler objects to in it. */
-function objections(source: string): number {
+/**
+ * The prototype's types, every one exported in memory, so that a program can name a type
+ * its own file keeps to itself.
+ */
+function prototype(): Project {
   const project = new Project({
     compilerOptions: { strict: true, noImplicitReturns: true, noEmit: true },
   });
-  project.addSourceFilesAtPaths([`${HERE}model.ts`, `${HERE}boundary.ts`]);
-  const file = project.createSourceFile(`${HERE}in-memory-program.ts`, source);
+  for (const alias of addTypeFiles(project).flatMap((file) => file.getTypeAliases())) {
+    alias.setIsExported(true);
+  }
+  return project;
+}
+
+const PROTOTYPE = prototype();
+
+/** Compiles a program beside the prototype and counts what the compiler objects to in it. */
+function objections(source: string): number {
+  const file = PROTOTYPE.createSourceFile(`${HERE}in-memory-program.ts`, source, {
+    overwrite: true,
+  });
   return file.getPreEmitDiagnostics().length;
 }
 
-/** The literals that tell the members of a union of objects apart, read by the compiler. */
-function kindsOf(file: string, union: string, by: string): readonly string[] {
-  const project = new Project({ compilerOptions: { strict: true } });
-  const alias = project.addSourceFileAtPath(`${HERE}${file}`).getTypeAliasOrThrow(union);
-  const node = alias.getTypeNodeOrThrow();
-  const members = Node.isUnionTypeNode(node) ? node.getTypeNodes() : [node];
-  return members.flatMap((member) => {
-    const literal = member.getType().getProperty(by)?.getTypeAtLocation(alias);
-    return literal?.isStringLiteral() === true ? [String(literal.getLiteralValue())] : [];
-  });
+interface ClosedSet {
+  readonly union: string;
+  readonly from: string;
+  readonly by: string;
+  readonly kinds: readonly string[];
 }
 
-function exhaustive(file: string, union: string, by: string, kinds: readonly string[]): string {
+/** The literals one property has over the members of a union, read by the compiler. */
+function literalsOf(alias: TypeAliasDeclaration, by: string): readonly string[] {
+  const found = alias
+    .getType()
+    .getUnionTypes()
+    .map((member) => member.getProperty(by)?.getTypeAtLocation(alias))
+    .flatMap((type) => (type?.isUnion() === true ? type.getUnionTypes() : [type]))
+    .flatMap((type) => (type?.isStringLiteral() === true ? [String(type.getLiteralValue())] : []));
+  return [...new Set(found)];
+}
+
+/** A union of objects told apart by a property all its members have, if a type is one. */
+function closedSet(alias: TypeAliasDeclaration): readonly ClosedSet[] {
+  const type = alias.getType();
+  const members = type.isUnion() ? type.getUnionTypes() : [];
+  if (members.length === 0 || !members.every((one) => one.isObject() || one.isIntersection())) {
+    return [];
+  }
+  const union = alias.getName();
+  const from = alias.getSourceFile().getFilePath().replace(HERE, './').replace('.ts', '.js');
+  return type
+    .getProperties()
+    .map((property) => property.getName())
+    .map((by) => ({ union, from, by, kinds: literalsOf(alias, by) }))
+    .filter(({ kinds }) => kinds.length > 0)
+    .slice(0, 1);
+}
+
+function exhaustive({ union, from, by }: ClosedSet, kinds: readonly string[]): string {
   const cases = kinds.map((kind) => `    case '${kind}': return '${kind}';`).join('\n');
   return [
-    `import type { ${union} } from './${file.replace('.ts', '.js')}';`,
+    `import type { ${union} } from '${from}';`,
     `export function nameOf(value: ${union}): string {`,
     `  switch (value.${by}) {`,
     cases,
@@ -49,40 +88,34 @@ function exhaustive(file: string, union: string, by: string, kinds: readonly str
   ].join('\n');
 }
 
-const CLOSED_SETS = [
-  ['model.ts', 'Shape', 'kind'],
-  ['model.ts', 'Step', 'step'],
-  ['model.ts', 'Constant', 'kind'],
-  ['boundary.ts', 'Part', 'part'],
-] as const;
+const CLOSED_SETS = PROTOTYPE.getSourceFiles()
+  .flatMap((file) => file.getTypeAliases())
+  .flatMap((alias) => closedSet(alias));
 
 describe('the kinds of the prototype are closed', () => {
-  it.each(CLOSED_SETS)('%s: a function over every kind of %s compiles', (file, union, by) => {
-    const kinds = kindsOf(file, union, by);
+  it.each(['Shape', 'Step', 'Constant', 'Part'])('%s is among the unions found', (union) => {
+    const found = CLOSED_SETS.find((set) => set.union === union);
 
-    expect(kinds.length).toBeGreaterThan(3);
-    expect(objections(exhaustive(file, union, by, kinds))).toBe(0);
+    expect(found?.kinds.length).toBeGreaterThan(3);
   });
 
-  it.each(CLOSED_SETS)(
-    '%s: a function that misses any one kind of %s does not',
-    (file, union, by) => {
-      const kinds = kindsOf(file, union, by);
-      const compiled = kinds.filter(
-        (missing) =>
-          objections(
-            exhaustive(
-              file,
-              union,
-              by,
-              kinds.filter((kind) => kind !== missing),
-            ),
-          ) === 0,
-      );
+  it.each(CLOSED_SETS)('$from: a function over every kind of $union compiles', (set) => {
+    expect(objections(exhaustive(set, set.kinds))).toBe(0);
+  });
 
-      expect(compiled).toEqual([]);
-    },
-  );
+  it.each(CLOSED_SETS)('$from: a function that misses any one kind of $union does not', (set) => {
+    const compiled = set.kinds.filter(
+      (missing) =>
+        objections(
+          exhaustive(
+            set,
+            set.kinds.filter((kind) => kind !== missing),
+          ),
+        ) === 0,
+    );
+
+    expect(compiled).toEqual([]);
+  });
 });
 
 const SAME = [

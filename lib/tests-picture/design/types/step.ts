@@ -1,0 +1,54 @@
+/**
+ * The steps that lead to a place in the model.
+ */
+
+import type { TemplatePart } from './address.js';
+import type { MediaRange } from './media-range.js';
+import type { Method } from './method.js';
+import type { ParameterLocation } from './parameter-location.js';
+import type { Status } from './status.js';
+
+/** The kinds of part a description can state once and use twice. */
+type PartKind =
+  | 'path-item'
+  | 'operation'
+  | 'parameter'
+  | 'header'
+  | 'body'
+  | 'media'
+  | 'response'
+  | 'example'
+  | 'follow'
+  | 'callback'
+  | 'scheme'
+  | 'tag';
+
+/** Where a definition is, in the model's own terms. */
+export type Step =
+  | { readonly step: 'named'; readonly name: string }
+  | { readonly step: 'field'; readonly name: string }
+  | { readonly step: 'position'; readonly index: number }
+  | { readonly step: 'after' }
+  | { readonly step: 'rest' }
+  | { readonly step: 'branch'; readonly index: number }
+  | { readonly step: 'test' }
+  | { readonly step: 'then' }
+  | { readonly step: 'otherwise' }
+  | { readonly step: 'negated' }
+  /** Inside data its source does not read as a schema, by the keys and indexes that lead there. */
+  | { readonly step: 'data'; readonly path: readonly (string | number)[] }
+  /** A part of a description filed under a name, among the parts of its kind. */
+  | { readonly step: 'part'; readonly kind: PartKind; readonly name: string }
+  | { readonly step: 'path'; readonly path: readonly TemplatePart[] }
+  | { readonly step: 'webhook'; readonly name: string }
+  | { readonly step: 'method'; readonly method: Method }
+  | { readonly step: 'parameter'; readonly name: string; readonly location: ParameterLocation }
+  | { readonly step: 'body' }
+  | { readonly step: 'response'; readonly on: Status }
+  | { readonly step: 'media'; readonly range: MediaRange }
+  | { readonly step: 'header'; readonly name: string }
+  | { readonly step: 'example'; readonly name: string }
+  | { readonly step: 'follow'; readonly name: string }
+  | { readonly step: 'callback'; readonly name: string }
+  /** One of the requests a callback describes, counted from 0. */
+  | { readonly step: 'call'; readonly index: number };

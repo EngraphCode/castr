@@ -105,7 +105,6 @@ function media(whole: Shape): Is<'media'> {
 
 function json(name: string): RootContent {
   return {
-    text: 'application/json',
     range: range('application', 'json'),
     media: useOf('media', inPlace(name)),
   };

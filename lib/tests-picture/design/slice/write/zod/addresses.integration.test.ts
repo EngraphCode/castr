@@ -25,6 +25,7 @@ import { constantOf } from '../../../exact.js';
 import type { DefinitionId, ParameterLocation, Shape, Status } from '../../../model.js';
 import type { Defined, Definitions, RootCarried, RootContent } from '../../../root.js';
 
+import { readMediaType } from '../../grammar/media-type.js';
 import { document, folderOf, held, loadFrom, printed, schemaAt, use } from './by-hand.js';
 import { writeZodModule } from './module.js';
 
@@ -44,8 +45,12 @@ function parameter(id: string, name: string, location: ParameterLocation): Defin
   return held<'parameter'>(id, is);
 }
 
-function content(text: string, subtype: string, media: string): RootContent {
-  return { text, range: range('application', subtype), media: use('media', media) };
+function content(text: string, media: string): RootContent {
+  const range = readMediaType(text);
+  if (!range.ok) {
+    throw new Error('not a media type', { cause: range.error });
+  }
+  return { range: range.value, media: use('media', media) };
 }
 
 function media(id: string, whole: Shape = own(id)): Defined<'media'> {
@@ -134,7 +139,7 @@ const DEFINITIONS = {
   body: [
     held<'body'>('sent', {
       required: true,
-      content: [content('application/json', 'json', 'new'), content('a/b; c="d"', 'b', 'newer')],
+      content: [content('application/json', 'new'), content('a/b; c="d"', 'newer')],
       extensions: NOTHING,
     }),
   ],
@@ -147,15 +152,15 @@ const DEFINITIONS = {
     media('one'),
   ],
   response: [
-    response('listed', { content: [content('application/json', 'json', 'all')] }),
+    response('listed', { content: [content('application/json', 'all')] }),
     response('moved', {
       headers: new Map([
         ['Location', use('header', 'location')],
         ['X-Trace', use('header', 'trace')],
       ]),
     }),
-    response('fault', { content: [content('application/json', 'json', 'fault')] }),
-    response('added', { content: [content('application/json', 'json', 'one')] }),
+    response('fault', { content: [content('application/json', 'fault')] }),
+    response('added', { content: [content('application/json', 'one')] }),
   ],
 } satisfies Partial<Definitions>;
 
@@ -264,7 +269,7 @@ describe('the addresses of a printed module', () => {
         ['parameters > add > path > subject', 'shared subject'],
         ['parameters > add > query > limit', 'shared limit'],
         ['bodies > add > application/json', 'new'],
-        ['bodies > add > a/b; c="d"', 'newer'],
+        ['bodies > add > a/b;c=d', 'newer'],
         ['responses > add > 200 > application/json', 'one'],
         ['headers > add > 200', 'nothing'],
       ]),

@@ -6,7 +6,7 @@
 import { exactOfText } from '../../exact.js';
 import type { Constant, Shape } from '../../model.js';
 import { notRead, notYetBuilt } from './source.js';
-import type { Rejection, SourceNode } from './source.js';
+import type { Rejection, SourceNode, Words } from './source.js';
 
 type NodeOf<K extends SourceNode['kind']> = Extract<SourceNode, { readonly kind: K }>;
 
@@ -54,22 +54,22 @@ export class Keywords {
 
   /** A node of the kind a keyword must hold, or a refusal. */
   expect<K extends SourceNode['kind']>(node: SourceNode, kind: K): NodeOf<K> | undefined {
-    return isOf(node, kind) ? node : this.invalid(node, `it must be of kind ${kind}`);
+    return isOf(node, kind) ? node : this.invalid(node, { says: 'wanted', kind });
   }
 
   /** Refuses something Castr has not built, where it stands. */
-  unbuilt(node: SourceNode, capability: string, why: string): undefined {
+  unbuilt(node: SourceNode, capability: Words, why: Words): undefined {
     this.reading.refusals.push(...notYetBuilt(node, capability, why).error);
   }
 
   /** Refuses something no schema may say, where it stands. */
-  invalid(node: SourceNode, why: string): undefined {
+  invalid(node: SourceNode, why: Words): undefined {
     this.reading.refusals.push(...notRead(node, 'validity', why).error);
   }
 
   refuseTheRest(): void {
     for (const [keyword, value] of this.#left) {
-      this.unbuilt(value, `the keyword ${keyword}`, 'the reader does not read it here');
+      this.unbuilt(value, { says: 'the keyword', keyword }, 'the reader does not read it here');
     }
   }
 

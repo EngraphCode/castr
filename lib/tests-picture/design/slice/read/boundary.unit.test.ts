@@ -14,10 +14,12 @@ import type { Shape, Step } from '../../model.js';
 import { definitionAt, faultsIn } from '../../root.js';
 import type { Defined, Kind, Root, RootOperation, UseOf } from '../../root.js';
 
+import { printMediaType } from '../grammar/media-type.js';
+
 import { readDocument, readOperation } from './boundary.js';
 import { nodeAt } from './pointer.js';
 import { notYetBuilt, readText } from './source.js';
-import type { Read, Rejection, SourceNode, Steps } from './source.js';
+import type { Read, Rejection, SourceNode, Steps, Words } from './source.js';
 
 const NAME = 'getSubjectsGetSubjectKeyStages';
 const PATH = '/subjects/{subject}/key-stages';
@@ -116,7 +118,7 @@ function rootOf(document: object): Root {
 }
 
 /** Each refusal as its kind, or its case where it is not read, where it is, and why. */
-function refusals(document: object, readIt = read): readonly (readonly [string, Steps, string])[] {
+function refusals(document: object, readIt = read): readonly (readonly [string, Steps, Words])[] {
   const result = readIt(document);
   if (result.ok) {
     throw new Error('read, where a refusal was expected');
@@ -196,7 +198,7 @@ describe('one operation is read', () => {
     const shapes = [200, 400, 401, 404].map((code) => {
       const place = [...AT_OPERATION, { step: 'response', on: on(code) } as const];
       const response = definitionAt(root, 'response', at(...place))?.is;
-      expect(response?.content.map((one) => [one.text, one.range])).toEqual([
+      expect(response?.content.map((one) => [printMediaType(one.range), one.range])).toEqual([
         ['application/json', JSON_MEDIA],
       ]);
       const media = at(...place, { step: 'media', range: JSON_MEDIA });
@@ -332,7 +334,7 @@ function responsesHeld(root: Root, { responses }: RootOperation): Said['response
       const { headers, content } = held(root, 'response', response);
       return [
         status.status === 'code' ? String(status.code) : status.status,
-        [[...headers.keys()], content.map(({ text }) => text)],
+        [[...headers.keys()], content.map(({ range: held }) => printMediaType(held))],
       ];
     }),
   );
@@ -350,7 +352,7 @@ function heldAt(root: Root, path: string, method_: string, stated: RootOperation
       const { location, name, required } = held(root, 'parameter', one);
       return [location, name, required];
     }),
-    body: body && [body.required, body.content.map(({ text }) => text)],
+    body: body && [body.required, body.content.map(({ range: held }) => printMediaType(held))],
     responses: responsesHeld(root, stated),
   };
 }
@@ -731,6 +733,22 @@ describe('what is not read is refused where it stands', () => {
 });
 
 describe('a document that is not valid is not read', () => {
+  it.each<[string, object, string, string]>([
+    ['with no subtype', { json: {} }, 'json', 'a type is followed by /'],
+    [
+      'written twice',
+      { 'application/json': {}, 'Application/JSON': {} },
+      'Application/JSON',
+      'a media type is another of the same content, written otherwise',
+    ],
+  ])('a media type %s', (_name, content, key, why) => {
+    const responses = { '200': { description: 'ok', content } };
+
+    expect(refusals(described({ responses }))).toEqual([
+      ['validity', [...IN_OPERATION, 'responses', '200', 'content', key], why],
+    ]);
+  });
+
   const parameters = (...given: readonly object[]): object => described({ parameters: given });
   const IN_PARAMETERS: Steps = [...IN_OPERATION, 'parameters'];
 
@@ -786,6 +804,8 @@ describe('a document that is not valid is not read', () => {
   });
 });
 
-it('asking for an operation the document does not name is the caller’s fault', () => {
-  expect(() => read(described({ operationId: 'another' }))).toThrow(NAME);
+it('asking for an operation the document does not name is refused where its paths are', () => {
+  expect(refusals(described({ operationId: 'another' }))).toEqual([
+    ['reference with no target', ['paths'], { says: 'no operation', name: NAME }],
+  ]);
 });

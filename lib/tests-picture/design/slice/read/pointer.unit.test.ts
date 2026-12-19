@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nodeAt, readPointer, targetOf } from './pointer.js';
+import { nodeAt, targetOf } from './pointer.js';
 import { readText } from './source.js';
 import type { SourceNode, TextNode } from './source.js';
 
@@ -12,29 +12,7 @@ function rootOf(text: string): SourceNode {
   return read.value;
 }
 
-describe('a JSON Pointer', () => {
-  it.each([
-    ['', []],
-    ['/', ['']],
-    ['/foo/0', ['foo', '0']],
-    ['/a~1b', ['a/b']],
-    ['/m~0n', ['m~n']],
-    ['/~01', ['~1']],
-    ['/a//b/', ['a', '', 'b', '']],
-    ['/c%d', ['c%d']],
-  ])('reads %j', (text, steps) => {
-    expect(readPointer(text)).toEqual({ ok: true, value: steps });
-  });
-
-  it.each([
-    ['a/b', 0],
-    ['/a~2', 2],
-    ['/a~', 2],
-    ['/~/b', 1],
-  ])('refuses %j at offset %i', (text, at) => {
-    expect(readPointer(text)).toMatchObject({ ok: false, error: { at } });
-  });
-
+describe('the steps of a pointer', () => {
   it('finds a member or an item, and nothing by an index written another way', () => {
     const root = rootOf('{"a": ["x", "y"], "01": 1}');
     expect(nodeAt(root, [])).toBe(root);
@@ -59,24 +37,38 @@ describe('a reference', () => {
   it.each([
     ['#/defs/a~1b', ['defs', 'a/b']],
     ['#/defs/m~0n', ['defs', 'm~n']],
+    ['#/defs/a%7E1b', ['defs', 'a/b']],
+    ['#/%64efs/m~0n', ['defs', 'm~n']],
     ['#', []],
+    ['', []],
   ])('finds the target of %s', (reference, steps) => {
     expect(targetOf(...parts(reference))).toMatchObject({ ok: true, value: { place: { steps } } });
   });
 
   const place = { steps: ['$ref'], where: { line: 2, column: 10 } };
 
-  it.each(['#/defs/c', '#/defs/a~2b'])('refuses %s, which has no target, at its place', (text) => {
+  it.each([
+    '#/defs/c',
+    '#/defs/a~2b',
+    '#/defs/a%2',
+    '#/defs/%FF',
+    '#/defs/a b',
+    '#/defs/é',
+    '#/defs#',
+  ])('refuses %s, which has no target, at its place', (text) => {
     expect(targetOf(...parts(text))).toMatchObject({
       ok: false,
       error: [{ kind: 'NOT-READ', case: 'reference with no target', place }],
     });
   });
 
-  it.each(['other.json#/defs', '', '#anchor', '#/defs/a%7E1b'])('leaves %j unbuilt', (text) => {
-    expect(targetOf(...parts(text))).toMatchObject({
-      ok: false,
-      error: [{ kind: 'NOT-YET-BUILT', place }],
-    });
-  });
+  it.each(['other.json#/defs', 'other.json', '#anchor', '#%61nchor'])(
+    'leaves %j unbuilt',
+    (text) => {
+      expect(targetOf(...parts(text))).toMatchObject({
+        ok: false,
+        error: [{ kind: 'NOT-YET-BUILT', place }],
+      });
+    },
+  );
 });

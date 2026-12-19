@@ -28,18 +28,27 @@ import { constantOf, exact } from '../../../exact.js';
 import type { Constant, Shape, Step } from '../../../model.js';
 import type { Definitions } from '../../../root.js';
 import { judge } from '../../proof/samples.js';
+import type { Result } from '../../read/source.js';
 import { document, held, use } from '../zod/by-hand.js';
 
 import { alone, together, writeJsonSchemas } from './document.js';
 import type { JsonSchemas } from './document.js';
 import type { JsonSchema } from './scope.js';
 
-function written(definitions: Partial<Definitions>): JsonSchemas {
-  const result = writeJsonSchemas(document(definitions));
+function given<T>(result: Result<T, unknown>): T {
   if (!result.ok) {
-    throw new Error('the document was refused', { cause: result.error });
+    throw new Error('refused', { cause: result.error });
   }
   return result.value;
+}
+
+function written(definitions: Partial<Definitions>): JsonSchemas {
+  return given(writeJsonSchemas(document(definitions)));
+}
+
+/** The schema at an address that there is. */
+function whole(schemas: JsonSchemas, ...address: readonly string[]): JsonSchema {
+  return given(alone(schemas, ...address));
 }
 
 /** What Ajv decides by a schema, as it is after its trip through JSON text. */
@@ -189,7 +198,7 @@ describe('a written schema, standing alone', () => {
     'decides as its source does: %s',
     (_form, source, shape) => {
       const schemas = written({ shape: [held('it', shape), ...NAMED] });
-      const decide = decides(alone(schemas, 'components', 'it'));
+      const decide = decides(whole(schemas, 'components', 'it'));
       const { samples } = judge(source, COMPONENTS);
 
       expect(samples.filter(({ value, accepted }) => decide(value) !== accepted)).toEqual([]);
@@ -202,10 +211,10 @@ describe('a written schema, standing alone', () => {
       shape: [held('beside', beside), held('plain', closed(object({ fields: fields({}) })))],
     });
 
-    expect(alone(schemas, 'components', 'beside')).toMatchObject({ unevaluatedProperties: false });
-    expect(alone(schemas, 'components', 'beside')).not.toHaveProperty('additionalProperties');
-    expect(alone(schemas, 'components', 'plain')).toMatchObject({ additionalProperties: false });
-    expect(alone(schemas, 'components', 'plain')).not.toHaveProperty('unevaluatedProperties');
+    expect(whole(schemas, 'components', 'beside')).toMatchObject({ unevaluatedProperties: false });
+    expect(whole(schemas, 'components', 'beside')).not.toHaveProperty('additionalProperties');
+    expect(whole(schemas, 'components', 'plain')).toMatchObject({ additionalProperties: false });
+    expect(whole(schemas, 'components', 'plain')).not.toHaveProperty('unevaluatedProperties');
   });
 
   it('keeps names, references and what is said, with only the definitions it uses', () => {
@@ -223,7 +232,7 @@ describe('a written schema, standing alone', () => {
       shape: [held('it', said), held('link', ref(at(named(AWKWARD)))), ...NAMED],
     });
 
-    expect(alone(schemas, 'components', 'it')).toEqual({
+    expect(whole(schemas, 'components', 'it')).toEqual({
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       title: 'A list',
       description: 'Of failures',
@@ -253,11 +262,11 @@ describe('a written schema, standing alone', () => {
       rest: NONE,
     });
     const schemas = written({ shape: [held('tree', tree), held('inherited', inherited)] });
-    const decide = decides(alone(schemas, 'components', 'tree'));
+    const decide = decides(whole(schemas, 'components', 'tree'));
 
     expect(decide({ below: [{ below: [] }, {}] })).toBe(true);
     expect(decide({ below: [{ above: [] }] })).toBe(false);
-    expect(JSON.stringify(alone(schemas, 'components', 'inherited'))).toContain(
+    expect(JSON.stringify(whole(schemas, 'components', 'inherited'))).toContain(
       '"properties":{"__proto__":{"type":"string"},"constructor":{"type":"string"}},"required":["__proto__"]',
     );
   });
@@ -272,7 +281,7 @@ describe('schemas by address', () => {
   } as const;
   const part = { examples: NOTHING, extensions: NOTHING };
   const json = (media: string) => [
-    { text: 'application/json', range: range('application', 'json'), media: use('media', media) },
+    { range: range('application', 'json'), media: use('media', media) },
   ];
   const schemas = written({
     shape: NAMED,
@@ -320,27 +329,49 @@ describe('schemas by address', () => {
   it('are where the Zod module has them', () => {
     const subject = { type: 'string', enum: ['art', 'maths'] };
 
-    expect(alone(schemas, ...SUBJECT)).toMatchObject(subject);
-    expect(alone(schemas, ...SUBJECT)).not.toHaveProperty('$defs');
-    expect(alone(schemas, 'headers', 'send', '400', 'Reason')).toMatchObject(subject);
+    expect(whole(schemas, ...SUBJECT)).toMatchObject(subject);
+    expect(whole(schemas, ...SUBJECT)).not.toHaveProperty('$defs');
+    expect(whole(schemas, 'headers', 'send', '400', 'Reason')).toMatchObject(subject);
     for (const [address, value] of [
       [SENT, [{ code: 'a' }]],
       [['responses', 'send', '400', 'application/json'], { code: 'a' }],
     ] as const) {
-      const decide = decides(alone(schemas, ...address));
+      const decide = decides(whole(schemas, ...address));
       expect([decide(value), decide({ code: 1 }), decide([{}])]).toEqual([true, false, false]);
     }
-    expect(() => alone(schemas, 'bodies', 'send')).toThrow('no schema');
-    expect(() => alone(schemas, 'bodies', 'send', 'toString')).toThrow('no schema');
+    const unknown: readonly (readonly [readonly string[], number])[] = [
+      [['bodies', 'send'], 2],
+      [['bodies', 'send', 'toString'], 2],
+      [['bodies', 'lost', 'a/b'], 1],
+      [[...SENT, 'more'], 3],
+    ];
+    for (const [address, known] of unknown) {
+      const error = [{ kind: 'UNKNOWN-ADDRESS', address, known }];
+      expect(alone(schemas, ...address)).toEqual({ ok: false, error });
+      expect(
+        together(
+          schemas,
+          new Map<string, readonly string[]>([
+            ['it', SENT],
+            ['lost', address],
+          ]),
+        ),
+      ).toEqual({
+        ok: false,
+        error,
+      });
+    }
   });
 
   it('can share one set of definitions, as a tool’s input needs', () => {
-    const { properties, $defs } = together(
-      schemas,
-      new Map([
-        ['subject', SUBJECT],
-        ['sent', SENT],
-      ]),
+    const { properties, $defs } = given(
+      together(
+        schemas,
+        new Map([
+          ['subject', SUBJECT],
+          ['sent', SENT],
+        ]),
+      ),
     );
     const decide = decides({ type: 'object', properties, required: ['subject', 'sent'], $defs });
 

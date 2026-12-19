@@ -12,10 +12,11 @@ import { DOCUMENT, NONE } from '../../build.js';
 import type { Shape, Step } from '../../model.js';
 import type { Defined, Definitions, Kind, Root, UseOf } from '../../root.js';
 
-import { readTemplate } from './path-template.js';
-import type { Template } from './path-template.js';
+import { readTemplate } from '../grammar/path-template.js';
+import type { Template } from '../grammar/path-template.js';
+
 import { notRead, notYetBuilt } from './source.js';
-import type { Read, Rejection, SourceNode } from './source.js';
+import type { Read, Rejection, SourceNode, Words } from './source.js';
 
 type Unsaid = Root['record']['unsaid'][number];
 
@@ -123,7 +124,7 @@ export class Reading {
     const members = new Map(this.members(node));
     const others = [...members].filter(([name]) => !read.includes(name));
     for (const [name, member] of others) {
-      this.owed(member, `a field of ${what}`, name);
+      this.owed(member, { says: 'a field of', part: what }, name);
     }
     return { node, members, sound: node.kind === 'object' && others.length === 0 };
   }
@@ -132,14 +133,14 @@ export class Reading {
   required({ node, members, sound }: Fields, name: string): SourceNode {
     const field = members.get(name);
     if (field === undefined && sound) {
-      this.invalid(node, `${name} is missing`);
+      this.invalid(node, { says: 'missing', field: name });
     }
     return field ?? { kind: 'null', place: node.place };
   }
 
   members(node: SourceNode | undefined): readonly (readonly [string, SourceNode])[] {
     if (node !== undefined && node.kind !== 'object') {
-      this.wrongKind(node, 'an object');
+      this.wrongKind(node, 'object');
     }
     return [...membersOf(node)];
   }
@@ -148,7 +149,7 @@ export class Reading {
     if (node === undefined || node.kind === 'array') {
       return node?.items ?? [];
     }
-    this.wrongKind(node, 'an array');
+    this.wrongKind(node, 'array');
     return [];
   }
 
@@ -156,7 +157,7 @@ export class Reading {
     if (node.kind === 'string') {
       return node.value;
     }
-    this.wrongKind(node, 'text');
+    this.wrongKind(node, 'string');
     return '';
   }
 
@@ -164,7 +165,7 @@ export class Reading {
     if (node.kind === 'boolean') {
       return node.value;
     }
-    this.wrongKind(node, 'true or false');
+    this.wrongKind(node, 'boolean');
     return true;
   }
 
@@ -190,15 +191,15 @@ export class Reading {
     this.#unsaid.push({ of: { resource: DOCUMENT, place }, fact, from });
   }
 
-  owed(node: SourceNode, capability: string, why: string): void {
+  owed(node: SourceNode, capability: Words, why: Words): void {
     this.#failures.push(...notYetBuilt(node, capability, why).error);
   }
 
-  invalid(node: SourceNode, why: string): void {
+  invalid(node: SourceNode, why: Words): void {
     this.#failures.push(...notRead(node, 'validity', why).error);
   }
 
-  wrongKind(node: SourceNode, wanted: string): void {
-    this.invalid(node, `${wanted} is wanted here`);
+  wrongKind(node: SourceNode, kind: SourceNode['kind']): void {
+    this.invalid(node, { says: 'wanted', kind });
   }
 }

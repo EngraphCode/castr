@@ -48,7 +48,7 @@ interface Answer {
 }
 
 /** One operation, as the JSON states it. A map has no order, so order is not compared. */
-interface Stated {
+export interface Stated {
   readonly path: string;
   readonly method: string;
   readonly name: string;
@@ -68,7 +68,7 @@ interface Seen {
 }
 
 /** What an output says of every operation, and what it would say of one that is stated. */
-interface Output {
+export interface Output {
   readonly seen: readonly Seen[];
   readonly expected: (stated: Stated) => unknown;
 }

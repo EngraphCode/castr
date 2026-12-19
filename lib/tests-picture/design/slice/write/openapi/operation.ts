@@ -4,7 +4,7 @@
  */
 
 import type { JsonValue } from '../../../../refusals/judge.js';
-import type { DefinitionId, Method, Status, Step } from '../../../model.js';
+import type { DefinitionId, Method, Step } from '../../../model.js';
 import type {
   Defined,
   RootCarried,
@@ -14,6 +14,9 @@ import type {
   UseOf,
 } from '../../../root.js';
 
+import { printMediaType } from '../../grammar/media-type.js';
+import { printStatus } from '../../grammar/status.js';
+
 import { writeSecurity, writeTagUsed } from './api.js';
 import { object, objectOf, placeOf } from './writing.js';
 import type { Writing } from './writing.js';
@@ -22,8 +25,6 @@ type Styled = Extract<RootCarried, { readonly by: 'shape' }>['styled'];
 type Style = Styled['style'];
 type Parameter = Defined<'parameter'>['is'];
 type Location = Parameter['location'];
-
-const CLASSES = { 1: '1XX', 2: '2XX', 3: '3XX', 4: '4XX', 5: '5XX' } as const;
 
 /** The style of a place that states none. */
 const STYLES: Readonly<Record<Location, Style>> = {
@@ -209,21 +210,10 @@ function writeResponses(
 ): JsonValue {
   return objectOf(
     responses.map(({ on, response }) => [
-      statusKey(on),
+      printStatus(on),
       writeResponse(writing, response, operation, { step: 'response', on }),
     ]),
   );
-}
-
-function statusKey(on: Status): string {
-  switch (on.status) {
-    case 'code':
-      return String(on.code);
-    case 'class':
-      return CLASSES[on.hundreds];
-    case 'rest':
-      return 'default';
-  }
 }
 
 function writeResponse(
@@ -289,7 +279,8 @@ function writeContent(
   holder: DefinitionId,
 ): JsonValue {
   return objectOf(
-    content.map(({ text, range, media, ...others }) => {
+    content.map(({ range, media, ...others }) => {
+      const text = printMediaType(range);
       writing.others(placeOf(holder), 'content', others);
       const found = writing.part('media', media, holder, { step: 'media', range });
       if (found === undefined) {

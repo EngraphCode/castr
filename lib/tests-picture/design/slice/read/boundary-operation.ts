@@ -3,8 +3,13 @@
  * a body, and responses with their headers and their content.
  */
 
-import type { MediaRange, ParameterLocation, Shape, Status } from '../../model.js';
+import { isDeepStrictEqual } from 'node:util';
+
+import type { MediaRange, ParameterLocation, Shape } from '../../model.js';
 import type { Defined, RootCarried, RootContent, RootOperation, UseOf } from '../../root.js';
+
+import { readMediaType } from '../grammar/media-type.js';
+import { readStatus } from '../grammar/status.js';
 
 import { NO_EXTENSIONS, membersOf } from './reading.js';
 import type { Fields, Place, Reading } from './reading.js';
@@ -13,26 +18,8 @@ import type { SourceNode } from './source.js';
 type Location = Extract<ParameterLocation, 'path' | 'query'>;
 type Styled = Extract<RootCarried, { readonly by: 'shape' }>['styled'];
 
-const CODES = Array.from({ length: 500 }, (_, index) => index + 100);
-const CLASSES = [
-  ['1XX', 1],
-  ['2XX', 2],
-  ['3XX', 3],
-  ['4XX', 4],
-  ['5XX', 5],
-] as const;
-
-/** Every key a response may have, so that none is read by its characters. */
-const STATUSES: ReadonlyMap<string, Status> = new Map<string, Status>([
-  ...CODES.map((code) => [String(code), { status: 'code', code }] as const),
-  ...CLASSES.map(([key, hundreds]) => [key, { status: 'class', hundreds }] as const),
-  ['default', { status: 'rest' }],
-]);
-
-/** The media types read. Any other waits for the parser of their grammar. */
-const MEDIA_TYPES: ReadonlyMap<string, MediaRange> = new Map([
-  ['application/json', { type: 'application', subtype: 'json', parameters: new Map() }],
-]);
+/** The one media type whose content is read. A schema of any other says what is not built. */
+const JSON_TYPE: MediaRange = { type: 'application', subtype: 'json', parameters: new Map() };
 
 /** The style each place gives a parameter that states none. */
 const STYLES: Readonly<Record<Location, Styled>> = {
@@ -206,7 +193,7 @@ export function readResponses(
   operation: Place,
 ): RootOperation['responses'] {
   return reading.members(node).flatMap(([key, response]) => {
-    const on = STATUSES.get(key);
+    const on = readStatus(key);
     if (on === undefined) {
       reading.owed(response, 'a field of the responses', key);
       return [];
@@ -233,12 +220,23 @@ function readContent(
   node: SourceNode | undefined,
   holder: Place,
 ): readonly RootContent[] {
+  let met = false;
   return reading.members(node).flatMap(([text, media]) => {
-    const range = MEDIA_TYPES.get(text);
-    if (range === undefined) {
+    const read = readMediaType(text);
+    if (!read.ok) {
+      reading.invalid(media, read.error.why);
+      return [];
+    }
+    const { value: range } = read;
+    if (!isDeepStrictEqual(range, JSON_TYPE)) {
       reading.owed(media, 'a media type', text);
       return [];
     }
+    if (met) {
+      reading.invalid(media, 'a media type is another of the same content, written otherwise');
+      return [];
+    }
+    met = true;
     const { members } = reading.fields(media, 'a media type’s content', ['schema']);
     const schema = members.get('schema');
     const use = reading.define('media', [...holder, { step: 'media', range }], {
@@ -246,6 +244,6 @@ function readContent(
       examples: new Map(),
       extensions: NO_EXTENSIONS,
     });
-    return [{ text, range, media: use }];
+    return [{ range, media: use }];
   });
 }
