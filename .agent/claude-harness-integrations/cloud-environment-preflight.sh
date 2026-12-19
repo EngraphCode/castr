@@ -65,9 +65,10 @@ probe() {
 # non-zero, so the status is captured first and normalised on failure,
 # never appended to.
 # Downloads from a fixed https:// URL refuse any scheme but HTTPS, for the
-# request and for every redirect. This probe and the corepack registry ones do
-# not: an apt source or a custom registry may be plain http, and the probe must
-# follow the scheme that setup itself would use.
+# request and for every redirect. This probe does not, nor do the corepack ones
+# whose address the environment or a pin can set: an apt source or a custom
+# registry may be plain http, and the probe must follow the scheme that setup
+# itself would use.
 try_url() {
   # sets TRY_CODE; returns curl's own success/failure
   TRY_CODE=$(curl -sSL -o /dev/null -m 30 -w '%{http_code}' "$1" 2>/dev/null)
@@ -518,7 +519,7 @@ check_repo_pin_download() {
         # registry signature — so the metadata endpoint is a real
         # dependency of this path too and gets the same probe; the
         # integrity presence check covers the one field this path reads
-        meta=$(curl -fsSL -m 60 "${auth[@]}" "${registry%/}/pnpm/${version}") || {
+        meta=$(curl -fsSL --proto '=https' --proto-redir '=https' -m 60 "${auth[@]}" "${registry%/}/pnpm/${version}") || {
           echo "registry metadata fetch failed (hashless pin: corepack requests it post-download for signature verification)"
           return 1
         }
