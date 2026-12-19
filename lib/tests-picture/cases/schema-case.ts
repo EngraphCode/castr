@@ -1,4 +1,4 @@
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
+import type { UnknownRecord } from 'type-fest';
 
 /**
  * One case of the picture: a schema that exercises a construct kind, and values that the

@@ -1,7 +1,6 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
+import type { UnknownRecord } from 'type-fest';
 
 import { CASE_COMPONENT } from './schema-case.js';
 

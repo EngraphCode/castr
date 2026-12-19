@@ -2,6 +2,7 @@ import type { Row } from '../rows/table.js';
 
 import { createCastrConvert } from './castr-convert.js';
 import { typescriptReadingFor } from './coverage.js';
+import type { Generator } from './generator.js';
 import { runCase } from './run-case.js';
 import { runStructureCase } from './run-structure-case.js';
 import type { SchemaCase } from './schema-case.js';
@@ -16,9 +17,10 @@ import type { Cell } from './verdict.js';
  */
 export async function runSchemaCases(
   cases: readonly SchemaCase[],
+  generator: Generator,
 ): Promise<ReadonlyMap<string, Cell>> {
   const cells = new Map<string, Cell>();
-  const castr = await createCastrConvert();
+  const castr = await createCastrConvert(generator);
   try {
     for (const schemaCase of cases) {
       cells.set(schemaCase.rowId, await runCase(schemaCase, castr.convert));
@@ -37,10 +39,11 @@ export async function runSchemaCases(
 export async function runTypeScriptCases(
   cases: readonly SchemaCase[],
   rows: readonly Row[],
+  generator: Generator,
 ): Promise<ReadonlyMap<string, Cell>> {
   const rowOf = new Map(rows.map((row) => [row.id, row]));
   const cells = new Map<string, Cell>();
-  const castr = await createCastrConvert();
+  const castr = await createCastrConvert(generator);
   try {
     for (const schemaCase of cases) {
       const row = rowOf.get(schemaCase.rowId);
@@ -63,10 +66,11 @@ export async function runTypeScriptCases(
 export async function runStructureCases(
   cases: readonly StructureCase[],
   output: StructureOutput,
+  generator: Generator,
   noCaseIsolates: ReadonlyMap<string, string> = new Map(),
 ): Promise<ReadonlyMap<string, Cell>> {
   const cells = new Map<string, Cell>();
-  const castr = await createCastrConvert();
+  const castr = await createCastrConvert(generator);
   const convert = {
     'endpoint definitions': castr.convertEndpoints,
     'Zod validators': castr.convertValidators,

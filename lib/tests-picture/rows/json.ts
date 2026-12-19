@@ -1,4 +1,4 @@
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
+import type { UnknownRecord } from 'type-fest';
 
 /**
  * A parsed JSON object whose members are not yet known.

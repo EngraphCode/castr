@@ -134,11 +134,16 @@ does with it.
 - **The cases are decided outside Castr.**
   [`refusals/reader-cases.ts`](refusals/reader-cases.ts) holds 29 small inputs and
   decides, for each, the first case of SPEC-FV-1 that holds: the text parses as neither
-  JSON nor YAML 1.2 (the `yaml` package, which Castr's reader does not use); a `swagger`
+  JSON nor YAML 1.2; a `swagger`
   field, or an `openapi` field that does not match the pattern either pinned schema
   gives; a `jsonSchemaDialect`, or the `$schema` of a schema directly under
   `components.schemas`, that is a string and is neither the line's OpenAPI dialect nor
   Draft 2020-12; a failure of the publisher's schema at the revision 0.8.0 names.
+- **The judge and today's Castr parse YAML with the same package.** `JSON.parse` reads a
+  text first, and the `yaml` package reads what it refuses, both here and in Castr's
+  reader. So each case, case 4 included, is decided from what that package made of a YAML
+  input, and a fault in it would show in neither. The new core is to read with `js-yaml`,
+  which will make the judge independent of it in parsing too.
 - **What Castr does is set against it.** Each input is written to a file and given to
   Castr as a consumer would give it. No case and Castr reads it: right. A case holds and
   Castr reads it: `reads it`, which is wrong. A case holds and Castr refuses:
@@ -148,7 +153,8 @@ does with it.
 4.0.0` is refused today with "version must be a string". Castr's own words are shown
   beside each verdict for that. `pnpm picture` prints the section, and
   [`refusals/reader-cases.gen.test.ts`](refusals/reader-cases.gen.test.ts) holds, for
-  every input, the case decided, Castr's verdict and Castr's words.
+  every input, the case decided, and holds each generator to its record: the verdict and
+  its own words.
 - **Limits of what is decided.** The line's dialect is taken to be the address its
   publisher gives: `.../oas/3.1/dialect/base` or that with a date for `base`, and for
   3.2 the address with a date. Of those, only an address that some pinned file of the
@@ -204,8 +210,13 @@ example library, which the specification's check also runs.
 
 ```bash
 pnpm picture        # print what Castr does today, and the rows with their proposed outcomes
-pnpm test:picture   # check the rows are whole, the bars hold, and the cells that are right stay right
+pnpm test:picture   # check the rows are whole, the bars hold, and every cell is as recorded
 ```
+
+A second instrument stands beside the picture. `pnpm strings --all src`, run from `lib/`,
+counts where the source works on text and not on a syntax tree, by kind; without `--all`
+it leaves out what the first count of Castr did not hold. What it counts, and what it does
+not see, is in [`strings/string-use.ts`](strings/string-use.ts). No test pins the count.
 
 ## Where the rows come from
 
@@ -492,7 +503,8 @@ document, read by a reference and by Castr:
 
 - **The reference:** Ajv for JSON Schema 2020-12, with `format` asserting. It is
   independent of Castr ([`cases/reference.ts`](cases/reference.ts)).
-- **Castr:** its public generation function, and the one module it generates
+- **Castr:** its public generation function
+  ([`cases/today-generator.ts`](cases/today-generator.ts)), and the one module it generates
   ([`cases/castr-convert.ts`](cases/castr-convert.ts)). That module holds a Zod validator
   and a TypeScript type for the shape, and each has a column.
 
@@ -680,12 +692,15 @@ asks only that the definitions differ from the control's. That is the weaker pro
 A right cell says the value is somewhere in the endpoint definitions. It does not say the
 value is in the right place, or that a consumer can use it there.
 
-[`cases/right-today.ts`](cases/right-today.ts) lists the rows that are right today, for each kind of case.
-The `*-cases.gen.test.ts` file for each kind of case holds its list to exactly the rows
-that are right: a row that stops being right fails it, and so does a row
-that becomes right and is not added. The list records what is true. It does not accept
-the rows that are missing from it. The same test fails if a row that needs a case has
-none, and if a case holds no value its schema refuses.
+Each generator the picture judges has a record of its own, paired with it in
+[`cases/right/judged-generators.ts`](cases/right/judged-generators.ts). Today's Castr has
+the one in `cases/right/today/`, with a file for each family of constructs. It lists every
+row that is right, wrong, refused, crashed or not judged; a row that has a case and is in
+no list is missing. The `*-cases.gen.test.ts` file for each kind of case runs every
+generator and holds it to its record: a cell that changes fails, whichever way it changes.
+The record says what is true. It does not accept the rows that are not right. The same
+test fails if a row that needs a case has none, and if a case holds no value its schema
+refuses.
 
 The reference is not the source. Where Ajv is looser than the text that defines a
 construct, a case cannot show Castr wrong by it, and a sample that only exposes Ajv's

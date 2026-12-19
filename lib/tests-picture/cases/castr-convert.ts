@@ -2,11 +2,10 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import type { UnknownRecord } from 'type-fest';
 import { z } from 'zod';
 
-import { generateZodClientFromOpenAPI, type GenerationResult } from '../../src/index.js';
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
-
+import type { Generator, ModuleContents } from './generator.js';
 import { projectionOf } from './projection.js';
 import type { Convert, Converted } from './run-case.js';
 import type { ConvertStructure } from './run-structure-case.js';
@@ -92,8 +91,6 @@ async function load<Found>(
   return find(loaded);
 }
 
-type Template = 'schemas-only' | 'schemas-with-metadata';
-
 /** What one output of a whole document was found to be, or why there is none. */
 export type DocumentOutput<Held> =
   { readonly kind: 'held'; readonly held: Held } | Exclude<Converted, { kind: 'decides' }>;
@@ -132,8 +129,8 @@ type Generated =
   | Extract<Converted, { kind: 'threw' | 'nothing emitted' }>;
 
 /**
- * Castr as a consumer meets it: its public generation function, given a document on
- * disk, and the one module it generates. `convert` loads that module and runs its Zod
+ * A generator as a consumer meets it: given a document on disk, and judged by the one
+ * module it generates. `convert` loads that module and runs its Zod
  * validator; `convertType` has the TypeScript compiler check values against its type;
  * `convertEndpoints` loads the module made with endpoint definitions and takes those;
  * `convertValidators` loads the module and takes every Zod validator it exports;
@@ -143,7 +140,7 @@ type Generated =
  * The files live under `tests-picture/.tmp`, inside the package so that the generated
  * module resolves `zod` as a consumer's would, and are removed when `dispose` is called.
  */
-export async function createCastrConvert(): Promise<{
+export async function createCastrConvert(generator: Generator): Promise<{
   readonly convert: Convert;
   readonly convertType: Convert;
   readonly convertEndpoints: ConvertStructure;
@@ -156,18 +153,14 @@ export async function createCastrConvert(): Promise<{
   const directory = await mkdtemp(join(TEMP_ROOT, 'cases-'));
   let count = 0;
 
-  const generateFrom = async (input: string, template: Template): Promise<Generated> => {
+  const generateFrom = async (file: string, contents: ModuleContents): Promise<Generated> => {
     count += 1;
     const name = `case-${String(count)}`;
-    let result: GenerationResult;
+    let content: string | undefined;
     try {
-      // Only what Castr itself throws is a cell. A failure to write a file, on either
+      // Only what the generator itself throws is a cell. A failure to write a file, on either
       // side of this call, rejects and stops the run.
-      result = await generateZodClientFromOpenAPI({
-        input,
-        disableWriteToFile: true,
-        template,
-      });
+      content = await generator(file, contents);
     } catch (error) {
       // The directory is new on every run; a message must not differ from run to run.
       if (error instanceof Error) {
@@ -175,18 +168,16 @@ export async function createCastrConvert(): Promise<{
       }
       return { kind: 'threw', thrown: error };
     }
-    return result.type === 'single'
-      ? { kind: 'content', content: result.content, name }
-      : { kind: 'nothing emitted' };
+    return content === undefined ? { kind: 'nothing emitted' } : { kind: 'content', content, name };
   };
 
   const generate = async (
     document: UnknownRecord,
-    template: Template = 'schemas-only',
+    contents: ModuleContents = 'schemas',
   ): Promise<Generated> => {
-    const input = join(directory, `document-${String(count + 1)}.json`);
-    await writeFile(input, JSON.stringify(document), 'utf8');
-    return generateFrom(input, template);
+    const file = join(directory, `document-${String(count + 1)}.json`);
+    await writeFile(file, JSON.stringify(document), 'utf8');
+    return generateFrom(file, contents);
   };
 
   const loaded = async <Found>(
@@ -215,8 +206,8 @@ export async function createCastrConvert(): Promise<{
   };
 
   const convertDocument: ConvertDocument = async (file) => {
-    const plain = await generateFrom(file, 'schemas-only');
-    const withEndpoints = await generateFrom(file, 'schemas-with-metadata');
+    const plain = await generateFrom(file, 'schemas');
+    const withEndpoints = await generateFrom(file, 'schemas and endpoints');
     return {
       types: plain.kind === 'content' ? typeNamesIn(plain.content) : plain,
       validators: await usable(plain, validatorNamesIn),
@@ -235,7 +226,7 @@ export async function createCastrConvert(): Promise<{
   };
 
   const convertEndpoints: ConvertStructure = async (document) => {
-    const generated = await generate(document, 'schemas-with-metadata');
+    const generated = await generate(document, 'schemas and endpoints');
     if (generated.kind !== 'content') {
       return generated;
     }
