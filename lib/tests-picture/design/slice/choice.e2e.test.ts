@@ -127,7 +127,7 @@ describe('what the reader refuses of a choice, where it stands', () => {
     const text = readText(JSON.stringify(schema), 'json');
     const read = text.ok ? readSchema(text.value, text.value) : text;
 
-    expect(read.ok ? [] : read.error.map(({ kind, place: { steps } }) => [kind, ...steps])).toEqual(
+    expect(read.ok ? [] : read.error.map(({ kind, at: { steps } }) => [kind, ...steps])).toEqual(
       refusals,
     );
   });

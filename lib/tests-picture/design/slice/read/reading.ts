@@ -9,14 +9,15 @@
  */
 
 import { DOCUMENT, NONE } from '../../build.js';
-import type { Shape, Step } from '../../model.js';
+import type { DefinitionId, Shape, Step } from '../../model.js';
 import type { Defined, Definitions, Kind, Root, UseOf } from '../../root.js';
-import type { Ignored } from '../../types/record.js';
+import type { Ignored, Sourced } from '../../types/record.js';
 
 import { readTemplate } from '../grammar/path-template.js';
 import type { Template } from '../grammar/path-template.js';
 
 import { notRead, notYetBuilt } from './source.js';
+import type { ReadShape } from './keywords.js';
 import type { Read, Rejection, SourceNode, Words } from './source.js';
 
 type Unsaid = Root['record']['unsaid'][number];
@@ -45,6 +46,10 @@ export function part(kind: 'scheme' | 'tag', name: string): Step {
   return { step: 'part', kind, name };
 }
 
+function idAt(place: Place): DefinitionId {
+  return { resource: DOCUMENT, place };
+}
+
 export function membersOf(node: SourceNode | undefined): Fields['members'] {
   return node?.kind === 'object' ? node.members : new Map<string, SourceNode>();
 }
@@ -55,10 +60,11 @@ export function membersOf(node: SourceNode | undefined): Fields['members'] {
  * say the document is not read where there are any.
  */
 export class Reading {
-  readonly #readShape: (node: SourceNode) => Read<Shape>;
+  readonly #readShape: ReadShape;
   readonly #failures: Rejection[] = [];
   readonly #unsaid: Unsaid[] = [];
   readonly #ignored: Ignored[] = [];
+  readonly #places: Sourced[] = [];
   readonly #definitions: { readonly [K in Kind]: Defined<K>[] } = {
     shape: [],
     'path-item': [],
@@ -75,7 +81,7 @@ export class Reading {
     tag: [],
   };
 
-  constructor(readShape: (node: SourceNode) => Read<Shape>) {
+  constructor(readShape: ReadShape) {
     this.#readShape = readShape;
   }
 
@@ -94,6 +100,8 @@ export class Reading {
         resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
         record: {
           written: [],
+          places: this.#places,
+          closed: [],
           unsaid: this.#unsaid,
           ignored: this.#ignored,
           version,
@@ -102,9 +110,14 @@ export class Reading {
     };
   }
 
-  shape(node: SourceNode): Shape {
+  /** The shape that the definition at a place holds. */
+  shape(node: SourceNode, place: Place): Shape {
     const shape = this.#readShape(node);
     if (shape.ok) {
+      const id = idAt(place);
+      for (const one of shape.places) {
+        this.#places.push({ thing: 'shape', in: id, steps: one.steps, place: one.place });
+      }
       return shape.value;
     }
     this.#failures.push(...shape.error);
@@ -184,11 +197,27 @@ export class Reading {
     return true;
   }
 
-  /** Holds a thing at its place, and gives a use of it. */
-  define<K extends Kind>(kind: K, place: Place, is: Defined<K>['is']): UseOf<K> {
+  /** Holds a part at its place, and gives a use of it. */
+  define<K extends Exclude<Kind, 'shape'>>(
+    node: SourceNode,
+    kind: K,
+    place: Place,
+    is: Defined<K>['is'],
+  ): UseOf<K> {
     const held: Defined<K>[] = this.#definitions[kind];
-    held.push({ id: { resource: DOCUMENT, place }, aliases: [], is });
+    held.push({ id: idAt(place), aliases: [], is });
+    this.cameFrom(node, place);
     return { edge: this.edge(kind, place) };
+  }
+
+  /** Holds the shape a node describes, under a name. Its place is that of the shape. */
+  name(node: SourceNode, place: Place): void {
+    this.#definitions.shape.push({ id: idAt(place), aliases: [], is: this.shape(node, place) });
+  }
+
+  /** Says where the source has a part. */
+  cameFrom({ place }: SourceNode, at: Place): void {
+    this.#places.push({ thing: 'part', in: idAt(at), place });
   }
 
   edge<K extends Kind>(kind: K, place: Place): UseOf<K>['edge'] {

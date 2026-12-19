@@ -2,8 +2,10 @@
  * The addresses of what is written of a document: which schema stands under which of its
  * source's names, whatever the format.
  *
- * Every schema of a part an operation uses has an address, and every name a source gave
- * one is an address of it. A schema or a name with no address is refused.
+ * An operation is addressed by its path's own text and then its method, two keys that are
+ * never joined, so one with no name has an address as any other has. Each name a source gave
+ * an operation is a second address, which leads to the same schemas. A schema or a name with
+ * no address is refused: so is an operation that is at no path, as a webhook's is.
  */
 
 import type { DefinitionId, Shape } from '../../model.js';
@@ -12,6 +14,7 @@ import { resolvedIn } from '../../shapes.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootCarried, RootContent, UseOf } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
+import { printMethod } from '../grammar/method.js';
 import { printStatus } from '../grammar/status.js';
 import {
   isIgnoredOfResponse,
@@ -22,7 +25,7 @@ import {
 import { refusedDocuments } from './documents.js';
 import { refusedFacts } from './facts.js';
 import type { FatesByKind } from './facts.js';
-import { allOf, joined, mapped, notYetBuilt } from './refusal.js';
+import { THE_DOCUMENT, allOf, joined, mapped, notYetBuilt } from './refusal.js';
 import type { ModelPlace, Written } from './refusal.js';
 
 type Entry<T> = readonly [string, T];
@@ -35,6 +38,34 @@ export interface Format<T> {
   readonly registry: (entries: readonly Entry<T>[]) => T;
   /** What stands for one thing that is found at several addresses. */
   readonly share: (value: T) => T;
+  /** What stands for a thing at a second address. The first is already written, and is given. */
+  readonly again: (value: T, first: Address) => T;
+}
+
+/** The keys that lead to something, the name of its registry first. */
+type Address = readonly [registry: string, ...keys: readonly string[]];
+
+/** The registries that hold the schemas of operations. */
+const OF_OPERATIONS = ['parameters', 'bodies', 'responses', 'headers'] as const;
+
+/** An operation where it stands: at a path, by a method. */
+interface Placed {
+  readonly path: string;
+  readonly method: string;
+  readonly item: Defined<'path-item'>;
+  readonly operation: Defined<'operation'>;
+}
+
+/** A path's own text, and each operation at it. */
+interface PlacedPath {
+  readonly path: string;
+  readonly operations: readonly Placed[];
+}
+
+/** An operation where it stands, and what is written of it for each registry. */
+interface WrittenPlace<T> {
+  readonly placed: Placed;
+  readonly schemas: Readonly<Record<(typeof OF_OPERATIONS)[number], T>>;
 }
 
 /** The kinds of part that hold a schema. */
@@ -148,6 +179,30 @@ function misnamed<K extends Kind>(
   });
 }
 
+/** These, unless two have one key and one of them would be unreachable. */
+function distinct<T>(
+  all: Written<readonly T[]>,
+  keyOf: (one: T) => string,
+  at: ModelPlace,
+): Written<readonly T[]> {
+  return all.ok && new Set(all.value.map(keyOf)).size < all.value.length
+    ? notYetBuilt(at, 'addresses', 'two things of one address')
+    : all;
+}
+
+/** The refusal of an operation at no path, or of one whose names would lead to several. */
+function misplaced(
+  operation: Defined<'operation'>,
+  placed: readonly Placed[],
+): readonly Written<never>[] {
+  const places = placed.filter((one) => one.operation === operation).length;
+  if (places === 1 || (places > 1 && operationNames(operation).length === 0)) {
+    return [];
+  }
+  const why = places === 0 ? 'an operation at no path' : 'one name of an operation at two places';
+  return [notYetBuilt(placeOf(operation), 'addresses', why)];
+}
+
 export class RegistryWriter<T> {
   readonly #root: Root;
   readonly #format: Format<T>;
@@ -161,44 +216,106 @@ export class RegistryWriter<T> {
 
   /** Every registry by its name, or every refusal. */
   write(): Written<readonly Entry<T>[]> {
-    const { shape, operation } = this.#root.definitions;
-    const ofOperations = (write: (one: Defined<'operation'>) => Written<T>) =>
-      this.#registry(operation, operationNames, write);
-    const ofResponses = (write: (one: Defined<'response'>) => Written<T>) =>
-      ofOperations((one) => this.#byStatus(one, write));
-    const registries = allOf([
-      ...this.#unaddressed(),
-      under('components', this.#registry(shape, schemaNames, this.#format.component)),
-      under(
-        'parameters',
-        ofOperations((one) => this.#parameters(one)),
-      ),
-      under(
-        'bodies',
-        ofOperations((one) => this.#bodies(one)),
-      ),
-      under(
-        'responses',
-        ofResponses((one) => this.#contents(one.is.content, placeOf(one))),
-      ),
-      under(
-        'headers',
-        ofResponses((one) => this.#headers(one)),
-      ),
-    ]);
+    const paths = this.#paths();
+    const placed = paths.ok ? paths.value.flatMap(({ operations }) => operations) : undefined;
+    const components = this.#components();
+    const written = allOf((placed ?? []).map((one) => this.#schemas(one)));
+    const refused = allOf(this.#unaddressed(placed));
+    const registries = joined(
+      refused,
+      joined(components, joined(paths, written, this.#byPlace), (first, rest) => [
+        ['components', first] as const,
+        ...rest,
+      ]),
+      (_, all) => all,
+    );
     // Asked last: a part is used only once what uses it has been written.
     return registries.ok ? mapped(allOf(this.#unused()), () => registries.value) : registries;
   }
 
-  /** What is written of each definition, under each of its names. */
-  #registry<K extends Kind>(
-    definitions: readonly Defined<K>[],
-    namesOf: (definition: Defined<K>) => readonly string[],
-    write: (definition: Defined<K>) => Written<T>,
-  ): Written<T> {
-    const entries = definitions.map((definition) =>
-      mapped(write(definition), (value): readonly Entry<T>[] => {
-        const names = namesOf(definition);
+  /** Every path with the operations at it, in the order of the document. */
+  #paths(): Written<readonly PlacedPath[]> {
+    const { entry } = this.#root;
+    const paths = entry.entry === 'api' ? (entry.api.paths ?? []) : [];
+    const placed = allOf(
+      paths.map((stated): Written<PlacedPath> => {
+        const { template, path: _parts, item: use, ...left } = stated;
+        // Its text is an address, and `faultsIn` finds one that is not its parts.
+        nothingElse(left);
+        const item = this.#found('path-item', use, THE_DOCUMENT);
+        if (!item.ok) {
+          return item;
+        }
+        const operations = item.value.is.operations.map(({ method, operation, ...others }) => {
+          nothingElse(others);
+          return mapped(
+            this.#found('operation', operation, placeOf(item.value)),
+            (found): Placed => ({
+              path: template,
+              method: printMethod(method),
+              item: item.value,
+              operation: found,
+            }),
+          );
+        });
+        return mapped(
+          distinct(allOf(operations), ({ method }) => method, placeOf(item.value)),
+          (all) => ({ path: template, operations: all }),
+        );
+      }),
+    );
+    return distinct(placed, ({ path }) => path, THE_DOCUMENT);
+  }
+
+  #schemas(placed: Placed): Written<WrittenPlace<T>> {
+    const { operation, item } = placed;
+    return joined(
+      joined(this.#parameters(operation, item), this.#bodies(operation), (parameters, bodies) => ({
+        parameters,
+        bodies,
+      })),
+      joined(
+        this.#byStatus(operation, (one) => this.#contents(one.is.content, placeOf(one))),
+        this.#byStatus(operation, (one) => this.#headers(one)),
+        (responses, headers) => ({ responses, headers }),
+      ),
+      (sent, given) => ({ placed, schemas: { ...sent, ...given } }),
+    );
+  }
+
+  /** The registries of operations: each by path and method, and then all of them by name. */
+  readonly #byPlace = (
+    paths: readonly PlacedPath[],
+    written: readonly WrittenPlace<T>[],
+  ): readonly Entry<T>[] => {
+    const { registry, again } = this.#format;
+    const first = OF_OPERATIONS.map((name): Entry<T> => [
+      name,
+      registry(
+        paths.map(({ path }) => [
+          path,
+          registry(
+            written
+              .filter(({ placed }) => placed.path === path)
+              .map(({ placed, schemas }) => [placed.method, schemas[name]]),
+          ),
+        ]),
+      ),
+    ]);
+    const second = written.flatMap(({ placed: { path, method, operation }, schemas }) =>
+      operationNames(operation).map((name): Entry<T> => [
+        name,
+        registry(OF_OPERATIONS.map((of) => [of, again(schemas[of], [of, path, method])])),
+      ]),
+    );
+    return [...first, ['operations', registry(second)]];
+  };
+
+  /** Every schema the document names, under each of its names. */
+  #components(): Written<T> {
+    const entries = this.#root.definitions.shape.map((definition) =>
+      mapped(this.#format.component(definition), (value): readonly Entry<T>[] => {
+        const names = schemaNames(definition);
         const one = names.length > 1 ? this.#format.share(value) : value;
         return names.map((name) => [name, one]);
       }),
@@ -222,9 +339,9 @@ export class RegistryWriter<T> {
       : this.#entries(entries, at);
   }
 
-  #parameters(operation: Defined<'operation'>): Written<T> {
+  #parameters(operation: Defined<'operation'>, item: Defined<'path-item'>): Written<T> {
     const at = placeOf(operation);
-    const parameters = this.#parametersOf(operation);
+    const parameters = this.#parametersOf(operation, item);
     if (!parameters.ok) {
       return parameters;
     }
@@ -241,20 +358,18 @@ export class RegistryWriter<T> {
   }
 
   /** An operation's own parameters, and those of its path that it does not replace. */
-  #parametersOf(operation: Defined<'operation'>): Written<readonly Defined<'parameter'>[]> {
+  #parametersOf(
+    operation: Defined<'operation'>,
+    item: Defined<'path-item'>,
+  ): Written<readonly Defined<'parameter'>[]> {
     const held = (holder: { readonly id: DefinitionId }, uses: readonly UseOf<'parameter'>[]) =>
       allOf(uses.map((use) => this.#part('parameter', use, placeOf(holder))));
-    const paths = this.#root.definitions['path-item'].filter(({ is }) =>
-      is.operations.some((one) => this.#target('operation', one.operation) === operation),
-    );
     return joined(
       held(operation, operation.is.parameters),
-      allOf(paths.map((path) => held(path, path.is.parameters))),
+      held(item, item.is.parameters),
       (own, shared) => [
         ...own,
-        ...[...new Set(shared.flat())].filter(
-          ({ is }) => !own.some((one) => isSameParameter(one.is, is)),
-        ),
+        ...shared.filter(({ is }) => !own.some((one) => isSameParameter(one.is, is))),
       ],
     );
   }
@@ -330,34 +445,51 @@ export class RegistryWriter<T> {
       : this.#format.write(whole, at);
   }
 
-  #target<K extends Kind>(kind: K, use: UseOf<K>): Defined<K> | undefined {
+  #found<K extends Kind>(kind: K, use: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
     // Words given at a use, in place of the part's own, are not in a schema.
     const { edge, instead: _instead, ...unused } = use;
     const { kind: _kind, target, ...left } = edge;
     nothingElse(unused);
     nothingElse(left);
     const to = resolvedIn(target);
-    return to && definitionAt(this.#root, kind, to);
+    const found = to && definitionAt(this.#root, kind, to);
+    return found === undefined
+      ? notYetBuilt(from, 'references', 'the document does not hold the target')
+      : { ok: true, value: found };
   }
 
-  #part<K extends Opened>(kind: K, use: UseOf<K>, at: ModelPlace): Written<Defined<K>> {
-    const part = this.#target(kind, use);
-    if (part === undefined) {
-      return notYetBuilt(at, 'references', 'the document does not hold the target');
+  #part<K extends (typeof HOLDERS)[number]>(
+    kind: K,
+    use: UseOf<K>,
+    at: ModelPlace,
+  ): Written<Defined<K>> {
+    const found = this.#found(kind, use, at);
+    if (!found.ok) {
+      return found;
     }
+    const { value: part } = found;
     this.#used.add(part);
     return mapped(allOf(refusedFacts(kind, part.is, PARTS[kind], placeOf(part))), () => part);
   }
 
-  /** What has no address however the rest is written. */
-  #unaddressed(): Written<never>[] {
+  /**
+   * What has no address however the rest is written. Where the paths were not all found, it
+   * is not known which operations are at none.
+   */
+  #unaddressed(placed: readonly Placed[] | undefined): Written<never>[] {
     const { definitions, entry } = this.#root;
     const shape = entry.entry === 'shape' ? [{ id: entry.at }] : [];
     return [
       ...refusedDocuments(this.#root),
       ...shape.map((one) => notYetBuilt(placeOf(one), 'addresses', 'a document of one shape')),
       ...misnamed(definitions.shape, schemaNames),
-      ...misnamed(definitions.operation, operationNames),
+      ...misnamed(
+        definitions.operation.filter((one) => operationNames(one).length > 0),
+        operationNames,
+      ),
+      ...(placed === undefined
+        ? []
+        : definitions.operation.flatMap((one) => misplaced(one, placed))),
       ...definitions['path-item'].flatMap((one) =>
         refusedFacts('path-item', one.is, PARTS['path-item'], placeOf(one)),
       ),

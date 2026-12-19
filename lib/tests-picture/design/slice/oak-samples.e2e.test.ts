@@ -51,7 +51,9 @@ import type { Change } from './proof/agree.js';
 import { judge } from './proof/samples.js';
 import { schemasIn, statedSchemas, unstatedIn } from './proof/stated.js';
 import type { StatedSchema } from './proof/stated.js';
+import { operationsOf } from './edit/edited.js';
 import { printMediaType } from './grammar/media-type.js';
+import { printMethod } from './grammar/method.js';
 import { readDocument } from './read/boundary.js';
 import { readSchema } from './read/schema.js';
 import { readText } from './read/source.js';
@@ -259,11 +261,11 @@ const LIMIT: readonly (readonly [string, boolean, boolean])[] = [
 const JSON_TYPE = 'application/json';
 /** The places in Oak's document where the limit applies, by address and the keys from there. */
 const LIMIT_PLACES: readonly (readonly [string, string])[] = [
-  [`responses getAssetsGetLessonAssets 200 ${JSON_TYPE}`, 'properties oakUrl'],
-  ['headers getAssetsGetLessonAsset 302 Location', ''],
-  [`responses getLessonsGetLesson 200 ${JSON_TYPE}`, 'properties canonicalUrl'],
-  [`responses getLessonsGetLesson 200 ${JSON_TYPE}`, 'properties oakUrl'],
-  [`responses getLessonsSearchByTextSimilarity 200 ${JSON_TYPE}`, 'items properties oakUrl'],
+  [`responses /lessons/{lesson}/assets get 200 ${JSON_TYPE}`, 'properties oakUrl'],
+  ['headers /lessons/{lesson}/assets/{type} get 302 Location', ''],
+  [`responses /lessons/{lesson}/summary get 200 ${JSON_TYPE}`, 'properties canonicalUrl'],
+  [`responses /lessons/{lesson}/summary get 200 ${JSON_TYPE}`, 'properties oakUrl'],
+  [`responses /search/lessons get 200 ${JSON_TYPE}`, 'items properties oakUrl'],
 ];
 
 /** A copy of a value for each place in it that holds the judge's address, with a text there. */
@@ -400,10 +402,10 @@ describe('the closures Castr supplied', () => {
 
   /** The address of a request body's content, by the definition that holds its shape. */
   function bodyAddresses(id: unknown): readonly (readonly string[])[] {
-    return CLOSED.root.definitions.operation.flatMap(({ is }) =>
+    return operationsOf(CLOSED.root).flatMap(({ path, method, operation: { is } }) =>
       (is.body ? targetOf(CLOSED.root, 'body', is.body).is.content : [])
         .filter(({ media }) => isDeepStrictEqual(targetOf(CLOSED.root, 'media', media).id, id))
-        .map(({ range }) => ['bodies', is.name ?? '', printMediaType(range)]),
+        .map(({ range }) => ['bodies', path, printMethod(method), printMediaType(range)]),
     );
   }
 
@@ -482,10 +484,12 @@ const LIMITED = STATED.find(({ schema }) => schema['maximum'] === 300);
 /** The first `maximum` the document states, moved from 300. */
 function maximumMoved(to: bigint): (root: Root) => Root {
   return (root) => {
-    const [, operation, , name] = LIMITED?.address ?? [];
-    const used = root.definitions.operation
-      .filter(({ is }) => is.name === operation)
-      .flatMap(({ is }) => is.parameters.map((use) => targetOf(root, 'parameter', use)))
+    const [, path, method, , name] = LIMITED?.address ?? [];
+    const used = operationsOf(root)
+      .filter((one) => one.path === path && printMethod(one.method) === method)
+      .flatMap(({ operation: { is } }) =>
+        is.parameters.map((use) => targetOf(root, 'parameter', use)),
+      )
       .find(({ is }) => is.name === name);
     const parameter = root.definitions.parameter.map((one) => {
       const { carried } = one.is;

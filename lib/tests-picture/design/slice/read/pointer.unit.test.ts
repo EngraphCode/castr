@@ -58,7 +58,7 @@ describe('a reference', () => {
   ])('refuses %s, which has no target, at its place', (text) => {
     expect(targetOf(...parts(text))).toMatchObject({
       ok: false,
-      error: [{ kind: 'NOT-READ', case: 'reference with no target', place }],
+      error: [{ kind: 'NOT-READ', at: place, why: { of: 'reference with no target' } }],
     });
   });
 
@@ -67,7 +67,7 @@ describe('a reference', () => {
     (text) => {
       expect(targetOf(...parts(text))).toMatchObject({
         ok: false,
-        error: [{ kind: 'NOT-YET-BUILT', place }],
+        error: [{ kind: 'NOT-YET-BUILT', at: place }],
       });
     },
   );

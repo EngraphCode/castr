@@ -3,8 +3,8 @@
  *
  * Each value is what a reader of the fragment would build. A part written in line has
  * its identity by where it is: under which path, which method, which response. Nine
- * fragments are here, the ones that reach furthest into the boundary types; the rest
- * are owed.
+ * fragments are here, the ones that reach furthest into the boundary types. The other
+ * fragments of section A, on names and references, are in `fragments/`; the rest are owed.
  */
 
 import {

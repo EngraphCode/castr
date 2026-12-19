@@ -28,7 +28,7 @@ export function readArray(schema: Keywords): Shape | undefined {
   if (items === undefined) {
     return schema.unbuilt(schema.node, 'lists of anything', 'the schema does not state `items`');
   }
-  const after = schema.reading.schema(items);
+  const after = schema.inner(items, { step: 'after' });
   if (after === undefined) {
     return undefined;
   }

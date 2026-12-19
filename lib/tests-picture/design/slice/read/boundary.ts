@@ -5,7 +5,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { Method, Shape, TemplatePart } from '../../model.js';
+import type { Method, TemplatePart } from '../../model.js';
 import type { RootPath, UseOf } from '../../root.js';
 
 import { readApi, readDocumentFields, readSecurity, readTagUsed } from './boundary-api.js';
@@ -14,12 +14,11 @@ import { VERSIONS_3_1 } from '../openapi-versions.js';
 
 import { readBody, readParameters, readResponses } from './boundary-operation.js';
 import type { Parameters } from './boundary-operation.js';
+import type { ReadShape } from './keywords.js';
 import { NO_EXTENSIONS, Reading, membersOf } from './reading.js';
 import type { DocumentRoot, Place } from './reading.js';
 import { notRead, notYetBuilt } from './source.js';
 import type { Read, SourceNode } from './source.js';
-
-type ReadShape = (node: SourceNode) => Read<Shape>;
 
 /** An operation and the method it is at. */
 interface AtMethod {
@@ -97,7 +96,7 @@ function readPath(reading: Reading, { address, item, operations }: AtPath): Root
   return {
     template,
     path,
-    item: reading.define('path-item', place, {
+    item: reading.define(item, 'path-item', place, {
       parameters: own.uses,
       operations: operations.map(({ method, node }) => ({
         method,
@@ -150,7 +149,7 @@ function readOperationAt(
     reading.invalid(node, 'a variable of the path has no parameter');
   }
   reading.leftUnsaid(place, 'deprecated', 'the text');
-  return reading.define('operation', place, {
+  return reading.define(node, 'operation', place, {
     ...(name === undefined ? {} : { name: reading.text(name) }),
     ...reading.words(fields),
     tags: reading.items(members.get('tags')).map((tag) => readTagUsed(reading, tag)),
@@ -229,6 +228,7 @@ function readPaths(
     return version;
   }
   const reading = new Reading(readShape);
+  reading.cameFrom(document, []);
   const fields = readDocumentFields(reading, document);
   const stated = fields.members.get('paths');
   // Refuses paths that are not an object: `paths` holds none of them.

@@ -11,6 +11,7 @@ import { nothingElse } from '../../nothing-else.js';
 import { resolvedIn } from '../../shapes.js';
 import { danglingEdges, definitionAt, faultsIn } from '../../root.js';
 import type { Dangling, Defined, Definitions, EdgeTo, Kind, Root, UseOf } from '../../root.js';
+import { THE_DOCUMENT } from '../write/refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
 
 import { refused, unless } from './refusal.js';
@@ -135,12 +136,16 @@ export function editable(root: Root, address: OperationAddress): Tried<Defined<'
   const all = operationsOf(root);
   const [found, ...others] = all.filter((one) => isAddressed(one, address));
   if (found === undefined) {
-    return refused({ kind: 'UNKNOWN-OPERATION', operation: address });
+    return refused({
+      kind: 'UNKNOWN-OPERATION',
+      at: THE_DOCUMENT,
+      why: { operation: address },
+    });
   }
   const uses = all.filter(({ operation }) => operation === found.operation);
   if (others.length > 0 || uses.length > 1) {
-    const capability = 'an operation at several addresses';
-    return refused({ kind: 'NOT-YET-BUILT', capability, at: placeOf(found.operation) });
+    const of = 'an operation at several addresses';
+    return refused({ kind: 'NOT-YET-BUILT', at: placeOf(found.operation), why: { of } });
   }
   return { ok: true, value: found.operation };
 }
@@ -162,7 +167,11 @@ export function withEach<K extends Kind>(
 /** The document an edit made, if it holds together, or every fault it has. */
 export function sound(root: Root): Tried<Root> {
   return unless(
-    faultsIn(root).map((fault) => ({ kind: 'DOES-NOT-HOLD-TOGETHER', fault })),
+    faultsIn(root).map((fault) => ({
+      kind: 'DOES-NOT-HOLD-TOGETHER',
+      at: THE_DOCUMENT,
+      why: { fault },
+    })),
     root,
   );
 }

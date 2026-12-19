@@ -230,8 +230,8 @@ describe('what the type writer has not built', () => {
 
   it('is refused for each kind of value it stands beside', () => {
     expect(refusalsOf({ kind: 'by-kind', kinds: ANY })).toMatchObject([
-      { capability: 'arrays' },
-      { capability: 'objects' },
+      { why: { of: 'arrays' } },
+      { why: { of: 'objects' } },
     ]);
   });
 });

@@ -6,6 +6,7 @@ export const METHOD_REASONS: Reasons = {
   leaves: {
     'Method[other].token': {
       why: 'grammar',
+      is: 'a single token',
       what: 'an HTTP method the formats do not name, as it is sent',
       grammar: HTTP_TOKEN,
     },

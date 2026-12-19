@@ -86,18 +86,20 @@ const RAW = z
   })
   .parse(JSON.parse(TEXT));
 
-const OPERATIONS = Object.values(RAW.paths)
-  .flatMap((item) => Object.values(item))
-  .filter((one) => one !== undefined);
+const OPERATIONS = Object.entries(RAW.paths).flatMap(([path, item]) =>
+  Object.entries(item).flatMap(([method, one]) =>
+    one === undefined ? [] : [{ ...one, place: [path, method] }],
+  ),
+);
 
 const ADDRESSES: readonly Address[] = [
   ...Object.keys(RAW.components.schemas).map((name) => ['components', name]),
-  ...OPERATIONS.flatMap(({ operationId: id, parameters = [], requestBody, responses }) => [
-    ...parameters.map((one) => ['parameters', id, one.in, one.name]),
-    ...Object.keys(requestBody?.content ?? {}).map((media) => ['bodies', id, media]),
+  ...OPERATIONS.flatMap(({ place, parameters = [], requestBody, responses }) => [
+    ...parameters.map((one) => ['parameters', ...place, one.in, one.name]),
+    ...Object.keys(requestBody?.content ?? {}).map((media) => ['bodies', ...place, media]),
     ...Object.entries(responses).flatMap(([status, { headers = {}, content = {} }]) => [
-      ...Object.keys(content).map((media) => ['responses', id, status, media]),
-      ...Object.keys(headers).map((name) => ['headers', id, status, name]),
+      ...Object.keys(content).map((media) => ['responses', ...place, status, media]),
+      ...Object.keys(headers).map((name) => ['headers', ...place, status, name]),
     ]),
   ]),
 ];
@@ -160,16 +162,16 @@ function anyAt(...keys: readonly string[]): Change {
 const ZOD_ANY: Change = (node) =>
   isPropertyAccessExpression(node) &&
   node.name.text === 'number' &&
-  isAt(node, 'responses', RATE, '200', JSON_TEXT, 'limit')
+  isAt(node, 'responses', '/rate-limit', 'get', '200', JSON_TEXT, 'limit')
     ? factory.createPropertyAccessExpression(node.expression, 'any')
     : undefined;
 
 const STATUS_AS_TEXT: Change = (node: Node) =>
   isNumericLiteral(node) ? factory.createStringLiteral(node.text) : undefined;
 
-const SEARCH_ADDRESS = `responses > ${SEARCH} > 200 > ${JSON_TEXT}`;
-const ASSETS_ADDRESS = `responses > ${ASSETS} > 200 > ${JSON_TEXT}`;
-const RATE_ADDRESS = `responses > ${RATE} > 200 > ${JSON_TEXT}`;
+const SEARCH_ADDRESS = `responses > /search/lessons > get > 200 > ${JSON_TEXT}`;
+const ASSETS_ADDRESS = `responses > /lessons/{lesson}/assets > get > 200 > ${JSON_TEXT}`;
+const RATE_ADDRESS = `responses > /rate-limit > get > 200 > ${JSON_TEXT}`;
 
 type Found = Readonly<Record<keyof Compared, readonly string[]>>;
 const NOTHING: Found = { mismatches: [], keys: [], anys: [], statuses: [] };
@@ -312,16 +314,16 @@ const WRONG: Readonly<Record<keyof typeof RIGHT, readonly [string, string]>> = {
  * The compiler reads this program, and it is run as well.
  */
 const CONSUMER = `
-import { components, parameters, responses } from './schemas.js';
+import { components, operations, responses } from './schemas.js';
 ${SAME}
 const JSON_TEXT = 'application/json';
-const lesson = responses.getLessonsGetLesson['200'][JSON_TEXT];
-const unit = responses.getUnitsGetUnit['200'][JSON_TEXT];
+const lesson = operations.getLessonsGetLesson.responses['200'][JSON_TEXT];
+const unit = operations.getUnitsGetUnit.responses['200'][JSON_TEXT];
 
-export const subjects = responses.getSubjectsGetAllSubjects['200'][JSON_TEXT].element.options;
-export const years = parameters.getSequencesGetSequenceUnits.query.year.options;
+export const subjects = responses['/subjects'].get['200'][JSON_TEXT].element.options;
+export const years = operations.getSequencesGetSequenceUnits.parameters.query.year.options;
 export const units = lesson.shape.units;
-export const keyStages = responses.getSubjectsGetSubject['200'][JSON_TEXT].shape.keyStages;
+export const keyStages = operations.getSubjectsGetSubject.responses['200'][JSON_TEXT].shape.keyStages;
 export const children =
   unit.shape.programmeFactors.unwrap().shape.childSubject.unwrap().shape.slug.options;
 export const issues = components['error.NOT_FOUND'].shape.issues.unwrap().element.shape.message;

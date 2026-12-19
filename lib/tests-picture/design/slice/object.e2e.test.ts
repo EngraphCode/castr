@@ -299,7 +299,7 @@ describe('what of an object is not built', () => {
   it('the reader refuses an object its source opens', () => {
     expect(readForm({ type: 'object', additionalProperties: true })).toMatchObject({
       ok: false,
-      error: [{ kind: 'NOT-YET-BUILT', place: { steps: ['additionalProperties'] } }],
+      error: [{ kind: 'NOT-YET-BUILT', at: { steps: ['additionalProperties'] } }],
     });
   });
 });

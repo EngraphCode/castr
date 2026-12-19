@@ -32,7 +32,7 @@ function withContent(content: JsonValue): JsonValue {
 
 function read(source: JsonValue) {
   const node = readText(JSON.stringify(source), 'json');
-  const root = node.ok ? readDocument(node.value, (one) => readSchema(node.value, one)) : node;
+  const root = node.ok ? readDocument(node.value, (one) => readSchema(one, node.value)) : node;
   if (!root.ok) {
     throw new Error('the document was refused', { cause: root.error });
   }

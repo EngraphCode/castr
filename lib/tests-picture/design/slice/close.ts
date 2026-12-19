@@ -3,10 +3,10 @@
  * unknown keys is read as closed (SPEC-P-1).
  *
  * The reader keeps such an object apart from one its source closes. This closes it and says
- * where. Until then the writers of Zod, types and JSON Schema refuse it, and the writer of
- * OpenAPI leaves the policy unstated, as the source did. An object described by several
- * shapes at once, as beside a choice, is closed over the keys of all of them and not shape
- * by shape, so there one of three answers is given:
+ * where, in the record of the document. Until then the writers of Zod, types and JSON Schema
+ * refuse it, and the writer of OpenAPI leaves the policy unstated, as the source did. An
+ * object described by several shapes at once, as beside a choice, is closed over the keys of
+ * all of them and not shape by shape, so there one of three answers is given:
  *
  * - as it stands: another shape that must hold too already accounts for every key, so the
  *   object is left as it was and is no place where Castr closed anything;
@@ -34,18 +34,26 @@ import type {
 import { nothingElse } from '../nothing-else.js';
 import { definitionAt } from '../root.js';
 import type { Defined, Root, RootCarried } from '../root.js';
+import type { AtLeastOne } from '../types/at-least-one.js';
 import { defaulting, eachOf, resolvedIn, saying, withContent } from '../shapes.js';
 
 import { accountsForKeys, canCloseAlone, isToldApart } from './branches.js';
 import { carriedByHeader, carriedByParameter } from './carrier.js';
 import { lookIn } from './look.js';
 import type { Look } from './look.js';
-import { allOf, mapped, notYetBuilt, within } from './write/refusal.js';
-import type { ModelPlace, Written } from './write/refusal.js';
+import type { Result } from './result.js';
+import type { Because, RefusalOf } from './refusal.js';
+import { allOf, mapped, within } from './write/refusal.js';
+import type { ModelPlace } from './write/refusal.js';
+
+/** An object that cannot be closed, or not yet. */
+export type CloseRefusal = RefusalOf<'close', 'NOT-YET-BUILT', ModelPlace, Because<string>>;
+
+type Closing<T> = Result<T, AtLeastOne<CloseRefusal>>;
 
 interface Closed {
   readonly root: Root;
-  /** Each object a closure was supplied for. */
+  /** Each object this closing supplied a policy for. The root's record has those of any before. */
   readonly places: readonly ModelPlace[];
 }
 
@@ -110,7 +118,7 @@ type Reach = (definition: Defined<'shape'>, answer: Answer) => void;
 /** Closes a document, or a definition of it, by the answers known for its definitions. */
 class Closer {
   readonly places: ModelPlace[] = [];
-  readonly refusals: Written<never>[] = [];
+  readonly refusals: Closing<never>[] = [];
   /** The answers of definitions. One not here stands alone. */
   readonly #answers: Answers;
   readonly #reach: Reach;
@@ -289,11 +297,17 @@ class Closer {
         nothingElse(left);
         return {
           ...shape,
-          over: this.#shape(over, beside(here, keys === undefined ? REFUSED : AS_IT_STANDS)),
+          over: this.#shape(
+            over,
+            beside(here, keys === undefined ? REFUSED : AS_IT_STANDS, { step: 'over' }),
+          ),
           ...(keys && {
-            keys: keys === 'dropped' ? keys : this.#shape(keys, beside(here, REFUSED)),
+            keys:
+              keys === 'dropped'
+                ? keys
+                : this.#shape(keys, beside(here, REFUSED, { step: 'keys' })),
           }),
-          ...(items && { items: this.#shape(items, beside(here, REFUSED)) }),
+          ...(items && { items: this.#shape(items, beside(here, REFUSED, { step: 'items' })) }),
         };
       }
       case 'all':
@@ -428,8 +442,14 @@ class Closer {
       return rest;
     }
     if (here.answer.own === 'refuse') {
-      const why = 'closing it alone may change what the shapes beside it decide';
-      this.refusals.push(notYetBuilt(here.at, 'closing an object beside a choice', why));
+      const why = {
+        of: 'closing an object beside a choice',
+        because: 'closing it alone may change what the shapes beside it decide',
+      };
+      this.refusals.push({
+        ok: false,
+        error: [{ stage: 'close', kind: 'NOT-YET-BUILT', at: here.at, why }],
+      });
       return rest;
     }
     this.places.push(here.at);
@@ -490,9 +510,14 @@ function answersIn(root: Root): Answers {
  * its keys accounted for beside it, and the places where Castr supplied a policy; or a
  * refusal for each object it cannot close.
  */
-export function closeObjects(root: Root): Written<Closed> {
+export function closeObjects(root: Root): Closing<Closed> {
   const closer = new Closer(root, answersIn(root), () => undefined);
   const closed = closer.close();
   const { places, refusals } = closer;
-  return mapped(allOf(refusals), () => ({ root: closed, places }));
+  const { record } = root;
+  const supplied = places.map(({ definition, steps }) => ({ in: definition, steps }));
+  return mapped(allOf(refusals), () => ({
+    root: { ...closed, record: { ...record, closed: [...record.closed, ...supplied] } },
+    places,
+  }));
 }

@@ -69,6 +69,8 @@ class SchemaFormat implements Format<Node> {
 
   readonly share: Format<Node>['share'] = (value) => value;
 
+  readonly again: Format<Node>['again'] = (value) => value;
+
   #write(shape: Parameters<typeof writeSchema>[0], at: ModelPlace): Written<Referring> {
     const uses = new Set<string>();
     const schema = writeSchema(shape, at, {

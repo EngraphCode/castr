@@ -3,11 +3,13 @@
  * own names.
  *
  * - `components[name]`: a named schema;
- * - `parameters[operation][location][name]`: what a parameter carries, those of the
+ * - `parameters[path][method][location][name]`: what a parameter carries, those of the
  *   operation's path included;
- * - `bodies[operation][media type]`: the content of a request;
- * - `responses[operation][status][media type]`: the content of a response;
- * - `headers[operation][status][name]`: what a response's header carries.
+ * - `bodies[path][method][media type]`: the content of a request;
+ * - `responses[path][method][status][media type]`: the content of a response;
+ * - `headers[path][method][status][name]`: what a response's header carries;
+ * - `operations[name]`: for an operation its source names, its `parameters`, `bodies`,
+ *   `responses` and `headers`, which are those above and no copies.
  *
  * Those names are keys and never identifiers, so any name will do. Every operation and
  * every status is there, with nothing under it where its source gives no schema. The

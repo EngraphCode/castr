@@ -143,6 +143,11 @@ export function callMethod(
   );
 }
 
+/** What an object holds under a key, whatever the key is. */
+export function memberNode(target: Expression, key: string): Expression {
+  return factory.createElementAccessExpression(target, stringNode(key));
+}
+
 export function constant(
   name: Identifier,
   value: Expression,

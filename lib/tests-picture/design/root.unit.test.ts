@@ -72,7 +72,7 @@ function root(definitions: Partial<Definitions>, api: Partial<RootApi> = {}): Ro
     entry: { entry: 'api', api: { ...API, ...api } },
     definitions: { ...NO_DEFINITIONS, ...definitions },
     resources: [],
-    record: { written: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], unsaid: [] },
   };
 }
 
@@ -607,17 +607,22 @@ describe('what is said under a name that has a place of its own', () => {
   it.each<[string, Bare]>([
     ['date', STRING],
     ['date', EVERY],
-    ['int32', NUMBER],
-    ['int32', { kind: 'absent-becomes', value: { kind: 'null' }, checked: true, of: NUMBER }],
-  ])('is a fault of a format that decides something of the shape: %s', (name, of) => {
-    expect(faultsOf({ format: name }, of)).toEqual([
-      { fault: 'format only said', kind: 'shape', id: at(named('held')), name },
-    ]);
-  });
+    ['date', { kind: 'absent-becomes', value: { kind: 'null' }, checked: true, of: STRING }],
+  ])(
+    'is a fault of a format JSON Schema defines, of a shape that takes strings: %s',
+    (name, of) => {
+      expect(faultsOf({ format: name }, of)).toEqual([
+        { fault: 'format only said', kind: 'shape', id: at(named('held')), name },
+      ]);
+    },
+  );
 
   it.each<[string, Bare]>([
     ['uri', NUMBER],
+    ['int32', NUMBER],
     ['int32', STRING],
+    ['int64', EVERY],
+    ['char', STRING],
     ['password', STRING],
     ['cuid', STRING],
     ['date', ref(at(named('held')))],

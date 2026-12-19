@@ -36,12 +36,18 @@ const OAK = rootOf(
 );
 const OPERATION: Steps = ['paths', '/subjects/{subject}/key-stages', 'get'];
 
+/** A schema read, and no place of it: what the places are is for the test of the record. */
+function shapeRead(node: SourceNode, root: SourceNode): Read<Shape> {
+  const read = readSchema(node, root);
+  return read.ok ? { ok: true, value: read.value } : read;
+}
+
 function schemaAt(...steps: Steps): Read<Shape> {
   const node = nodeAt(OAK, [...OPERATION, ...steps]);
   if (node === undefined) {
     throw new Error('the document has no such schema');
   }
-  return readSchema(node, OAK);
+  return shapeRead(node, OAK);
 }
 
 function responseSchema(status: string): Read<Shape> {
@@ -55,13 +61,13 @@ function said(of: Bare, about: Extract<Shape, { kind: 'said' }>['said']): Shape 
 /** A schema read as a whole document. */
 function shapeOf(schema: object): Read<Shape> {
   const root = rootOf(JSON.stringify(schema));
-  return readSchema(root, root);
+  return shapeRead(root, root);
 }
 
 /** The kind of each refusal, with the steps to where it stands. */
 function refusalsOf(schema: object): readonly (readonly [Rejection['kind'], ...Steps])[] {
   const read = shapeOf(schema);
-  return read.ok ? [] : read.error.map(({ kind, place }) => [kind, ...place.steps]);
+  return read.ok ? [] : read.error.map(({ kind, at: { steps } }) => [kind, ...steps]);
 }
 
 describe("the operation's schemas", () => {
@@ -173,7 +179,7 @@ describe('what a schema says', () => {
 
   it('keeps a default, and a number in it exactly', () => {
     const root = rootOf('{"type": "string", "default": [12345678901234567891]}');
-    expect(readSchema(root, root)).toEqual({
+    expect(shapeRead(root, root)).toEqual({
       ok: true,
       value: said(STRING, {
         default: {
@@ -186,9 +192,9 @@ describe('what a schema says', () => {
 
   it('refuses a number JSON does not write', () => {
     const root = rootOf('type: string\nexample: 0x1F', 'yaml');
-    expect(readSchema(root, root)).toMatchObject({
+    expect(shapeRead(root, root)).toMatchObject({
       ok: false,
-      error: [{ kind: 'NOT-YET-BUILT', place: { steps: ['example'] } }],
+      error: [{ kind: 'NOT-YET-BUILT', at: { steps: ['example'] } }],
     });
   });
 });
@@ -258,12 +264,12 @@ describe('what is refused, where it stands', () => {
 
   it('gives the line and column', () => {
     const root = rootOf('{\n  "type": "string",\n  "maxLength": 3\n}');
-    expect(readSchema(root, root)).toMatchObject({
+    expect(shapeRead(root, root)).toMatchObject({
       ok: false,
       error: [
         {
-          place: { where: { line: 3, column: 16 } },
-          capability: { says: 'the keyword', keyword: 'maxLength' },
+          at: { where: { line: 3, column: 16 } },
+          why: { of: { says: 'the keyword', keyword: 'maxLength' } },
         },
       ],
     });

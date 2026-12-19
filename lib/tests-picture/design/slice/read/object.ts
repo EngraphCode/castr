@@ -1,10 +1,13 @@
 /** Schemas of an object: its named fields, and what it takes under any other key. */
 
 import { NONE } from '../../build.js';
-import type { Field, ObjectPart, Shape } from '../../model.js';
+import type { Field, ObjectPart, Shape, Step } from '../../model.js';
 import type { Keywords } from './keywords.js';
 
 type Fields = ReadonlyMap<string, Field>;
+
+/** The steps to the object from the shape its schema makes. */
+type Within = readonly Step[];
 
 /**
  * The keys that must be present. Each must have a schema of its own, and is stated once:
@@ -28,7 +31,7 @@ function readRequired(schema: Keywords, properties: ReadonlyMap<string, unknown>
   return required;
 }
 
-function readFields(schema: Keywords): Fields | undefined {
+function readFields(schema: Keywords, within: Within): Fields | undefined {
   const properties = schema.takeOf('properties', 'object');
   const required = readRequired(schema, properties?.members ?? new Map());
   if (properties === undefined) {
@@ -36,7 +39,7 @@ function readFields(schema: Keywords): Fields | undefined {
   }
   const fields = new Map<string, Field>();
   for (const [name, node] of properties.members) {
-    const shape = schema.reading.schema(node);
+    const shape = schema.inner(node, ...within, { step: 'field', name });
     if (shape !== undefined) {
       fields.set(name, { presence: required.has(name) ? 'required' : 'optional', shape });
     }
@@ -45,32 +48,33 @@ function readFields(schema: Keywords): Fields | undefined {
 }
 
 /** What the source says of any other key. It may say nothing, and that is kept. */
-function readRest(schema: Keywords): ObjectPart['rest'] {
+function readRest(schema: Keywords, within: Within): ObjectPart['rest'] {
   const others = schema.take('additionalProperties');
   if (others === undefined) {
     return 'unstated';
   }
   if (others.kind !== 'boolean') {
     // What is refused leaves no shape here, and its refusal is already given.
-    return schema.reading.schema(others) ?? 'unstated';
+    return schema.inner(others, ...within, { step: 'rest' }) ?? 'unstated';
   }
   if (others.value) {
     schema.unbuilt(others, 'objects that take any other key', 'the reader does not read `true`');
   }
+  schema.cameFrom(others, ...within, { step: 'rest' });
   return NONE;
 }
 
-function readNames(schema: Keywords): Shape | undefined {
+function readNames(schema: Keywords, within: Within): Shape | undefined {
   const names = schema.take('propertyNames');
-  return names && schema.reading.schema(names);
+  return names && schema.inner(names, ...within, { step: 'names' });
 }
 
-/** A schema with `type: object`. */
-export function readObject(schema: Keywords): Shape | undefined {
+/** A schema with `type: object`. Beside a choice, it is one branch of all its schema says. */
+export function readObject(schema: Keywords, ...within: Within): Shape | undefined {
   schema.take('type');
-  const fields = readFields(schema);
-  const rest = readRest(schema);
-  const names = readNames(schema);
+  const fields = readFields(schema, within);
+  const rest = readRest(schema, within);
+  const names = readNames(schema, within);
   return {
     kind: 'by-kind',
     kinds: { object: { ...(fields && { fields }), ...(names && { names }), rest } },

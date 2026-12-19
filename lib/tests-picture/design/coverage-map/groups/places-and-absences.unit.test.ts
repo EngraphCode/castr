@@ -79,7 +79,7 @@ function rootOf(definitions: Partial<Definitions>, paths: readonly RootPath[] = 
     },
     definitions: { ...NOTHING, ...definitions },
     resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
-    record: { written: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], unsaid: [] },
   };
 }
 
@@ -102,7 +102,9 @@ function read(fields: object): Pick<Root, 'entry' | 'definitions'> {
     ...fields,
   });
   const source = readText(text, 'json');
-  const root = source.ok ? readDocument(source.value, () => ({ ok: true, value: STRING })) : source;
+  const root = source.ok
+    ? readDocument(source.value, () => ({ ok: true, value: STRING, places: [] }))
+    : source;
   if (!root.ok) {
     throw new Error(JSON.stringify(root.error));
   }
@@ -288,7 +290,10 @@ describe('a path item that takes in another, and says something beside it', () =
     const written = writeDocument(root, () => ({ ok: true, value: {} }));
 
     expect(written.ok ? [] : written.error).toContainEqual(
-      expect.objectContaining({ kind: 'NOT-YET-BUILT', why: 'from' }),
+      expect.objectContaining({
+        kind: 'NOT-YET-BUILT',
+        why: { of: 'what is said of a path', because: 'from' },
+      }),
     );
   });
 });

@@ -10,16 +10,15 @@
 import { SyntaxKind, factory } from 'typescript';
 import type { Statement, TypeNode } from 'typescript';
 
-import { DOCUMENT } from '../../../build.js';
 import type { Method, Shape } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootApi, RootPath } from '../../../root.js';
 import { exportedInterface, identifier, print } from '../../tree.js';
 import { refusedDocuments } from '../documents.js';
-import { allOf, mapped, notYetBuilt } from '../refusal.js';
+import { THE_DOCUMENT, allOf, mapped, notYetBuilt } from '../refusal.js';
 import { printMethod } from '../../grammar/method.js';
-import type { ModelPlace, Written } from '../refusal.js';
+import type { Written } from '../refusal.js';
 
 import { withNoType } from './cycle.js';
 import { refusedOfApi } from './facts.js';
@@ -37,8 +36,6 @@ import type { Member } from './members.js';
 import { PartWriter, noParameters, refusedNamedParts } from './parts.js';
 import { writeType } from './schema.js';
 import type { Scope } from './scope.js';
-
-const THE_DOCUMENT: ModelPlace = { definition: { resource: DOCUMENT, place: [] }, steps: [] };
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
 

@@ -2,8 +2,10 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
+import { positionsOf } from '../../positions.js';
 import type { Dangling, Defined, Definitions, Kind, Root } from '../../root.js';
 import { atLeastOne } from '../../shapes.js';
+import { THE_DOCUMENT } from '../write/refusal.js';
 
 import {
   edgesOfEntry,
@@ -100,7 +102,7 @@ function staying(
 }
 
 function only(root: Root, stays: ReadonlySet<Defined<Kind>>): Root {
-  const gone = everyDefinition(root).flatMap(({ one }) => (stays.has(one) ? [] : [one.id]));
+  const gone = everyDefinition(root).flatMap(({ one }) => (stays.has(one) ? [] : [one]));
   const left = <K extends Kind>(kind: K): readonly Defined<K>[] => {
     const held: readonly Defined<K>[] = root.definitions[kind];
     return held.filter((one) => stays.has(one));
@@ -121,8 +123,7 @@ function only(root: Root, stays: ReadonlySet<Defined<Kind>>): Root {
     tag: left('tag'),
   };
   const { unsettled, ...record } = root.record;
-  const isGone = (id: Defined<Kind>['id']): boolean =>
-    gone.some((one) => isDeepStrictEqual(one, id));
+  const isGone = (id: Defined<Kind>['id']): boolean => positionsOf(gone, id).length > 0;
   const open = atLeastOne((unsettled ?? []).filter(({ of }) => !isGone(of)));
   return {
     ...root,
@@ -130,6 +131,8 @@ function only(root: Root, stays: ReadonlySet<Defined<Kind>>): Root {
     record: {
       ...record,
       written: record.written.filter((one) => !isGone(one.in) && !isGone(one.to)),
+      places: record.places.filter((one) => !isGone(one.in)),
+      closed: record.closed.filter((one) => !isGone(one.in)),
       unsaid: record.unsaid.filter(({ of }) => !isGone(of)),
       ...(open && { unsettled: open }),
     },
@@ -145,7 +148,11 @@ function selected(root: Root, selection: Selection): Tried<Root> {
   const all = operationsOf(root);
   const [unknown, ...others] = selection.operations
     .filter((address) => !all.some((one) => isAddressed(one, address)))
-    .map((operation): Reason => ({ kind: 'UNKNOWN-OPERATION', operation }));
+    .map((operation): Reason => ({
+      kind: 'UNKNOWN-OPERATION',
+      at: THE_DOCUMENT,
+      why: { operation },
+    }));
   if (unknown !== undefined) {
     return refused(unknown, ...others);
   }
@@ -160,8 +167,8 @@ function selected(root: Root, selection: Selection): Tried<Root> {
     all.some((other) => other.item === one.item && other.path !== one.path),
   );
   if (shared !== undefined) {
-    const capability = 'dropping an operation of a path item that stands at two paths';
-    return refused({ kind: 'NOT-YET-BUILT', capability, at: placeOf(shared.item) });
+    const of = 'dropping an operation of a path item that stands at two paths';
+    return refused({ kind: 'NOT-YET-BUILT', at: placeOf(shared.item), why: { of } });
   }
   const after = without(root, dropped);
   const result = only(after, staying(root, after, selection.unused));
@@ -170,7 +177,7 @@ function selected(root: Root, selection: Selection): Tried<Root> {
     .filter(
       ({ operation }) => result.definitions.operation.includes(operation) && !left.has(operation),
     )
-    .map(({ operation }): Reason => ({ kind: 'STILL-LED-TO', at: placeOf(operation) }));
+    .map(({ operation }): Reason => ({ kind: 'STILL-LED-TO', at: placeOf(operation), why: {} }));
   const unlinked = unless(linked, result);
   return unlinked.ok ? sound(unlinked.value) : unlinked;
 }

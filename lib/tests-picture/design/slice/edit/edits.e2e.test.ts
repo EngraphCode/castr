@@ -215,7 +215,7 @@ async function accepts(
   const folder = folderOf({ 'module.mjs': zod });
   try {
     const module = await loadFrom(folder, 'module.mjs');
-    const schema = schemaAt(module, 'responses', operation, '200', JSON_TYPE);
+    const schema = schemaAt(module, 'operations', operation, 'responses', '200', JSON_TYPE);
     return values.map((value) => schema.safeParse(value).success);
   } finally {
     rmSync(folder, { recursive: true, force: true });
@@ -231,7 +231,9 @@ describe('a property added to one response', () => {
   const after = written(edited);
 
   it('is in all four outputs there, and nothing else in any of them changes', () => {
-    const schema = ['responses', KEY_STAGES, '200', JSON_TYPE];
+    // The second address, by name, leads to what is at the first: the Zod says so and is unchanged.
+    const schema = ['responses', '/key-stages', 'get', '200', JSON_TYPE];
+    const again = ['operations', KEY_STAGES, 'responses', '200', JSON_TYPE];
     const inOpenApi = ['paths', '/key-stages', 'get', 'responses', '200', 'content', JSON_TYPE];
     const places = changed(BEFORE, after);
 
@@ -239,14 +241,20 @@ describe('a property added to one response', () => {
     expect(places['types']?.map((path) => path.slice(1, 5))).toEqual([
       ['operations', KEY_STAGES, 'responses', '200'],
     ]);
-    expect(places['json schema']).toEqual([
-      ['members', ...schema.slice(0, 1), 'members', KEY_STAGES, 'members', '200', 'members'].concat(
-        [JSON_TYPE, 'written', 'schema', 'items', 'properties', 'oakUrl'],
-      ),
-      ['members', ...schema.slice(0, 1), 'members', KEY_STAGES, 'members', '200', 'members'].concat(
-        [JSON_TYPE, 'written', 'schema', 'items', 'required', '2'],
-      ),
-    ]);
+    expect(places['json schema']).toEqual(
+      [schema, again].flatMap((address) => {
+        const items = [
+          ...address.flatMap((step) => ['members', step]),
+          'written',
+          'schema',
+          'items',
+        ];
+        return [
+          [...items, 'properties', 'oakUrl'],
+          [...items, 'required', '2'],
+        ];
+      }),
+    );
     expect(places['openapi']).toEqual([
       [...inOpenApi, 'schema', 'items', 'properties', 'oakUrl'],
       [...inOpenApi, 'schema', 'items', 'required', '2'],
@@ -309,7 +317,9 @@ describe('a property added to a response that refers to a shared schema', () => 
     const refused = addProperty(ROOT, NOT_FOUND, OAK_URL);
 
     expect(refused).toMatchObject({ ok: false, error: [{ kind: 'SHARED' }] });
-    expect(refused.ok ? [] : refused.error).toMatchObject([{ sharedWith: { length: 30 } }]);
+    expect(refused.ok ? [] : refused.error).toMatchObject([
+      { why: { sharedWith: { length: 30 } } },
+    ]);
   });
 
   it('is on a copy of it, so that only this operation changes', () => {
@@ -355,7 +365,7 @@ describe('a property that cannot be added is refused where it was asked for', ()
     (_what, address, kind) => {
       expect(addProperty(ROOT, address, OAK_URL)).toMatchObject({
         ok: false,
-        error: [{ kind, asked: address }],
+        error: [{ kind, why: { asked: address } }],
       });
     },
   );
@@ -374,7 +384,7 @@ describe('a property that cannot be added is refused where it was asked for', ()
 
     expect(addProperty(ROOT, of(KEY_STAGES), { ...OAK_URL, field })).toMatchObject({
       ok: false,
-      error: [{ kind: 'DOES-NOT-HOLD-TOGETHER', fault: { fault: 'dangling' } }],
+      error: [{ kind: 'DOES-NOT-HOLD-TOGETHER', why: { fault: { fault: 'dangling' } } }],
     });
   });
 });
@@ -444,10 +454,12 @@ describe('a response added to an operation', () => {
     const places = changed(BEFORE, written(root));
 
     // The Zod and the JSON Schema list every response's headers, of which this has none.
-    const registries = ['responses', 'headers'].map((name) => [name, RATE, '410']);
+    const names = ['responses', 'headers'];
+    const registries = names.map((name) => [name, '/rate-limit', 'get', '410']);
+    const again = names.map((name) => ['operations', RATE, name, '410']);
     expect(places['zod']?.map((path) => path.slice(1))).toEqual(registries);
     expect(places['json schema']).toEqual(
-      registries.map((path) => path.flatMap((step) => ['members', step])),
+      [...registries, ...again].map((path) => path.flatMap((step) => ['members', step])),
     );
     expect(places['types']?.map((path) => path.slice(1))).toEqual([
       ['operations', RATE, 'responses', '410'],
@@ -458,7 +470,7 @@ describe('a response added to an operation', () => {
   it('is refused where the operation has one at that status, or is not there', () => {
     expect(addResponse(ROOT, { by: 'name', name: KEY_STAGES }, NOT_FOUND)).toMatchObject({
       ok: false,
-      error: [{ kind: 'CLASH', asked: { on: on(404) } }],
+      error: [{ kind: 'CLASH', why: { asked: { on: on(404) } } }],
     });
     expect(addResponse(ROOT, { by: 'name', name: 'getNothing' }, NOT_FOUND)).toMatchObject({
       ok: false,
@@ -528,7 +540,9 @@ describe('operations chosen', () => {
       }),
     ).toMatchObject({
       ok: false,
-      error: [{ kind: 'UNKNOWN-OPERATION', operation: { by: 'name', name: 'getNothing' } }],
+      error: [
+        { kind: 'UNKNOWN-OPERATION', why: { operation: { by: 'name', name: 'getNothing' } } },
+      ],
     });
   });
 });

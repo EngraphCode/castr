@@ -181,12 +181,7 @@ describe('Oak’s schemas return from the Zod written for them', () => {
   it('closed at the one place where Castr closed an object, and at no other', () => {
     expect(CLOSED.places).toHaveLength(1);
     expect(found.filter(({ key }) => key === 'additionalProperties').map(({ at }) => at)).toEqual([
-      [
-        'bodies',
-        'getLessonsPostCheckRestrictedLessons',
-        'application/json',
-        'additionalProperties',
-      ],
+      ['bodies', '/lessons/check-restricted', 'post', 'application/json', 'additionalProperties'],
     ]);
   });
 

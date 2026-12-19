@@ -57,11 +57,11 @@ function withSchema(schema: object): object {
 
 function rejections(document: object): readonly (readonly [string, readonly string[], unknown])[] {
   const result = read(document);
-  return result.ok ? [] : result.error.map(({ kind, place, why }) => [kind, place.steps, why]);
+  return result.ok ? [] : result.error.map(({ kind, at, why }) => [kind, at.steps, why.because]);
 }
 
 function whys(written: Written<unknown>): readonly (readonly [WriterRefusal['kind'], string])[] {
-  return written.ok ? [] : written.error.map(({ kind, why }) => [kind, why]);
+  return written.ok ? [] : written.error.map(({ kind, why }) => [kind, why.because]);
 }
 
 /** Every output of a document, so that what is ignored can be looked for in each. */
@@ -173,9 +173,10 @@ describe('what OpenAPI says is ignored', () => {
 
     expect(endpoints).toMatchObject({ value: [{ responses: [{ headers: [] }] }] });
     expect(schemas).toMatchObject({ ok: true });
-    expect(alone(given(writeJsonSchemas(root)), 'headers', 'one', '200', 'CONTENT-type').ok).toBe(
-      false,
-    );
+    expect(
+      alone(given(writeJsonSchemas(root)), 'operations', 'one', 'headers', '200', 'CONTENT-type')
+        .ok,
+    ).toBe(false);
     expect(whys(OpenAPI ?? endpointsOf(root))).toContainEqual([
       'UNEXPRESSIBLE',
       'a header of this name is ignored',
@@ -267,8 +268,8 @@ describe('RFC 9110, section 5.1, “states header names are case-insensitive” 
 
     expect(given(endpointsOf(root))).toMatchObject([{ parameters: [{ name: 'X-TRACE' }] }]);
     expect(given(endpointsOf(root))[0]?.parameters).toHaveLength(1);
-    expect(alone(schemas, 'parameters', 'one', 'header', 'X-TRACE').ok).toBe(true);
-    expect(alone(schemas, 'parameters', 'one', 'header', 'x-trace').ok).toBe(false);
+    expect(alone(schemas, 'operations', 'one', 'parameters', 'header', 'X-TRACE').ok).toBe(true);
+    expect(alone(schemas, 'operations', 'one', 'parameters', 'header', 'x-trace').ok).toBe(false);
 
     const twice = changed(base, 'operation', (is) => ({
       ...is,
@@ -381,10 +382,19 @@ describe('Operation Object, operationId: “Unique string used to identify the o
     ]);
   });
 
-  it('and is the name its schemas are found under, where one with no name is refused', () => {
-    expect(writeJsonSchemas(given(read(pathsOf(EMPTY)))).ok).toBe(true);
-    expect(whys(writeJsonSchemas(given(read(pathsOf({})))))).toEqual([
-      ['NOT-YET-BUILT', 'a definition with no name'],
+  it('and is a second name its schemas are found under, after their path and method', () => {
+    const places = [EMPTY, {}].map((operation) => {
+      const { root } = given(writeJsonSchemas(given(read(pathsOf(operation)))));
+      const under = (key: string) => (root.is === 'registry' ? root.members.get(key) : undefined);
+      const [responses, operations] = [under('responses'), under('operations')];
+      return [responses, operations].map((one) =>
+        one?.is === 'registry' ? [...one.members.keys()] : [],
+      );
+    });
+
+    expect(places).toEqual([
+      [['/0'], ['']],
+      [['/0'], []],
     ]);
   });
 });

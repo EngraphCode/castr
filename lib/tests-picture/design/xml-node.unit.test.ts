@@ -165,9 +165,9 @@ describe('how a value is written as XML', () => {
     expect(written).toMatchObject({
       ok: false,
       error: [
-        { kind: 'NOT-YET-BUILT', why: 'asXml', at: { steps: [] } },
-        { kind: 'NOT-YET-BUILT', why: 'asXml', at: { steps: [{ name: 'id' }] } },
-        { kind: 'NOT-YET-BUILT', why: 'asXml', at: { steps: [{ name: 'payload' }] } },
+        { kind: 'NOT-YET-BUILT', why: { because: 'asXml' }, at: { steps: [] } },
+        { kind: 'NOT-YET-BUILT', why: { because: 'asXml' }, at: { steps: [{ name: 'id' }] } },
+        { kind: 'NOT-YET-BUILT', why: { because: 'asXml' }, at: { steps: [{ name: 'payload' }] } },
       ],
     });
   });

@@ -90,7 +90,7 @@ function enteredAt(entry: DefinitionId): Model {
   return {
     entry,
     resources: [MAIN, PET].map((resource) => ({ id: { resource }, dynamicAnchors: new Map() })),
-    record: { written: [] },
+    record: { written: [], places: [], closed: [] },
     definitions: SHAPES.map(([id, shape]) => ({ id, aliases: [], shape: canonical(shape) })),
   };
 }
@@ -171,7 +171,7 @@ const SOURCE = {
 
 function ofOneDocument(): Root {
   const node = readText(JSON.stringify(SOURCE), 'json');
-  const read = node.ok ? readDocument(node.value, (one) => readSchema(node.value, one)) : node;
+  const read = node.ok ? readDocument(node.value, (one) => readSchema(one, node.value)) : node;
   if (!read.ok) {
     throw new Error('the document was refused', { cause: read.error });
   }
@@ -296,7 +296,7 @@ describe('every writer', () => {
   it.each(Object.entries(writers))('%s refuses what is said of documents', (_name, write) => {
     const told = [ofSeveral(), gotAt(ofOneDocument())].map((root) => {
       const written = write(root);
-      return written.ok ? [] : written.error.map(({ kind, capability }) => [kind, capability]);
+      return written.ok ? [] : written.error.map(({ kind, why }) => [kind, why.of]);
     });
 
     expect(write(ofOneDocument()).ok).toBe(true);

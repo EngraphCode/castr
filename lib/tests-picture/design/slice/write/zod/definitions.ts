@@ -9,7 +9,14 @@ import type { Expression, Identifier, Statement } from 'typescript';
 import type { DefinitionId, Shape } from '../../../model.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root } from '../../../root.js';
-import { callMethod, constant, generatedName, objectNode } from '../../tree.js';
+import {
+  callMethod,
+  constant,
+  generatedName,
+  identifier,
+  memberNode,
+  objectNode,
+} from '../../tree.js';
 import { allBefore, referredToBy } from '../../referred.js';
 import { mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -60,6 +67,10 @@ export class DefinitionWriter implements Scope, Format<Expression> {
     this.#statements.push(constant(name, value, 'internal'));
     return name;
   };
+
+  /** The registries are the module's constants, so what is in one is found in it by its keys. */
+  readonly again: Format<Expression>['again'] = (_, [registry, ...keys]) =>
+    keys.reduce(memberNode, identifier(registry));
 
   /** Declares a definition, after whatever it refers to and whatever those refer to. */
   #declare(definition: Defined<'shape'>): Written<Identifier> {

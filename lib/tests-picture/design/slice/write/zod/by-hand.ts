@@ -31,7 +31,20 @@ const NO_DEFINITIONS: Definitions = {
   tag: [],
 };
 
+/** A document of these definitions, each path item of them at the path it is named. */
 export function document(definitions: Partial<Definitions>): Root {
+  const paths = (definitions['path-item'] ?? []).flatMap(({ id }) => {
+    const [step] = id.place;
+    return step?.step === 'named'
+      ? [
+          {
+            template: step.name,
+            path: [{ part: 'text', text: step.name } as const],
+            item: use('path-item', step.name),
+          },
+        ]
+      : [];
+  });
   return {
     entry: {
       entry: 'api',
@@ -41,7 +54,7 @@ export function document(definitions: Partial<Definitions>): Root {
         servers: [],
         security: [],
         tags: [],
-        paths: [],
+        paths,
         webhooks: NOTHING,
         informationExtensions: NOTHING,
         componentsExtensions: NOTHING,
@@ -51,7 +64,7 @@ export function document(definitions: Partial<Definitions>): Root {
     },
     definitions: { ...NO_DEFINITIONS, ...definitions },
     resources: [],
-    record: { written: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], unsaid: [] },
   };
 }
 

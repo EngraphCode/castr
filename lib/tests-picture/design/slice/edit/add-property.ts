@@ -26,6 +26,7 @@ import { within } from '../write/refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
 
 import { ANY_OBJECT, answersChanged } from './answers.js';
+import { recordWithCopies } from './copied.js';
 import {
   edgesOf,
   edgesOfEntry,
@@ -64,6 +65,8 @@ class Adder {
   readonly changed = new Map<Defined<'shape'>, Shape>();
   /** Each object part made, which has the property. */
   readonly parts = new Set<ObjectPart>();
+  /** Each reference that a copy stands in place of, with the schema copied. */
+  readonly copies: { at: ModelPlace; of: Defined<'shape'> }[] = [];
   readonly #root: Root;
   readonly #address: ResponseAddress;
   readonly #property: Property;
@@ -150,13 +153,13 @@ class Adder {
     const { fields, patterns, required, names, rest, count, ...left } = part;
     nothingElse(left);
     if (fields?.has(name) === true || required?.has(name) === true) {
-      return refused({ kind: 'CLASH', at: within(at, { step: 'field', name }) });
+      return refused({ kind: 'CLASH', at: within(at, { step: 'field', name }), why: {} });
     }
     if (names !== undefined || patterns !== undefined || count !== undefined) {
       return notYetBuilt('an object with a rule for its keys', at);
     }
     if (!acceptsAllOf(field.shape, rest)) {
-      return refused({ kind: 'NARROWS', at });
+      return refused({ kind: 'NARROWS', at, why: {} });
     }
     const value = { ...part, fields: new Map([...(fields ?? []), [name, field]]) };
     this.parts.add(value);
@@ -193,7 +196,7 @@ class Adder {
     const { referenced } = this.#property;
     if (referenced === 'refuse') {
       const sharedWith = otherUsersOf(this.#root, found, this.#address.operation);
-      return refused({ kind: 'SHARED', at: placeOf(found), sharedWith });
+      return refused({ kind: 'SHARED', at: placeOf(found), why: { sharedWith } });
     }
     if (this.changed.has(found)) {
       return { ok: true, value: shape };
@@ -204,7 +207,11 @@ class Adder {
     this.#within.add(found);
     const added = this.add(found.is, placeOf(found));
     this.#within.delete(found);
-    if (referenced === 'copy' || !added.ok || added.value === undefined) {
+    if (!added.ok || added.value === undefined) {
+      return added;
+    }
+    if (referenced === 'copy') {
+      this.copies.push({ at, of: found });
       return added;
     }
     this.changed.set(found, added.value);
@@ -212,8 +219,8 @@ class Adder {
   }
 }
 
-function notYetBuilt(capability: string, at: ModelPlace): Tried<never> {
-  return refused({ kind: 'NOT-YET-BUILT', capability, at });
+function notYetBuilt(of: string, at: ModelPlace): Tried<never> {
+  return refused({ kind: 'NOT-YET-BUILT', at, why: { of } });
 }
 
 /**
@@ -273,7 +280,7 @@ function mediaAt(root: Root, address: ResponseAddress): Tried<Defined<'media'>> 
   const use = operation.value.is.responses?.find(({ on }) => isDeepStrictEqual(on, address.on));
   const response = use && targetOf(root, use.response);
   if (response === undefined) {
-    return refused({ kind: 'UNKNOWN-RESPONSE', at: placeOf(operation.value) });
+    return refused({ kind: 'UNKNOWN-RESPONSE', at: placeOf(operation.value), why: {} });
   }
   const asked = readMediaType(address.mediaType);
   const entry: RootContent | undefined = response.is.content.find(
@@ -281,7 +288,7 @@ function mediaAt(root: Root, address: ResponseAddress): Tried<Defined<'media'>> 
   );
   const media = entry && targetOf(root, entry.media);
   if (media === undefined) {
-    return refused({ kind: 'UNKNOWN-MEDIA-TYPE', at: placeOf(response) });
+    return refused({ kind: 'UNKNOWN-MEDIA-TYPE', at: placeOf(response), why: {} });
   }
   if (isUsedAgain(root, 'response', response) || isUsedAgain(root, 'media', media)) {
     return notYetBuilt('a response or its content used in more than one place', placeOf(response));
@@ -322,7 +329,7 @@ function withProperty(root: Root, address: ResponseAddress, property: Property):
   }
   const { value: whole } = added;
   if (whole === undefined) {
-    return refused({ kind: 'NO-OBJECT', at: placeOf(media) });
+    return refused({ kind: 'NO-OBJECT', at: placeOf(media), why: {} });
   }
   const inMedia = withEach(root, 'media', (one) =>
     one === media ? { ...one, is: { ...one.is, whole } } : one,
@@ -331,7 +338,8 @@ function withProperty(root: Root, address: ResponseAddress, property: Property):
     ...one,
     is: adder.changed.get(one) ?? one.is,
   }));
-  const made = sound(inSchemas);
+  const { record } = root;
+  const made = sound({ ...inSchemas, record: recordWithCopies(record, media.id, adder.copies) });
   if (!made.ok) {
     return made;
   }

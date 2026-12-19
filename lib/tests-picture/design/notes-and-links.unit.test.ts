@@ -107,14 +107,16 @@ describe('a note', () => {
   };
 
   it('is read from `$comment`, and written back to it', () => {
-    expect(read(JSON.stringify(RAW))).toEqual({ ok: true, value: NOTED });
+    const noted = read(JSON.stringify(RAW));
+
+    expect(noted.ok && noted.value).toEqual(NOTED);
     expect(write(NOTED)).toMatchObject({ ok: true, value: { $comment: RAW.$comment } });
   });
 
   it('that is no string is refused where it stands', () => {
     expect(read('{"$comment":1,"type":"string"}')).toMatchObject({
       ok: false,
-      error: [{ kind: 'NOT-READ', place: { steps: ['$comment'] } }],
+      error: [{ kind: 'NOT-READ', at: { steps: ['$comment'] } }],
     });
   });
 
@@ -132,7 +134,7 @@ describe('a link', () => {
   it('is refused where it stands by a writer that has not built it', () => {
     expect(write(LINKED)).toMatchObject({
       ok: false,
-      error: [{ kind: 'NOT-YET-BUILT', capability: 'annotations', why: 'more' }],
+      error: [{ kind: 'NOT-YET-BUILT', why: { of: 'annotations', because: 'more' } }],
     });
   });
 });

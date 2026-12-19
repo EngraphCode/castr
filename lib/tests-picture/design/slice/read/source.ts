@@ -21,12 +21,14 @@ import {
 } from 'js-yaml';
 import type { Event, ScalarEvent } from 'js-yaml';
 
+import type { AtLeastOne } from '../../types/at-least-one.js';
 import type { Place, Steps } from '../../types/place.js';
 import { lineStarts } from '../grammar/lines.js';
 import { stepOfIndex } from '../grammar/pointer.js';
 import { yamlMajorBefore } from '../grammar/yaml-directive.js';
 import { isYamlNumber } from '../grammar/yaml-number.js';
 import type { Result } from '../result.js';
+import type { Because, RefusalOf } from '../refusal.js';
 
 type NotReadCase =
   'not well formed' | 'version' | 'dialect' | 'validity' | 'reference with no target';
@@ -46,27 +48,16 @@ export type Words =
 
 /** A located rejection, of exactly one of the specification's three kinds. */
 export type Rejection =
-  | {
-      readonly kind: 'NOT-READ';
-      readonly case: NotReadCase;
-      readonly place: Place;
-      readonly why: Words;
-    }
-  | {
-      readonly kind: 'NOT-YET-BUILT';
-      readonly capability: Words;
-      readonly place: Place;
-      readonly why: Words;
-    }
-  | {
-      readonly kind: 'UNEXPRESSIBLE';
-      readonly from: string;
-      readonly to: string;
-      readonly place: Place;
-      readonly why: Words;
-    };
+  | RefusalOf<'read', 'NOT-READ', Place, Because<NotReadCase, Words>>
+  | RefusalOf<'read', 'NOT-YET-BUILT', Place, Because<Words, Words>>
+  | RefusalOf<
+      'read',
+      'UNEXPRESSIBLE',
+      Place,
+      Because<{ readonly from: string; readonly to: string }, Words>
+    >;
 
-type Rejections = readonly [Rejection, ...Rejection[]];
+type Rejections = AtLeastOne<Rejection>;
 
 export type Read<T> = Result<T, Rejections>;
 
@@ -99,12 +90,12 @@ export type SourceNode =
   | (Placed & { readonly kind: 'array'; readonly items: readonly SourceNode[] })
   | (Placed & { readonly kind: 'object'; readonly members: ReadonlyMap<string, SourceNode> });
 
-function unbuilt(place: Place, capability: Words, why: Words): Rejection {
-  return { kind: 'NOT-YET-BUILT', capability, place, why };
+function unbuilt(at: Place, capability: Words, because: Words): Rejection {
+  return { stage: 'read', kind: 'NOT-YET-BUILT', at, why: { of: capability, because } };
 }
 
-function unread(place: Place, of: NotReadCase, why: Words): Rejection {
-  return { kind: 'NOT-READ', case: of, place, why };
+function unread(at: Place, of: NotReadCase, because: Words): Rejection {
+  return { stage: 'read', kind: 'NOT-READ', at, why: { of, because } };
 }
 
 /** The refusal of a value that Castr has not built a reading of. */
@@ -456,7 +447,7 @@ function readEvents(text: string, json: boolean, placeAt: PlaceAt): Read<SourceN
 function refuseJson(text: string, why: string, placeAt: PlaceAt): Rejection {
   const read = readEvents(text, true, placeAt);
   const found = read.ok ? undefined : read.error.find(({ kind }) => kind === 'NOT-READ');
-  return unread(found?.place ?? placeAt(0, []), 'not well formed', why);
+  return unread(found?.at ?? placeAt(0, []), 'not well formed', why);
 }
 
 /**

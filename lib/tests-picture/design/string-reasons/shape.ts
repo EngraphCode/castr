@@ -6,6 +6,7 @@ export const SHAPE_REASONS: Reasons = {
   leaves: {
     'Shape[reference-in-scope].anchor': {
       why: 'grammar',
+      is: 'a single token',
       what: 'the dynamic anchor a reference in scope looks for',
       grammar: ANCHOR,
     },

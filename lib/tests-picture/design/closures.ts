@@ -15,7 +15,8 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { ArrayPart, DefinitionId, Model, ObjectPart, Shape } from './model.js';
+import type { ArrayPart, DefinitionId, Edge, Model, ObjectPart, Shape, Step } from './model.js';
+import { resolvedIn } from './shapes.js';
 
 /** A step from a value to a value inside it. */
 type Into =
@@ -26,7 +27,7 @@ type Into =
 
 /** One place where the profile supplies a closure. */
 export interface Supplied {
-  /** The place, as steps from the value the entry describes. */
+  /** The nearest such place, as steps from the value the entry describes. */
   readonly at: readonly Into[];
   /** How many object parts that state no policy describe the place. */
   readonly parts: number;
@@ -36,199 +37,235 @@ export interface Supplied {
   readonly roots: 'one' | 'several';
 }
 
-interface Found {
-  readonly at: readonly Into[];
-  readonly chosen: boolean;
-  readonly root: number;
+/** A shape of the model, by where it stands in it: two that are equal are still two. */
+interface Spot {
+  readonly definition: DefinitionId;
+  readonly steps: readonly Step[];
+  readonly shape: Shape;
 }
 
-interface Walk {
-  readonly model: Model;
-  readonly found: Found[];
-  /** The definitions being walked, so that a cycle of references ends. */
-  readonly entered: DefinitionId[];
-  /** Places where a cycle was cut: what is found at or below one is not the whole of it. */
-  readonly cut: (readonly Into[])[];
-  roots: number;
+/** An object part that states no policy, as one of the shapes applied at a place reaches it. */
+interface Found {
+  readonly part: Spot;
+  readonly chosen: boolean;
+  readonly root: Spot;
 }
 
 interface Here {
-  readonly at: readonly Into[];
   readonly chosen: boolean;
   /** Inside a closure the source states, which accounts for every key. */
   readonly enclosed: boolean;
-  readonly root: number;
+  readonly root: Spot;
 }
 
-function below(walk: Walk, shape: Shape, here: Here, step: Into): void {
-  walk.roots += 1;
-  visit(walk, shape, { at: [...here.at, step], chosen: false, enclosed: false, root: walk.roots });
+/** A place in a value, and every shape applied there by what describes the value round it. */
+interface Place {
+  readonly at: readonly Into[];
+  readonly roots: readonly Spot[];
 }
 
-function objectPart(walk: Walk, part: ObjectPart, here: Here): void {
-  if (part.rest === 'unstated' && !here.enclosed) {
-    walk.found.push({ at: here.at, chosen: here.chosen, root: here.root });
-  }
-  for (const [name, field] of part.fields ?? []) {
-    below(walk, field.shape, here, { into: 'field', name });
-  }
-  for (const { shape } of part.patterns ?? []) {
-    below(walk, shape, here, { into: 'other-keys' });
-  }
-  if (part.rest !== 'unstated' && part.rest !== 'dropped') {
-    below(walk, part.rest, here, { into: 'other-keys' });
-  }
+function isSameSpot(one: Spot, other: Spot): boolean {
+  return (
+    one.shape === other.shape &&
+    isDeepStrictEqual(one.definition, other.definition) &&
+    isDeepStrictEqual(one.steps, other.steps)
+  );
 }
 
-function arrayPart(walk: Walk, part: ArrayPart, here: Here): void {
-  (part.positions ?? []).forEach((shape, index) => {
-    below(walk, shape, here, { into: 'position', index });
-  });
-  if (part.after !== 'unstated') {
-    below(walk, part.after, here, { into: 'later-items' });
-  }
+function within({ definition, steps }: Spot, shape: Shape, ...more: readonly Step[]): Spot {
+  return { definition, steps: [...steps, ...more], shape };
 }
 
-function reference(walk: Walk, to: DefinitionId, here: Here): void {
-  // A definition is walked once inside itself, so that what is built on it is seen there.
-  if (walk.entered.filter((id) => isDeepStrictEqual(id, to)).length > 1) {
-    walk.cut.push(here.at);
-    return;
-  }
-  const target = walk.model.definitions.find((one) => isDeepStrictEqual(one.id, to));
-  if (target !== undefined) {
-    walk.entered.push(to);
-    visit(walk, target.shape, here);
-    walk.entered.pop();
-  }
-}
+/** Goes through the shapes that describe one place, and gathers those applied one step in. */
+class Describing {
+  readonly found: Found[] = [];
+  readonly inside: { readonly step: Into; readonly roots: Spot[] }[] = [];
+  readonly #model: Model;
+  /** The definitions reached here. Reached again in the same way, one has no more to say. */
+  readonly #reached: { readonly to: DefinitionId; readonly by: Here }[] = [];
 
-function composed(walk: Walk, shape: Shape, here: Here): boolean {
-  switch (shape.kind) {
-    case 'all':
-      shape.of.forEach((branch) => {
-        visit(walk, branch, here);
-      });
-      return true;
-    case 'some':
-    case 'one':
-    case 'first':
-      shape.of.forEach((branch) => {
-        visit(walk, branch, { ...here, chosen: true });
-      });
-      return true;
-    case 'by-key':
-      shape.branches.forEach((branch) => {
-        visit(walk, branch.shape, { ...here, chosen: true });
-      });
-      return true;
-    case 'when':
-      // The test describes nothing; the branch taken does.
-      [shape.then, shape.otherwise].forEach((branch) => {
-        if (branch !== undefined) {
-          visit(walk, branch, here);
+  constructor(model: Model, roots: readonly Spot[]) {
+    this.#model = model;
+    for (const root of roots) {
+      this.#visit(root, { chosen: false, enclosed: false, root });
+    }
+  }
+
+  #below(root: Spot, step: Into): void {
+    const already = this.inside.find((one) => isDeepStrictEqual(one.step, step));
+    if (already === undefined) {
+      this.inside.push({ step, roots: [root] });
+    } else if (!already.roots.some((one) => isSameSpot(one, root))) {
+      already.roots.push(root);
+    }
+  }
+
+  #object(part: ObjectPart, spot: Spot, here: Here): void {
+    if (part.rest === 'unstated' && !here.enclosed) {
+      this.found.push({ part: spot, chosen: here.chosen, root: here.root });
+    }
+    for (const [name, { shape }] of part.fields ?? []) {
+      this.#below(within(spot, shape, { step: 'field', name }), { into: 'field', name });
+    }
+    for (const [index, { shape }] of (part.patterns ?? []).entries()) {
+      this.#below(within(spot, shape, { step: 'pattern', index }), { into: 'other-keys' });
+    }
+    if (part.rest !== 'unstated' && part.rest !== 'dropped') {
+      this.#below(within(spot, part.rest, { step: 'rest' }), { into: 'other-keys' });
+    }
+  }
+
+  #array(part: ArrayPart, spot: Spot): void {
+    for (const [index, shape] of (part.positions ?? []).entries()) {
+      this.#below(within(spot, shape, { step: 'position', index }), { into: 'position', index });
+    }
+    if (part.after !== 'unstated') {
+      this.#below(within(spot, part.after, { step: 'after' }), { into: 'later-items' });
+    }
+  }
+
+  #refer({ target }: Edge, here: Here): void {
+    const to = resolvedIn(target);
+    if (to === undefined || this.#reached.some((one) => isDeepStrictEqual(one, { to, by: here }))) {
+      return;
+    }
+    this.#reached.push({ to, by: here });
+    const definition = this.#model.definitions.find((one) => isDeepStrictEqual(one.id, to));
+    if (definition !== undefined) {
+      this.#visit({ definition: to, steps: [], shape: definition.shape }, here);
+    }
+  }
+
+  #visit(spot: Spot, here: Here): void {
+    const { shape } = spot;
+    switch (shape.kind) {
+      case 'all':
+        this.#branches(shape.of, spot, here);
+        return;
+      case 'some':
+      case 'one':
+      case 'first':
+        this.#branches(shape.of, spot, { ...here, chosen: true });
+        return;
+      case 'by-key': {
+        const branches = shape.branches.map((branch) => branch.shape);
+        this.#branches(branches, spot, { ...here, chosen: true });
+        return;
+      }
+      case 'when':
+        // The test describes nothing; the branch taken does.
+        if (shape.then !== undefined) {
+          this.#visit(within(spot, shape.then, { step: 'then' }), here);
         }
-      });
-      return true;
-    case 'every':
-    case 'none':
-    case 'by-kind':
-    case 'values':
-    case 'template':
-    case 'tested':
-    case 'not':
-    case 'reference':
-    case 'reference-in-scope':
-    case 'rest-of':
-    case 'absent-becomes':
-    case 'said':
-      return false;
+        if (shape.otherwise !== undefined) {
+          this.#visit(within(spot, shape.otherwise, { step: 'otherwise' }), here);
+        }
+        return;
+      case 'by-kind': {
+        const { object, array } = shape.kinds;
+        if (object !== undefined && object !== 'any') {
+          this.#object(object, spot, here);
+        }
+        if (array !== undefined && array !== 'any') {
+          this.#array(array, spot);
+        }
+        return;
+      }
+      case 'reference':
+      case 'reference-in-scope':
+        this.#refer(shape.edge, here);
+        return;
+      case 'rest-of':
+        if (shape.keys !== undefined && shape.keys !== 'dropped') {
+          this.#below(within(spot, shape.keys, { step: 'keys' }), { into: 'other-keys' });
+        }
+        if (shape.items !== undefined) {
+          this.#below(within(spot, shape.items, { step: 'items' }), { into: 'later-items' });
+        }
+        this.#visit(within(spot, shape.over, { step: 'over' }), {
+          ...here,
+          enclosed: here.enclosed || shape.keys !== undefined,
+        });
+        return;
+      case 'absent-becomes':
+      case 'said':
+      case 'tested':
+        // What a string holds is no place in the value, and nor is what a test asks of it.
+        this.#visit(within(spot, shape.of), here);
+        return;
+      case 'every':
+      case 'none':
+      case 'values':
+      case 'template':
+      case 'not':
+        // None of these describes an object.
+        return;
+    }
   }
-}
 
-function visit(walk: Walk, shape: Shape, here: Here): void {
-  if (composed(walk, shape, here)) {
-    return;
+  #branches(of: readonly Shape[], spot: Spot, here: Here): void {
+    for (const [index, branch] of of.entries()) {
+      this.#visit(within(spot, branch, { step: 'branch', index }), here);
+    }
   }
-  switch (shape.kind) {
-    case 'by-kind':
-      if (shape.kinds.object !== undefined && shape.kinds.object !== 'any') {
-        objectPart(walk, shape.kinds.object, here);
-      }
-      if (shape.kinds.array !== undefined && shape.kinds.array !== 'any') {
-        arrayPart(walk, shape.kinds.array, here);
-      }
-      return;
-    case 'reference':
-    case 'reference-in-scope':
-      if (shape.edge.target.state === 'resolved') {
-        reference(walk, shape.edge.target.to, here);
-      }
-      return;
-    case 'rest-of':
-      visit(walk, shape.over, { ...here, enclosed: here.enclosed || shape.keys !== undefined });
-      return;
-    case 'absent-becomes':
-    case 'said':
-    case 'tested':
-      // What a string holds is no place in the value, and nor is what a test asks of it.
-      visit(walk, shape.of, here);
-      return;
-    case 'every':
-    case 'none':
-    case 'values':
-    case 'template':
-    case 'not':
-      // None of these describes an object.
-      return;
-    case 'all':
-    case 'some':
-    case 'one':
-    case 'first':
-    case 'by-key':
-    case 'when':
-      throw new Error('a composition is gone through before the other kinds');
-  }
-}
-
-function isUnder(at: readonly Into[], cut: readonly Into[]): boolean {
-  return cut.every((step, index) => isDeepStrictEqual(step, at[index]));
 }
 
 function severalOrOne(parts: number): 'together' | 'alone' {
   return parts > 1 ? 'together' : 'alone';
 }
 
-function gathered(all: readonly Found[], cuts: readonly (readonly Into[])[]): readonly Supplied[] {
-  const found = all.filter((one) => !cuts.some((cut) => isUnder(one.at, cut)));
-  const places: Found[][] = [];
-  for (const one of found) {
-    const same = places.find(([first]) => isDeepStrictEqual(first?.at, one.at));
-    if (same === undefined) {
-      places.push([one]);
-    } else {
-      same.push(one);
-    }
+function distinct(spots: readonly Spot[]): readonly Spot[] {
+  return spots.filter((one, index) => spots.findIndex((other) => isSameSpot(one, other)) === index);
+}
+
+/** What is supplied at a place, where any part that describes it states no policy. */
+function suppliedAt(at: readonly Into[], found: readonly Found[]): readonly Supplied[] {
+  if (found.length === 0) {
+    return [];
   }
-  return places.map((parts) => {
-    const chosen = parts.some((part) => part.chosen);
-    const how = chosen ? 'chosen' : severalOrOne(parts.length);
-    const roots = new Set(parts.map((part) => part.root)).size > 1 ? 'several' : 'one';
-    return { at: parts[0]?.at ?? [], parts: parts.length, how, roots };
-  });
+  const parts = distinct(found.map((one) => one.part)).length;
+  const how = found.some((one) => one.chosen) ? 'chosen' : severalOrOne(parts);
+  const roots = distinct(found.map((one) => one.root)).length > 1 ? 'several' : 'one';
+  return [{ at, parts, how, roots }];
+}
+
+/** Whether the same shapes are applied at two places, and so the same closure supplied. */
+function isDescribedAlike(one: Place, other: Place): boolean {
+  return (
+    one.roots.length === other.roots.length &&
+    one.roots.every((root) => other.roots.some((same) => isSameSpot(root, same)))
+  );
 }
 
 /**
  * Finds every place in a value of the model's entry where the profile supplies a closure.
- * A definition that reaches itself is followed once round, and no further.
+ *
+ * A value of a definition that reaches itself has places without end, but the shapes applied at
+ * a place are some of those the model states, so only so many places differ. They are found by
+ * fixed point: a place to which the same shapes are applied as to one already met has the same
+ * closures at it and below it, and is not gone into again. So each closure is given once, at the
+ * nearest place that has it, and none is left out.
  */
 export function suppliedClosures(model: Model): readonly Supplied[] {
-  const walk: Walk = { model, found: [], entered: [model.entry], cut: [], roots: 0 };
   const entry = model.definitions.find((one) => isDeepStrictEqual(one.id, model.entry));
-  if (entry !== undefined) {
-    visit(walk, entry.shape, { at: [], chosen: false, enclosed: false, root: 0 });
+  if (entry === undefined) {
+    return [];
   }
-  return gathered(walk.found, walk.cut);
+  const start: Spot = { definition: entry.id, steps: [], shape: entry.shape };
+  const met: Place[] = [{ at: [], roots: [start] }];
+  const supplied: Supplied[] = [];
+  // What is added to a list while it is gone through is met too.
+  for (const { at, roots } of met) {
+    const { found, inside } = new Describing(model, roots);
+    supplied.push(...suppliedAt(at, found));
+    for (const { step, roots: next } of inside) {
+      const place: Place = { at: [...at, step], roots: next };
+      if (!met.some((one) => isDescribedAlike(one, place))) {
+        met.push(place);
+      }
+    }
+  }
+  return supplied;
 }
 
 /** What JSON Schema can write for one supplied closure. */

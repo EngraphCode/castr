@@ -16,6 +16,11 @@
  * a list, a map or a count that says nothing is absent. The least of `contains` is stated even
  * at 0, where it still accounts for items.
  *
+ * A composition of one shape is that shape only where the two answer alike wherever they stand:
+ * not where the shape is or may be a default, or an object that settles its own unknown keys
+ * (`unwrapped.ts`). A branch that accepts everything goes unless another may produce other than
+ * it is given.
+ *
  * A node of XML is said only where it is not the one a shape has unsaid, and it stays with the
  * branch it is said of.
  */
@@ -26,6 +31,7 @@ import { EVERY, NONE, ANY } from './build.js';
 import { compare, constantOfOneForm, ofOneForm } from './exact.js';
 import type {
   ArrayPart,
+  AtLeastOne,
   Bound,
   ByKey,
   ByKind,
@@ -45,6 +51,7 @@ import { NUMBER_FORMATS } from './number-formats.js';
 import { inOneOrder } from './order.js';
 import { atLeastOne, defaulting, eachOf, ofKinds, sayingInOneForm, withContent } from './shapes.js';
 import type { EntryNames } from './types/entry-names.js';
+import { answersAsOneOfOne, mayProduceAnother } from './unwrapped.js';
 import { saysNode, withoutUnsaidNode } from './xml-node.js';
 
 /** How many characters, items or keys there may be. */
@@ -56,8 +63,19 @@ type Counted = NonNullable<ArrayPart['contains']>;
 
 const KINDS = ['null', 'boolean', 'number', 'string', 'array', 'object'] as const;
 
-function rest(shape: RestShape | 'unstated'): RestShape | 'unstated' {
-  return shape === 'dropped' || shape === 'unstated' ? shape : canonical(shape);
+/** What no key may be, said in a form that is not a closure: a side of an intersection asks it. */
+const NOT_ANY: Shape = { kind: 'not', of: EVERY };
+
+/**
+ * The shape of the keys left over. Only `none` closes an object, and a Zod intersection holds
+ * that back until its sides are joined; another shape that accepts nothing is asked at once.
+ */
+function leftOver(shape: RestShape): RestShape {
+  if (shape === 'dropped') {
+    return shape;
+  }
+  const made = canonical(shape);
+  return made.kind === 'none' && shape.kind !== 'none' ? NOT_ANY : made;
 }
 
 function field({ presence, shape, ...left }: Field, isRequired: boolean): Field {
@@ -111,7 +129,7 @@ function objectPart(part: ObjectPart): ObjectPart {
           }),
         }),
     ...(names === undefined ? {} : { names: canonical(names) }),
-    rest: rest(others),
+    rest: others === 'unstated' ? others : leftOver(others),
   };
 }
 
@@ -214,20 +232,30 @@ function byKind(kinds: ByKind): Shape {
   return KINDS.every((kind) => made[kind] === 'any') ? EVERY : ofKinds(made);
 }
 
+/** Whether these branches are one, and a composition of it says nothing that it does not. */
+function isUnwrapped(of: AtLeastOne<Shape>): of is readonly [Shape] {
+  return of.length === 1 && !saysNode(of[0]) && answersAsOneOfOne(of[0]);
+}
+
 function all(shape: Extract<Shape, { kind: 'all' }>): Shape {
   const { kind: _kind, of: stated, unknownKeys, ...left } = shape;
   nothingElse(left);
   const branches = stated
     .map((branch) => canonical(branch))
     .flatMap((branch) =>
-      branch.kind === 'all' && branch.unknownKeys === unknownKeys ? branch.of : [branch],
-    )
-    .filter((branch) => branch.kind !== 'every');
-  const of = atLeastOne(inOneOrder(branches));
+      branch.kind === 'all' &&
+      branch.unknownKeys === unknownKeys &&
+      (unknownKeys === undefined || branch.of.every(answersAsOneOfOne))
+        ? branch.of
+        : [branch],
+    );
+  const others = branches.filter((branch) => branch.kind !== 'every');
+  const isPutBack = others.length < branches.length && others.some(mayProduceAnother);
+  const of = atLeastOne(inOneOrder(isPutBack ? [EVERY, ...others] : others));
   if (of === undefined) {
     return EVERY;
   }
-  return of.length === 1 && !saysNode(of[0]) ? of[0] : { ...shape, of };
+  return isUnwrapped(of) ? of[0] : { ...shape, of };
 }
 
 function disjointKinds(branches: readonly Shape[]): ByKind | undefined {
@@ -235,6 +263,7 @@ function disjointKinds(branches: readonly Shape[]): ByKind | undefined {
   for (const branch of branches) {
     if (
       branch.kind !== 'by-kind' ||
+      !answersAsOneOfOne(branch) ||
       KINDS.some((kind) => branch.kinds[kind] !== undefined && merged[kind] !== undefined)
     ) {
       return undefined;
@@ -248,7 +277,7 @@ function choice(shape: Extract<Shape, { kind: 'some' | 'one' | 'first' }>): Shap
   const { kind, of, ...left } = shape;
   nothingElse(left);
   const branches = eachOf(of, canonical);
-  if (branches.length === 1 && !saysNode(branches[0])) {
+  if (isUnwrapped(branches)) {
     return branches[0];
   }
   if (kind === 'first') {
@@ -312,11 +341,16 @@ function template({ kind, pieces, ...left }: Template): Shape {
   return { kind, pieces: made };
 }
 
-/** A test that every value passes is none. */
+/**
+ * A test that every value passes is none. It stays round words said of what a composition would
+ * change, so that other words can be said of the whole.
+ */
 function tested({ kind, of, by, ...left }: Tested): Shape {
   nothingElse(left);
   const test = canonical(by);
-  return test.kind === 'every' ? canonical(of) : { kind, of: canonical(of), by: test };
+  const held = canonical(of);
+  const isNone = test.kind === 'every' && (held.kind !== 'said' || answersAsOneOfOne(held));
+  return isNone ? held : { kind, of: held, by: test };
 }
 
 /** What a shape says by kind, where it is of that form. */
@@ -365,8 +399,7 @@ function restOf(shape: Extract<Shape, { kind: 'rest-of' }>): Shape {
   const { kind: _kind, over: _over, keys: _keys, items: _items, ...left } = shape;
   nothingElse(left);
   let over = canonical(shape.over);
-  let keys =
-    shape.keys === undefined || shape.keys === 'dropped' ? shape.keys : canonical(shape.keys);
+  let keys = shape.keys === undefined ? undefined : leftOver(shape.keys);
   let items = shape.items === undefined ? undefined : canonical(shape.items);
   const withKeys = keys === undefined ? undefined : foldKeys(over, keys);
   if (withKeys !== undefined) {

@@ -348,7 +348,9 @@ it('as JSON Schema of its own, Oak’s document is refused until it has been clo
   const open = writeJsonSchemas(ROOT);
   const { root, places } = given(closeObjects(ROOT));
 
-  expect(open.ok ? [] : [...new Set(open.error.map(({ why }) => why))]).toEqual(['unstated']);
+  expect(open.ok ? [] : [...new Set(open.error.map(({ why }) => why.because))]).toEqual([
+    'unstated',
+  ]);
   expect(places).toHaveLength(1);
   expect(writeJsonSchemas(root).ok).toBe(true);
 });

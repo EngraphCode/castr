@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { decidesOfNumber, decidesOfString } from './format-name.js';
+import { isDefinedByJsonSchema } from './format-name.js';
 
 describe('the name of a format', () => {
   it.each([
-    ['date', true, false],
-    ['int32', false, true],
-    // The registry gives it for a string and for a number.
-    ['int64', true, true],
-    // Zod's alone, which no schema that is text means by it.
-    ['cuid', false, false],
-    ['password', false, false],
-    ['toString', false, false],
-  ])('%s decides of a string: %s, of a number: %s', (name, ofString, ofNumber) => {
-    expect([decidesOfString(name), decidesOfNumber(name)]).toEqual([ofString, ofNumber]);
+    ['date', true],
+    ['relative-json-pointer', true],
+    // The registry's, which a schema that stands alone does not mean by it.
+    ['int32', false],
+    ['int64', false],
+    ['char', false],
+    // Zod's alone.
+    ['cuid', false],
+    ['password', false],
+    ['toString', false],
+  ])('%s is one JSON Schema itself defines: %s', (name, isDefined) => {
+    expect(isDefinedByJsonSchema(name)).toBe(isDefined);
   });
 });

@@ -7,6 +7,7 @@ export const ENCODING_REASONS: Reasons = {
     'Encoding.extensions': { why: 'data', what: 'the names of fields no format defines' },
     'Encoding.headers': {
       why: 'grammar',
+      is: 'a single token',
       what: 'the headers of one part of a body, by name',
       grammar: HTTP_TOKEN,
     },

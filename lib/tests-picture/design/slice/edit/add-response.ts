@@ -40,7 +40,7 @@ function withResponse(
   }
   const { value: to } = found;
   if (to.is.responses?.some((one) => isDeepStrictEqual(one.on, on))) {
-    return refused({ kind: 'CLASH', at: placeOf(to) });
+    return refused({ kind: 'CLASH', at: placeOf(to), why: {} });
   }
   const place: readonly Step[] = [...to.id.place, { step: 'response', on }];
   const id = { ...to.id, place };

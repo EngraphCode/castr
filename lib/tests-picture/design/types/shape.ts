@@ -191,8 +191,9 @@ export interface Said extends InXml, Noted, WithContent {
   readonly extensions?: Extensions;
   /**
    * The name of a format that decides nothing of this shape: one no specification of its
-   * source defines, one that is for another kind of value, or one that is only a hint. One that
-   * decides something of a kind of value the shape accepts is a fault.
+   * source defines, as one of OpenAPI's registry in a schema that stands alone, one that is for
+   * another kind of value, or one that is only a hint. One that JSON Schema itself defines is a
+   * fault where the shape accepts a string, for every source shares those.
    */
   readonly format?: string;
   readonly direction?: 'read-only' | 'write-only';

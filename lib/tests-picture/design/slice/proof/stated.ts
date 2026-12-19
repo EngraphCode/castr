@@ -69,30 +69,30 @@ function contentOf(
   return partsOf(holder, 'content').map(([media, one]) => schemaOf(kind, one, [...address, media]));
 }
 
-function parametersOf(operation: JsonObject, name: string): readonly StatedSchema[] {
+function parametersOf(operation: JsonObject, place: Keys): readonly StatedSchema[] {
   return partsOf(operation, 'parameters').map(([, one]) =>
-    schemaOf('parameter', one, ['parameters', name, String(one['in']), String(one['name'])]),
+    schemaOf('parameter', one, ['parameters', ...place, String(one['in']), String(one['name'])]),
   );
 }
 
-function responsesOf(operation: JsonObject, name: string): readonly StatedSchema[] {
+function responsesOf(operation: JsonObject, place: Keys): readonly StatedSchema[] {
   return partsOf(operation, 'responses').flatMap(([status, response]) => {
     return [
-      ...contentOf('response', response, ['responses', name, status]),
+      ...contentOf('response', response, ['responses', ...place, status]),
       ...partsOf(response, 'headers').map(([header, one]) =>
-        schemaOf('header', one, ['headers', name, status, header]),
+        schemaOf('header', one, ['headers', ...place, status, header]),
       ),
     ];
   });
 }
 
-function operationOf(operation: JsonObject): readonly StatedSchema[] {
-  const name = String(operation['operationId']);
+/** The schemas of an operation, which is addressed by its path and then its method. */
+function operationOf(operation: JsonObject, place: Keys): readonly StatedSchema[] {
   const body =
     operation['requestBody'] === undefined
       ? []
-      : contentOf('body', objectAt(operation, 'requestBody'), ['bodies', name]);
-  return [...parametersOf(operation, name), ...body, ...responsesOf(operation, name)];
+      : contentOf('body', objectAt(operation, 'requestBody'), ['bodies', ...place]);
+  return [...parametersOf(operation, place), ...body, ...responsesOf(operation, place)];
 }
 
 /** Every outermost schema of a document, from its parsed text. */
@@ -103,12 +103,12 @@ export function statedSchemas(document: JsonObject): readonly StatedSchema[] {
       address: ['components', name],
       schema,
     })),
-    ...partsOf(document, 'paths').flatMap(([, item]) =>
+    ...partsOf(document, 'paths').flatMap(([path, item]) =>
       membersOf(item).flatMap(([method]) => {
         if (!METHODS.includes(method)) {
           throw new Error(`a path states \`${method}\`, which is not walked`);
         }
-        return operationOf(objectAt(item, method));
+        return operationOf(objectAt(item, method), [path, method]);
       }),
     ),
   ];

@@ -4,14 +4,14 @@
  * printed, so the two cannot differ.
  *
  * Schemas are not here. The other modules hold them, at addresses made of the operation's
- * name and of the statuses, media types and names that are here. What is said for a person
+ * path and method and of the statuses, media types and names that are here. An operation's
+ * name is here where it has one, and is a second address there. What is said for a person
  * to read is left out; anything else with no place here is refused.
  */
 
 import { factory } from 'typescript';
 
 import { isJsonValue } from '../../../../refusals/judge.js';
-import { DOCUMENT } from '../../../build.js';
 import type { TemplatePart } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
@@ -38,7 +38,7 @@ import { constant, identifier, print, valueNode } from '../../tree.js';
 import { refusedDocuments } from '../documents.js';
 import { refusedFacts } from '../facts.js';
 import type { FatesByKind } from '../facts.js';
-import { allOf, joined, mapped, notYetBuilt } from '../refusal.js';
+import { THE_DOCUMENT, allOf, joined, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 import { placeOf } from '../types/members.js';
 
@@ -75,6 +75,7 @@ export interface Endpoint {
   /** The path's own template. `parts` is the same, read. */
   readonly path: string;
   readonly parts: readonly TemplatePart[];
+  /** A second address of the operation, where its source names it. */
   readonly name?: string;
   /** Its own, and those its path gives that it does not replace. */
   readonly parameters: readonly Parameter[];
@@ -89,8 +90,6 @@ export interface Endpoint {
   /** Where it is served: any one of these, at least one. */
   readonly servers: readonly Server[];
 }
-
-const THE_DOCUMENT: ModelPlace = { definition: { resource: DOCUMENT, place: [] }, steps: [] };
 
 type Opened =
   'path-item' | 'operation' | 'parameter' | 'header' | 'body' | 'media' | 'response' | 'scheme';

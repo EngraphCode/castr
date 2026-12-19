@@ -45,7 +45,7 @@ export type Address = readonly string[];
 /** What the raw document says there is to compare. */
 export interface Expected {
   readonly addresses: readonly Address[];
-  /** The statuses each operation answers with. */
+  /** The statuses each operation with a name answers with, by that name. */
   readonly statuses: ReadonlyMap<string, readonly string[]>;
 }
 
@@ -113,35 +113,40 @@ type Operations = types.operations;
 
 interface Zod {
   components: typeof schemas.components;
+  operations: typeof schemas.operations;
   parameters: typeof schemas.parameters;
   bodies: typeof schemas.bodies;
   responses: typeof schemas.responses;
   headers: typeof schemas.headers;
 }
-interface Types {
-  components: types.components['schemas'];
+type At<O, K extends PropertyKey> = O extends { [P in K]: infer V } ? V : never;
+interface Parts<O> {
   parameters: {
-    [O in keyof Operations]: {
-      [L in keyof Operations[O]['parameters']]-?: Given<NonNullable<Operations[O]['parameters'][L]>>;
-    };
+    [L in keyof At<O, 'parameters'>]-?: Given<NonNullable<At<O, 'parameters'>[L]>>;
   };
-  bodies: {
-    [O in keyof Operations]: Operations[O] extends { requestBody?: { content: infer C } } ? C : never;
-  };
+  bodies: O extends { requestBody?: { content: infer C } } ? C : never;
   responses: {
-    [O in keyof Operations]: {
-      [S in keyof Operations[O]['responses']]: Operations[O]['responses'][S] extends { content: infer C }
-        ? C
-        : never;
-    };
+    [S in keyof At<O, 'responses'>]: At<O, 'responses'>[S] extends { content: infer C } ? C : never;
   };
   headers: {
-    [O in keyof Operations]: {
-      [S in keyof Operations[O]['responses']]: Operations[O]['responses'][S] extends { headers: infer H }
-        ? Given<H>
-        : never;
-    };
+    [S in keyof At<O, 'responses'>]: At<O, 'responses'>[S] extends { headers: infer H }
+      ? Given<H>
+      : never;
   };
+}
+/** One part of every operation, by its path and then its method. */
+type ByPlace<K extends keyof Parts<unknown>> = {
+  [P in keyof types.paths]: {
+    [M in Exclude<keyof types.paths[P], 'parameters'>]: Parts<types.paths[P][M]>[K];
+  };
+};
+interface Types {
+  components: types.components['schemas'];
+  operations: { [O in keyof Operations]: Parts<Operations[O]> };
+  parameters: ByPlace<'parameters'>;
+  bodies: ByPlace<'bodies'>;
+  responses: ByPlace<'responses'>;
+  headers: ByPlace<'headers'>;
 }
 
 type Assignable<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

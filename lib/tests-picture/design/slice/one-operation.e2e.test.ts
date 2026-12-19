@@ -66,9 +66,10 @@ describe(`${OPERATION}, from the document to compiled output`, () => {
       'components error.BAD_REQUEST',
       'components error.UNAUTHORIZED',
       'components error.NOT_FOUND',
-      'parameters getSubjectsGetSubjectKeyStages path subject',
+      'operations getSubjectsGetSubjectKeyStages parameters path subject',
       ...['200', '400', '401', '404'].map(
-        (status) => `responses getSubjectsGetSubjectKeyStages ${status} application/json`,
+        (status) =>
+          `operations getSubjectsGetSubjectKeyStages responses ${status} application/json`,
       ),
     ]);
     expect(disagreementsIn(decided)).toEqual([]);

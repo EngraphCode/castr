@@ -7,8 +7,15 @@ export const SAID_REASONS: Reasons = {
     'Said.description': { why: 'text', what: 'words for a person' },
     'Said.entryNames': { why: 'data', what: 'what a program calls the values of a list' },
     'Said.extensions': { why: 'data', what: 'the names of fields no format defines' },
-    'Said.format': { why: 'data', what: 'the name of a format that decides nothing of a shape' },
+    'Said.format': {
+      why: 'grammar',
+      is: 'a single token',
+      what: 'the name of a format that decides nothing of a shape',
+      grammar:
+        'a format attribute (JSON Schema Validation 7), which SPEC-AR-3 names among the strings with a grammar',
+      doubt: 'JSON Schema lets any text stand here',
+    },
     'Said.title': { why: 'text', what: 'words for a person' },
   },
-  asks: [],
+  asks: ['Said.format'],
 };

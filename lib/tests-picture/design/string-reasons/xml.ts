@@ -8,13 +8,25 @@ const XML_NAME =
 export const XML_REASONS: Reasons = {
   leaves: {
     'AsXml.extensions': { why: 'data', what: 'fields no format defines, by name' },
-    'XmlName.name': { why: 'grammar', what: 'an element or an attribute', grammar: XML_NAME },
+    'XmlName.name': {
+      why: 'grammar',
+      is: 'a single token',
+      what: 'an element or an attribute',
+      grammar: XML_NAME,
+    },
     'XmlName.namespace': {
       why: 'grammar',
+      is: 'an identifier or a reference as spelt',
       what: 'a namespace, compared with another character by character',
       grammar: 'an IRI that is not relative (RFC 3987), never followed or taken apart',
+      doubt: 'It identifies a namespace, where the class was chosen for a resource',
     },
-    'XmlName.prefix': { why: 'grammar', what: 'a prefix of a namespace', grammar: XML_NAME },
+    'XmlName.prefix': {
+      why: 'grammar',
+      is: 'a single token',
+      what: 'a prefix of a namespace',
+      grammar: XML_NAME,
+    },
   },
   asks: ['XmlName.name', 'XmlName.namespace', 'XmlName.prefix'],
 };

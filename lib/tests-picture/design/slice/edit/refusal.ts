@@ -7,7 +7,9 @@
 
 import type { DefinitionId, Method, Status } from '../../model.js';
 import type { faultsIn } from '../../root.js';
+import type { AtLeastOne } from '../../types/at-least-one.js';
 import type { Result } from '../result.js';
+import type { RefusalOf } from '../refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
 
 /** An operation by the name its source gives it, or by its path's own text and its method. */
@@ -30,49 +32,58 @@ type Asked =
 
 type Fault = ReturnType<typeof faultsIn>[number];
 
-/** Why an edit was not made. `at` is a place in the model as it was given. */
-export type Reason =
-  | { readonly kind: 'UNKNOWN-OPERATION'; readonly operation: OperationAddress }
-  /** The operation, at `at`, has no response at the status asked for. */
-  | { readonly kind: 'UNKNOWN-RESPONSE'; readonly at: ModelPlace }
-  /** The response, at `at`, has no content of the media type asked for. */
-  | { readonly kind: 'UNKNOWN-MEDIA-TYPE'; readonly at: ModelPlace }
+/** Nothing more than the kind and the place say. */
+type NoMore = object;
+
+/** What each kind of refusal says besides where. */
+interface Whys {
+  /** No operation has the address, so the place is the document's own. */
+  readonly 'UNKNOWN-OPERATION': { readonly operation: OperationAddress };
+  /** The operation there has no response at the status asked for. */
+  readonly 'UNKNOWN-RESPONSE': NoMore;
+  /** The response there has no content of the media type asked for. */
+  readonly 'UNKNOWN-MEDIA-TYPE': NoMore;
   /** What would be added is there already. */
-  | { readonly kind: 'CLASH'; readonly at: ModelPlace }
-  /** The response refers to a schema, and the caller said to change none that way. */
-  | {
-      readonly kind: 'SHARED';
-      readonly at: ModelPlace;
-      /** The other operations that use what would be changed. */
-      readonly sharedWith: readonly DefinitionId[];
-    }
+  readonly CLASH: NoMore;
+  /**
+   * The response refers to a schema, and the caller said to change none that way. The other
+   * operations that use what would be changed are here.
+   */
+  readonly SHARED: { readonly sharedWith: readonly DefinitionId[] };
   /** The response holds no object to add to. */
-  | { readonly kind: 'NO-OBJECT'; readonly at: ModelPlace }
+  readonly 'NO-OBJECT': NoMore;
   /** A value that is accepted would be refused, for what it holds under the new name. */
-  | { readonly kind: 'NARROWS'; readonly at: ModelPlace }
+  readonly NARROWS: NoMore;
   /**
    * In a choice of exactly one, these two branches are not seen to be apart, and the edit
    * changes one of them or both in ways that are not the same.
    */
-  | {
-      readonly kind: 'MAY-MATCH-TWICE';
-      readonly at: ModelPlace;
-      readonly branches: readonly [number, number];
-    }
+  readonly 'MAY-MATCH-TWICE': { readonly branches: readonly [number, number] };
   /** The document made would have an edge to nothing, or another fault. */
-  | { readonly kind: 'DOES-NOT-HOLD-TOGETHER'; readonly fault: Fault }
+  readonly 'DOES-NOT-HOLD-TOGETHER': { readonly fault: Fault };
   /** A link or a name still leads to an operation that was dropped. */
-  | { readonly kind: 'STILL-LED-TO'; readonly at: ModelPlace }
-  | { readonly kind: 'NOT-YET-BUILT'; readonly capability: string; readonly at: ModelPlace };
+  readonly 'STILL-LED-TO': NoMore;
+  readonly 'NOT-YET-BUILT': { readonly of: string };
+}
 
-type EditRefusal = Reason & { readonly asked: Asked };
+type Kind = keyof Whys;
 
-export type Edited<T> = Result<T, readonly [EditRefusal, ...EditRefusal[]]>;
+/** Why an edit was not made. `at` is a place in the model as it was given. */
+export type Reason<K extends Kind = Kind> = {
+  [Each in K]: { readonly kind: Each; readonly at: ModelPlace; readonly why: Whys[Each] };
+}[K];
+
+/** The same, with what was asked. */
+export type EditRefusal<K extends Kind = Kind> = {
+  [Each in K]: RefusalOf<'edit', Each, ModelPlace, Whys[Each] & { readonly asked: Asked }>;
+}[K];
+
+export type Edited<T> = Result<T, AtLeastOne<EditRefusal>>;
 
 /** What a step of an edit made, before it is said what the edit was. */
-export type Tried<T> = Result<T, readonly [Reason, ...Reason[]]>;
+export type Tried<T> = Result<T, AtLeastOne<Reason>>;
 
-export function refused(...error: readonly [Reason, ...Reason[]]): Tried<never> {
+export function refused(...error: AtLeastOne<Reason>): Tried<never> {
   return { ok: false, error };
 }
 
@@ -82,12 +93,19 @@ export function unless<T>(reasons: readonly Reason[], value: T): Tried<T> {
   return first === undefined ? { ok: true, value } : refused(first, ...rest);
 }
 
+function saying<K extends Kind>(
+  asked: Asked,
+  { kind, at, why }: { readonly kind: K; readonly at: ModelPlace; readonly why: Whys[K] },
+): EditRefusal<K> {
+  return { stage: 'edit', kind, at, why: { ...why, asked } };
+}
+
 /** The result of an edit, each refusal saying what was asked. */
 export function answering<T>(asked: Asked, tried: Tried<T>): Edited<T> {
   if (tried.ok) {
     return tried;
   }
   const [first, ...rest] = tried.error;
-  const said = (reason: Reason): EditRefusal => ({ ...reason, asked });
+  const said = (reason: Reason): EditRefusal => saying(asked, reason);
   return { ok: false, error: [said(first), ...rest.map(said)] };
 }

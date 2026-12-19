@@ -150,11 +150,14 @@ function innerOf(shape: Shape): readonly Inner[] {
     case 'rest-of': {
       const { kind: _kind, over, keys, items, ...left } = shape;
       nothingElse(left);
-      return [over, keys, items].flatMap((one) =>
-        one === undefined || one === 'dropped'
-          ? []
-          : [{ shape: one, steps: [], use: 'a property under a rule for what is left over' }],
-      );
+      const use = 'a property under a rule for what is left over';
+      return [
+        { shape: over, steps: [{ step: 'over' }], use },
+        ...(keys && keys !== 'dropped'
+          ? [{ shape: keys, steps: [{ step: 'keys' } as const], use }]
+          : []),
+        ...(items ? [{ shape: items, steps: [{ step: 'items' } as const], use }] : []),
+      ];
     }
   }
 }
@@ -293,8 +296,8 @@ class Answers {
       return;
     }
     if (shape.kind === 'reference-in-scope') {
-      const capability = 'a property of a schema that depends on where it is used';
-      this.reasons.push({ kind: 'NOT-YET-BUILT', capability, at });
+      const of = 'a property of a schema that depends on where it is used';
+      this.reasons.push({ kind: 'NOT-YET-BUILT', at, why: { of } });
     }
     if (shape.kind === 'one' || shape.kind === 'first') {
       this.#lookAtChoice(shape.of, at);
@@ -307,7 +310,7 @@ class Answers {
       if (use === undefined) {
         this.look(inner, place);
       } else if (this.#reaches(inner)) {
-        this.reasons.push({ kind: 'NOT-YET-BUILT', capability: use, at: place });
+        this.reasons.push({ kind: 'NOT-YET-BUILT', at: place, why: { of: use } });
       }
     }
   }
@@ -316,7 +319,7 @@ class Answers {
     branches.forEach((branch, index) => {
       branches.slice(0, index).forEach((earlier, position) => {
         if (!this.#isSafePair(earlier, branch)) {
-          this.reasons.push({ kind: 'MAY-MATCH-TWICE', at, branches: [position, index] });
+          this.reasons.push({ kind: 'MAY-MATCH-TWICE', at, why: { branches: [position, index] } });
         }
       });
     });
@@ -333,8 +336,8 @@ class Answers {
   /** A property that is now required must be one that every shape beside it accepts. */
   #lookAtConjunction(shape: Shape, at: ModelPlace): void {
     if (this.#addition.field.presence === 'required' && !this.#isAlikeIn(shape)) {
-      const capability = 'a required property of one of several shapes that must all hold';
-      this.reasons.push({ kind: 'NOT-YET-BUILT', capability, at });
+      const of = 'a required property of one of several shapes that must all hold';
+      this.reasons.push({ kind: 'NOT-YET-BUILT', at, why: { of } });
     }
   }
 

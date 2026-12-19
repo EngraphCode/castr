@@ -297,7 +297,7 @@ function root(definitions: Partial<Definitions> = {}, api: Partial<RootApi> = {}
     entry: { entry: 'api', api: { ...API, ...api } },
     definitions: { ...DEFINITIONS, ...definitions },
     resources: [{ id: THING.resource, dynamicAnchors: new Map() }],
-    record: { written: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], unsaid: [] },
   };
 }
 
@@ -516,12 +516,12 @@ const OAK = join(
 
 const OAK_IMPORTS = `
 import type * as z from 'zod';
-import type { parameters, responses } from './schemas';
+import type * as schemas from './schemas';
 `;
 
 const OAK_PROGRAM = `
   type At<S extends keyof Zod> = Zod[S];
-  type Zod = (typeof responses)['${OPERATION}'];
+  type Zod = (typeof schemas.operations)['${OPERATION}']['responses'];
   const got = await client.GET('/subjects/{subject}/key-stages', {
     params: { path: { subject: 'maths' } },
   });
@@ -534,7 +534,7 @@ const OAK_PROGRAM = `
     >,
     Same<
       operations['${OPERATION}']['parameters']['path']['subject'],
-      z.output<(typeof parameters)['${OPERATION}']['path']['subject']>
+      z.output<(typeof schemas.operations)['${OPERATION}']['parameters']['path']['subject']>
     >,
     Same<keyof operations['${OPERATION}']['responses'], 200 | 400 | 401 | 404>,
   ] = [true, true, true, true, true];

@@ -203,8 +203,7 @@ describe("the boundaries of Oak's document", () => {
     });
     const names = ['getSubjectsGetAllSubjects', 'getThreadsGetAllThreads'];
 
-    // The Zod module keys its schemas by operation, and says no path and no method.
-    expect(differing(found)).toEqual({ types: names, zod: [], endpoints: names });
+    expect(differing(found)).toEqual({ types: names, zod: names, endpoints: names });
   });
 
   it('are found to differ where a method is another', async () => {
@@ -225,7 +224,7 @@ describe("the boundaries of Oak's document", () => {
       },
     });
 
-    expect(differing(found)).toEqual({ types: [name], zod: [], endpoints: [name] });
+    expect(differing(found)).toEqual({ types: [name], zod: [name], endpoints: [name] });
   });
 
   it('are found to differ where a required body is made optional', async () => {
@@ -276,8 +275,8 @@ describe('the facts of a boundary that each output states', () => {
   ];
   const FACTS: readonly (readonly [string, Change, readonly string[], number])[] = [
     ['its name', ({ name }) => ({ name: `${name}-other` }), all, 32],
-    ['its path', ({ path }) => ({ path: `${path}/other` }), notZod, 32],
-    ['its method', () => ({ method: 'trace' }), notZod, 32],
+    ['its path', ({ path }) => ({ path: `${path}/other` }), all, 32],
+    ['its method', () => ({ method: 'trace' }), all, 32],
     ['where a parameter is', (one) => ({ parameters: moved(one.parameters) }), all, 27],
     ['a parameter’s name', parameters(renamed), all, 27],
     ['whether a parameter is required', parameters((here) => every(here, unlike)), notZod, 27],

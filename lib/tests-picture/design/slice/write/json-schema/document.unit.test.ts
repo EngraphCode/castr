@@ -23,7 +23,7 @@ import {
   object,
   ref,
 } from '../../../build.js';
-import { NOTHING, on, range } from '../../../build-boundary.js';
+import { NOTHING, method, on, range } from '../../../build-boundary.js';
 import { constantOf, exact } from '../../../exact.js';
 import type { AtLeastOne, Shape, Step } from '../../../model.js';
 import type { Definitions } from '../../../root.js';
@@ -286,6 +286,13 @@ describe('schemas by address', () => {
   ];
   const schemas = written({
     shape: NAMED,
+    'path-item': [
+      held('/sent', {
+        parameters: [],
+        operations: [{ method: method('post'), operation: use('operation', 'operation') }],
+        extensions: NOTHING,
+      }),
+    ],
     operation: [
       held('operation', {
         name: 'send',
@@ -325,27 +332,27 @@ describe('schemas by address', () => {
       held('failed', { ...part, whole: failure }),
     ],
   });
-  const SUBJECT = ['parameters', 'send', 'path', 'subject'];
-  const SENT = ['bodies', 'send', 'application/json'];
+  const SUBJECT = ['parameters', '/sent', 'post', 'path', 'subject'];
+  const SENT = ['bodies', '/sent', 'post', 'application/json'];
 
   it('are where the Zod module has them', () => {
     const subject = { type: 'string', enum: ['art', 'maths'] };
 
     expect(whole(schemas, ...SUBJECT)).toMatchObject(subject);
     expect(whole(schemas, ...SUBJECT)).not.toHaveProperty('$defs');
-    expect(whole(schemas, 'headers', 'send', '400', 'Reason')).toMatchObject(subject);
+    expect(whole(schemas, 'operations', 'send', 'headers', '400', 'Reason')).toMatchObject(subject);
     for (const [address, value] of [
       [SENT, [{ code: 'a' }]],
-      [['responses', 'send', '400', 'application/json'], { code: 'a' }],
+      [['operations', 'send', 'responses', '400', 'application/json'], { code: 'a' }],
     ] as const) {
       const decide = decides(whole(schemas, ...address));
       expect([decide(value), decide({ code: 1 }), decide([{}])]).toEqual([true, false, false]);
     }
     const unknown: readonly (readonly [readonly string[], number])[] = [
-      [['bodies', 'send'], 2],
-      [['bodies', 'send', 'toString'], 2],
+      [['bodies', '/sent', 'post'], 3],
+      [['bodies', '/sent', 'post', 'toString'], 3],
       [['bodies', 'lost', 'a/b'], 1],
-      [[...SENT, 'more'], 3],
+      [[...SENT, 'more'], 4],
     ];
     for (const [address, known] of unknown) {
       const error = [{ kind: 'UNKNOWN-ADDRESS', address, known }];
@@ -397,7 +404,7 @@ describe('what the writer does not write is refused, with its place in the model
     [
       'an unstated policy in a key of an object that is closed as a whole',
       closed(object({ fields: fields({ a: object({}) }) })),
-      ['unstated', [field]],
+      ['unstated', [{ step: 'over' }, field]],
     ],
     [
       'an open object',
@@ -445,7 +452,13 @@ describe('what the writer does not write is refused, with its place in the model
 
     expect(result).toMatchObject({
       ok: false,
-      error: [{ kind: 'NOT-YET-BUILT', why, at: { definition: at(named('it')), steps } }],
+      error: [
+        {
+          kind: 'NOT-YET-BUILT',
+          why: { because: why },
+          at: { definition: at(named('it')), steps },
+        },
+      ],
     });
     expect(result.ok ? [] : result.error).toHaveLength(1);
   });
@@ -455,7 +468,9 @@ describe('what the writer does not write is refused, with its place in the model
     const result = writeJsonSchemas(document({ shape: [held('it', open)] }));
     const second: Step = { step: 'branch', index: 1 };
 
-    expect(result.ok ? [] : result.error.map(({ why, at: { steps } }) => [why, steps])).toEqual([
+    expect(
+      result.ok ? [] : result.error.map(({ why, at: { steps } }) => [why.because, steps]),
+    ).toEqual([
       ['unstated', [{ step: 'branch', index: 0 }]],
       ['unstated', [second, { step: 'branch', index: 0 }]],
       ['unstated', [second, second]],

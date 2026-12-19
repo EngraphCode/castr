@@ -22,8 +22,8 @@ import * as z from 'zod';
 import { NONE, array, at, fields, named, object, ref } from '../../../build.js';
 import { NOTHING, method, on, range } from '../../../build-boundary.js';
 import { constantOf } from '../../../exact.js';
-import type { DefinitionId, ParameterLocation, Shape, Status } from '../../../model.js';
-import type { Defined, Definitions, RootCarried, RootContent } from '../../../root.js';
+import type { DefinitionId, Method, ParameterLocation, Shape, Status } from '../../../model.js';
+import type { Defined, Definitions, Root, RootCarried, RootContent } from '../../../root.js';
 
 import { readMediaType } from '../../grammar/media-type.js';
 import { document, folderOf, held, loadFrom, printed, schemaAt, use } from './by-hand.js';
@@ -182,43 +182,62 @@ function addresses(
     : entries.flatMap(([key, member]) => addresses(member, [...path, key]));
 }
 
-const OF_LIST = (name: string): readonly (readonly [string, string | undefined])[] => [
-  [`parameters > ${name} > query > limit`, 'own limit'],
-  [`parameters > ${name} > header > limit`, 'limit header'],
-  [`parameters > ${name} > path > subject`, 'shared subject'],
-  [`bodies > ${name}`, 'nothing'],
-  [`responses > ${name} > 200 > application/json`, 'all'],
-  [`responses > ${name} > 302`, 'nothing'],
-  [`responses > ${name} > 4XX > application/json`, 'fault'],
-  [`responses > ${name} > default > application/json`, 'fault'],
-  [`headers > ${name} > 200`, 'nothing'],
-  [`headers > ${name} > 302 > Location`, 'location'],
-  [`headers > ${name} > 302 > X-Trace`, 'traced'],
-  [`headers > ${name} > 4XX`, 'nothing'],
-  [`headers > ${name} > default`, 'nothing'],
+type At = (registry: string) => string;
+const byPlace =
+  (method: string): At =>
+  (registry) =>
+    `${registry} > /items > ${method}`;
+const byName =
+  (name: string): At =>
+  (registry) =>
+    `operations > ${name} > ${registry}`;
+
+const OF_LIST = (of: At): readonly (readonly [string, string | undefined])[] => [
+  [`${of('parameters')} > query > limit`, 'own limit'],
+  [`${of('parameters')} > header > limit`, 'limit header'],
+  [`${of('parameters')} > path > subject`, 'shared subject'],
+  [`${of('bodies')}`, 'nothing'],
+  [`${of('responses')} > 200 > application/json`, 'all'],
+  [`${of('responses')} > 302`, 'nothing'],
+  [`${of('responses')} > 4XX > application/json`, 'fault'],
+  [`${of('responses')} > default > application/json`, 'fault'],
+  [`${of('headers')} > 200`, 'nothing'],
+  [`${of('headers')} > 302 > Location`, 'location'],
+  [`${of('headers')} > 302 > X-Trace`, 'traced'],
+  [`${of('headers')} > 4XX`, 'nothing'],
+  [`${of('headers')} > default`, 'nothing'],
+];
+
+const OF_ADD = (of: At): readonly (readonly [string, string | undefined])[] => [
+  [`${of('parameters')} > path > subject`, 'shared subject'],
+  [`${of('parameters')} > query > limit`, 'shared limit'],
+  [`${of('bodies')} > application/json`, 'new'],
+  [`${of('bodies')} > a/b;c=d`, 'newer'],
+  [`${of('responses')} > 200 > application/json`, 'one'],
+  [`${of('headers')} > 200`, 'nothing'],
 ];
 
 const CHECK = `
-import { bodies, components, parameters, responses } from './module';
+import { bodies, components, operations, responses } from './module';
 
 type Same<A, B> =
   (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 
-const element = responses.list['200']['application/json'].element.options;
+const element = responses['/items'].get['200']['application/json'].element.options;
 export const ofElement: Same<typeof element, ('all' | 'other')[]> = true;
 const optional = components.both.shape.two.unwrap().options;
 export const ofOptional: Same<typeof optional, ('a.B' | 'other')[]> = true;
 const reference = components['only a.B'].options;
 export const ofReference: Same<typeof reference, ('a.B' | 'other')[]> = true;
-const shared = parameters['old list'].path.subject.options;
+const shared = operations['old list'].parameters.path.subject.options;
 export const ofShared: Same<typeof shared, ('shared subject' | 'other')[]> = true;
-const sent = bodies.add['application/json'].options;
+const sent = bodies['/items'].post['application/json'].options;
 export const ofSent: Same<typeof sent, ('new' | 'other')[]> = true;
 `;
 const WRONG = `
 import { responses } from './module';
-export const absent = responses.add['302'];
-export const other: 'all'[] = responses.list['200']['application/json'].element.options;
+export const absent = responses['/items'].post['302'];
+export const other: 'all'[] = operations.list.responses['200']['application/json'].element.options;
 `;
 
 function objections(folder: string, name: string): readonly string[] {
@@ -265,14 +284,11 @@ describe('the addresses of a printed module', () => {
         ['components > A b', 'a.B'],
         ['components > only a.B', 'a.B'],
         ['components > both', undefined],
-        ...OF_LIST('list'),
-        ...OF_LIST('old list'),
-        ['parameters > add > path > subject', 'shared subject'],
-        ['parameters > add > query > limit', 'shared limit'],
-        ['bodies > add > application/json', 'new'],
-        ['bodies > add > a/b;c=d', 'newer'],
-        ['responses > add > 200 > application/json', 'one'],
-        ['headers > add > 200', 'nothing'],
+        ...OF_LIST(byPlace('get')),
+        ...OF_LIST(byName('list')),
+        ...OF_LIST(byName('old list')),
+        ...OF_ADD(byPlace('post')),
+        ...OF_ADD(byName('add')),
       ]),
     );
   });
@@ -289,6 +305,15 @@ describe('the addresses of a printed module', () => {
     expect(two instanceof z.ZodExactOptional ? two.unwrap() : undefined).toBe(target);
   });
 
+  it('by a name lead to what is at the path and method, and to no copy of it', () => {
+    const schema = ['200', 'application/json'];
+    const first = schemaAt(loaded, 'responses', '/items', 'get', ...schema);
+
+    for (const name of ['list', 'old list']) {
+      expect(schemaAt(loaded, 'operations', name, 'responses', ...schema)).toBe(first);
+    }
+  });
+
   it('have types that go as deep as the schemas do', () => {
     expect(objections(folder, 'check.ts')).toEqual([]);
     expect(objections(folder, 'wrong.ts')).toHaveLength(2);
@@ -302,14 +327,18 @@ describe('a schema with no address is refused, with its place in the model', () 
     const written = writeZodModule(document({ ...DEFINITIONS, ...change }));
     return written.ok
       ? []
-      : written.error.map(({ why, at: { definition } }) => [why, definition.place]);
+      : written.error.map(({ why, at: { definition } }) => [why.because, definition.place]);
   }
 
   it('where nothing uses the part it is in', () => {
     expect(refusals({ media: [...DEFINITIONS.media, media('unused')] })).toEqual([
       ['a part that no operation uses', [named('unused')]],
     ]);
-    expect(refusals({ 'path-item': [] })).toEqual([
+    const alone = DEFINITIONS['path-item'].map((one) => ({
+      ...one,
+      is: { ...one.is, parameters: [] },
+    }));
+    expect(refusals({ 'path-item': alone })).toEqual([
       ['a part that no operation uses', [named('shared subject')]],
       ['a part that no operation uses', [named('shared limit')]],
     ]);
@@ -324,13 +353,21 @@ describe('a schema with no address is refused, with its place in the model', () 
   it('where another definition has its name, or one of its other names', () => {
     const again = { ...held<'shape'>('again', own('again')), aliases: ['A b'] };
     const twice = { ...operation('list', {}), id: at(named('list again')) };
+    const item = held<'path-item'>('/again', {
+      parameters: [],
+      operations: [{ method: method('get'), operation: use('operation', 'list again') }],
+      extensions: NOTHING,
+    });
 
     expect(refusals({ shape: [...DEFINITIONS.shape, again] })).toEqual([
       ['two definitions of one name', [named('again')]],
     ]);
-    expect(refusals({ operation: [...DEFINITIONS.operation, twice] })).toEqual([
-      ['two definitions of one name', [named('list again')]],
-    ]);
+    expect(
+      refusals({
+        operation: [...DEFINITIONS.operation, twice],
+        'path-item': [...DEFINITIONS['path-item'], item],
+      }),
+    ).toEqual([['two definitions of one name', [named('list again')]]]);
   });
 
   it('where an operation has two parameters of one name in one place', () => {
@@ -344,5 +381,65 @@ describe('a schema with no address is refused, with its place in the model', () 
         ),
       }),
     ).toEqual([['two schemas of one name', [named('list')]]]);
+  });
+});
+
+describe('an operation its source gives no name', () => {
+  const unnamed: Defined<'operation'> = {
+    ...operation('', { body: use('body', 'sent') }),
+    id: at(named('copied')),
+  };
+  const { name: _name, ...is } = unnamed.is;
+  const definitions: Partial<Definitions> = {
+    operation: [{ ...unnamed, is }],
+    body: DEFINITIONS.body,
+    media: [media('new'), media('newer')],
+  };
+  const itemAt = (name: string, ...methods: readonly Method[]): Defined<'path-item'> =>
+    held<'path-item'>(name, {
+      parameters: [],
+      operations: methods.map((one) => ({ method: one, operation: use('operation', 'copied') })),
+      extensions: NOTHING,
+    });
+  const refusals = (root: Root) => {
+    const written = writeZodModule(root);
+    return written.ok
+      ? []
+      : written.error.map(({ why, at: place }) => [why.because, place.definition]);
+  };
+
+  it('is at its path and method, though the method is one no format names', async () => {
+    const copy: Method = { method: 'other', token: 'COPY' };
+    const folder = folderOf({
+      'module.mjs': printed(document({ ...definitions, 'path-item': [itemAt('/items', copy)] })),
+    });
+    const found = new Map(addresses(await loadFrom(folder, 'module.mjs')));
+    rmSync(folder, { recursive: true, force: true });
+
+    expect(found.get('bodies > /items > COPY > application/json')).toBe('new');
+    expect(found.get('operations')).toBe('nothing');
+  });
+
+  it('is at each place it is used, where one name for two places is refused', () => {
+    const items = [itemAt('/items', method('get'), method('post'))];
+    const twice = { ...definitions, 'path-item': items };
+
+    expect(refusals(document(twice))).toEqual([]);
+    expect(refusals(document({ ...twice, operation: [{ ...unnamed, aliases: [] }] }))).toEqual([
+      ['one name of an operation at two places', unnamed.id],
+    ]);
+  });
+
+  it('is refused in a webhook, which no path leads to', () => {
+    const root = document({ ...definitions, 'path-item': [itemAt('new item', method('post'))] });
+    if (root.entry.entry !== 'api') {
+      throw new Error('the document is no API');
+    }
+    const webhooks = new Map([['new item', use('path-item', 'new item')]]);
+    const api = { ...root.entry.api, paths: [], webhooks };
+
+    expect(refusals({ ...root, entry: { entry: 'api', api } })).toEqual([
+      ['an operation at no path', unnamed.id],
+    ]);
   });
 });

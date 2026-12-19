@@ -4,7 +4,7 @@
 
 import type { Definition, Resource } from './definition.js';
 import type { DefinitionId } from './identity.js';
-import type { Written } from './record.js';
+import type { Sourced, Supplied, Written } from './record.js';
 
 export interface Model {
   readonly definitions: readonly Definition[];
@@ -15,5 +15,11 @@ export interface Model {
    * What was read beside the meaning. Two models whose definitions, resources and entry
    * are equal are one value, whatever their records say.
    */
-  readonly record: { readonly written: readonly Written[] };
+  readonly record: {
+    readonly written: readonly Written[];
+    /** Where each thing came from. Empty where the model was read from no text. */
+    readonly places: readonly Sourced[];
+    /** The closures Castr supplied. */
+    readonly closed: readonly Supplied[];
+  };
 }

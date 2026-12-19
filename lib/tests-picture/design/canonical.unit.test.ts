@@ -54,12 +54,6 @@ describe('one meaning written two ways', () => {
     });
   });
 
-  it('a reference beside nothing is the reference', () => {
-    const reference = ref(ROOT);
-
-    expect(canonical(all(reference, EVERY))).toEqual(reference);
-  });
-
   it('nothing said of any kind is every value, and its negation is none', () => {
     expect(canonical({ kind: 'by-kind', kinds: ANY })).toEqual(EVERY);
     expect(canonical({ kind: 'not', of: { kind: 'by-kind', kinds: ANY } })).toEqual(NONE);
@@ -183,6 +177,18 @@ describe('one meaning written two ways', () => {
 });
 
 describe('what the rules leave apart', () => {
+  it('a default, or what may be one, and a composition of it, which has no answer for absence', () => {
+    const value = { kind: 'string', value: 'x' } as const;
+    const written: readonly Shape[] = [
+      all({ kind: 'absent-becomes', of: STRING, value, checked: true }),
+      { kind: 'some', of: [{ kind: 'absent-becomes', of: STRING, value, checked: true }] },
+      all(ref(ROOT)),
+      all(ref(ROOT), EVERY),
+    ];
+
+    expect(written.map(canonical)).toEqual(written);
+  });
+
   it('a closure over items, where the array has `contains`', () => {
     const written: Shape = {
       kind: 'rest-of',

@@ -48,23 +48,22 @@ function contentOf(holder: JsonValue, ...address: Steps): readonly Addressed[] {
   }));
 }
 
-function operationSchemas(operation: JsonValue): readonly Addressed[] {
-  const id = String(at(operation, 'operationId'));
+function operationSchemas(operation: JsonValue, ...place: Steps): readonly Addressed[] {
   const parameters = [...membersOf(at(operation, 'parameters')).values()].map((one) => ({
-    address: ['parameters', id, String(at(one, 'in')), String(at(one, 'name'))],
+    address: ['parameters', ...place, String(at(one, 'in')), String(at(one, 'name'))],
     schema: at(one, 'schema'),
   }));
   const responses = [...membersOf(at(operation, 'responses'))].flatMap(([status, response]) => [
     ...[...membersOf(at(response, 'headers'))].map(([name, header]) => ({
-      address: ['headers', id, status, name],
+      address: ['headers', ...place, status, name],
       schema: at(header, 'schema'),
     })),
-    ...contentOf(response, 'responses', id, status),
+    ...contentOf(response, 'responses', ...place, status),
   ]);
   const body = at(operation, 'requestBody');
   return [
     ...parameters,
-    ...(body === undefined ? [] : contentOf(body, 'bodies', id)),
+    ...(body === undefined ? [] : contentOf(body, 'bodies', ...place)),
     ...responses,
   ];
 }
@@ -77,10 +76,10 @@ export function schemasOf(document: JsonValue): readonly Addressed<JsonValue>[] 
   const components = [...membersOf(at(document, 'components', 'schemas'))].map(
     ([name, schema]): Addressed => ({ address: ['components', name], schema }),
   );
-  const operations = [...membersOf(at(document, 'paths')).values()].flatMap((item) => [
-    ...membersOf(item).values(),
-  ]);
-  return [...components, ...operations.flatMap(operationSchemas)].map(({ address, schema }) => {
+  const operations = [...membersOf(at(document, 'paths'))].flatMap(([path, item]) =>
+    [...membersOf(item)].flatMap(([method, one]) => operationSchemas(one, path, method)),
+  );
+  return [...components, ...operations].map(({ address, schema }) => {
     if (schema === undefined) {
       throw new Error('a part of the document states no schema', { cause: address });
     }

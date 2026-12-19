@@ -8,8 +8,8 @@
  *
  * - the module of types, as the compiler understands it: all but how a value is written as
  *   text, and security;
- * - the Zod module, as it loads: the addresses of its schemas, so no path, no method and
- *   nothing of what is required;
+ * - the Zod module, as it loads: the addresses of its schemas, and so nothing of what is
+ *   required;
  * - the definitions of endpoints: all but which schema stands at a status.
  */
 
@@ -51,6 +51,7 @@ interface Answer {
 export interface Stated {
   readonly path: string;
   readonly method: string;
+  /** Its `operationId`, or where it has none its method and path, for a test to say. */
   readonly name: string;
   /** By where they are, and there by name. */
   readonly parameters: ReadonlyMap<string, ReadonlyMap<string, Carried>>;
@@ -64,7 +65,7 @@ export interface Stated {
 
 /** The facts of one operation that an output says, in a form of the output's own. */
 interface Seen {
-  /** The operation, where an output names it. */
+  /** As `Stated` has it. */
   readonly name: string;
   readonly facts: unknown;
 }
@@ -111,6 +112,11 @@ function mapped<T, U>(
   change: (value: T) => U,
 ): ReadonlyMap<string, U> {
   return new Map([...map].map(([key, value]) => [key, change(value)]));
+}
+
+/** What an operation is called here where its source gives it no name. */
+function unnamed(method: string, path: string): string {
+  return `${method} ${path}`;
 }
 
 //#region the walk of the raw JSON
@@ -238,7 +244,10 @@ export function walk(document: unknown): readonly Stated[] {
   const stated = (path: string, item: unknown, method: string, operation: unknown): Stated => ({
     path,
     method,
-    name: textAt(operation, 'operationId'),
+    name:
+      at(operation, 'operationId') === undefined
+        ? unnamed(method, path)
+        : textAt(operation, 'operationId'),
     parameters: parametersOf(at(operation, 'parameters'), at(item, 'parameters')),
     body: bodyOf(at(operation, 'requestBody'), named),
     statesResponses: at(operation, 'responses') !== undefined,
@@ -262,7 +271,10 @@ export function walk(document: unknown): readonly Stated[] {
 /** What the definitions of endpoints say, and the variables their paths are made of. */
 export function inEndpoints(endpoints: readonly Endpoint[]): Output {
   return {
-    seen: endpoints.map((one) => ({ name: one.name ?? '', facts: factsOf(one) })),
+    seen: endpoints.map((one) => ({
+      name: one.name ?? unnamed(one.method, one.path),
+      facts: factsOf(one),
+    })),
     expected: ({ path, method, parameters, body, statesResponses, statuses, security }) => ({
       path,
       method,
@@ -324,7 +336,11 @@ function factsOf({
 //#endregion
 //#region the Zod module
 
-/** The addresses of a loaded Zod module, with the named schema that stands at each. */
+/**
+ * The addresses of a loaded Zod module, with the named schema that stands at each. An
+ * operation is one found by its path and method, and its name is the one that leads to the
+ * same schemas in every registry.
+ */
 export function inZod(module: unknown): Output {
   const named = new Map(entriesOf(at(module, 'components')).map(([name, one]) => [one, name]));
   const contents = (registry: unknown): Content =>
@@ -350,21 +366,45 @@ export function inZod(module: unknown): Output {
     content: 'responses',
     headers: 'headers',
   };
-  const operations = new Set(
-    Object.values(exported).flatMap((key) => entriesOf(at(module, key)).map(([name]) => name)),
-  );
-  return {
-    seen: [...operations].map((name) => ({
-      name,
-      facts: new Map(
-        registries.map(([fact, read]) => {
-          const registry = at(at(module, exported[fact]), name);
-          return [fact, registry === undefined ? undefined : read(registry)];
-        }),
+  const heldAt = (path: string, method: string, key: string): unknown =>
+    at(at(at(module, key), path), method);
+  const keys = Object.values(exported);
+  const places = new Map(
+    keys
+      .flatMap((key) => entriesOf(at(module, key)))
+      .flatMap(([path, item]) =>
+        entriesOf(item).map(([method]) => [unnamed(method, path), [path, method] as const]),
       ),
-    })),
-    expected: ({ parameters, body, statuses }) =>
+  );
+  const operations = entriesOf(at(module, 'operations'));
+  const placesOf = (operation: unknown) =>
+    [...places.values()].filter(([path, method]) =>
+      keys.every((key) => at(operation, key) === heldAt(path, method, key)),
+    );
+  const nameAt = ([path, method]: readonly [string, string]): string =>
+    operations.find(([, one]) =>
+      keys.every((key) => at(one, key) === heldAt(path, method, key)),
+    )?.[0] ?? unnamed(method, path);
+  return {
+    seen: [
+      ...[...places.values()].map((place) => ({
+        name: nameAt(place),
+        facts: new Map<string, unknown>([
+          ['place', place],
+          ...registries.map(([fact, read]): readonly [string, unknown] => {
+            const registry = heldAt(...place, exported[fact]);
+            return [fact, registry === undefined ? undefined : read(registry)];
+          }),
+        ]),
+      })),
+      // A name that leads to no place, or to copies of what is at one.
+      ...operations
+        .filter(([, one]) => placesOf(one).length !== 1)
+        .map(([name]) => ({ name: `${name}, at no one place`, facts: undefined })),
+    ],
+    expected: ({ path, method, parameters, body, statuses }) =>
       new Map<string, unknown>([
+        ['place', [path, method]],
         ['parameters', mapped(parameters, (here) => new Set(here.keys()))],
         ['body', body?.content ?? new Map()],
         ['content', mapped(statuses, ({ content }) => content)],
@@ -514,7 +554,7 @@ export function inTypes(file: string): Output {
   return {
     seen: [
       ...atPaths.map(({ path, method, type }) => ({
-        name: operations.get(type) ?? `${method} ${path}`,
+        name: operations.get(type) ?? unnamed(method, path),
         facts: { path, method, ...reader.facts(type) },
       })),
       // One at no path can be called by nobody, and the walk has none.

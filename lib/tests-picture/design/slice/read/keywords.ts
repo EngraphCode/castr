@@ -4,20 +4,38 @@
  */
 
 import { exactOfText } from '../../exact.js';
-import type { Constant, Shape } from '../../model.js';
+import type { Constant, Shape, Step } from '../../model.js';
+import type { Place } from '../../types/place.js';
 import { notRead, notYetBuilt } from './source.js';
-import type { Rejection, SourceNode, Words } from './source.js';
+import type { Read, Rejection, SourceNode, Words } from './source.js';
 
 type NodeOf<K extends SourceNode['kind']> = Extract<SourceNode, { readonly kind: K }>;
 
 /** The kind of schema a family of keywords makes. `undefined` is one it has refused. */
 export type ReadFamily = (schema: Keywords) => Shape | undefined;
 
+/** Where the source has a shape, by the steps to it from the one that holds it. */
+interface ShapePlace {
+  readonly steps: readonly Step[];
+  readonly place: Place;
+}
+
+/**
+ * A shape read, with the place of it and of each shape inside it. A reader that gives a
+ * shape gives its places too, so that none is lost without the compiler saying so.
+ */
+export type ReadShape = (
+  node: SourceNode,
+) =>
+  | Extract<Read<never>, { readonly ok: false }>
+  | { readonly ok: true; readonly value: Shape; readonly places: readonly ShapePlace[] };
+
 /** What reading a whole schema shares: its document, its refusals, and how to go deeper. */
 export interface Reading {
   readonly root: SourceNode;
   readonly refusals: Rejection[];
-  readonly schema: (node: SourceNode) => Shape | undefined;
+  readonly places: ShapePlace[];
+  readonly schema: (node: SourceNode, steps: readonly Step[]) => Shape | undefined;
 }
 
 function isOf<K extends SourceNode['kind']>(node: SourceNode, kind: K): node is NodeOf<K> {
@@ -27,11 +45,14 @@ function isOf<K extends SourceNode['kind']>(node: SourceNode, kind: K): node is 
 export class Keywords {
   readonly node: NodeOf<'object'>;
   readonly reading: Reading;
+  /** The steps to the shape this schema makes. */
+  readonly steps: readonly Step[];
   readonly #left: Map<string, SourceNode>;
 
-  constructor(node: NodeOf<'object'>, reading: Reading) {
+  constructor(node: NodeOf<'object'>, reading: Reading, steps: readonly Step[] = []) {
     this.node = node;
     this.reading = reading;
+    this.steps = steps;
     this.#left = new Map(node.members);
   }
 
@@ -65,6 +86,16 @@ export class Keywords {
   /** Refuses something no schema may say, where it stands. */
   invalid(node: SourceNode, why: Words): undefined {
     this.reading.refusals.push(...notRead(node, 'validity', why).error);
+  }
+
+  /** Reads a schema inside this one, which makes the shape these steps lead to from here. */
+  inner(node: SourceNode, ...steps: readonly Step[]): Shape | undefined {
+    return this.reading.schema(node, [...this.steps, ...steps]);
+  }
+
+  /** Says where the source has a shape inside this one that no schema of its own makes. */
+  cameFrom({ place }: SourceNode, ...steps: readonly Step[]): void {
+    this.reading.places.push({ steps: [...this.steps, ...steps], place });
   }
 
   refuseTheRest(): void {

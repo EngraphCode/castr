@@ -128,7 +128,7 @@ describe('what the scalar family refuses', () => {
     ['a constant the type refuses', { type: 'null', const: 'a' }, 'const'],
   ])('%s, as not yet built', (_what, schema, keyword) => {
     expect(refusalOf(schema)).toMatchObject([
-      { kind: 'NOT-YET-BUILT', place: { steps: ['components', 'schemas', 'it', keyword] } },
+      { kind: 'NOT-YET-BUILT', at: { steps: ['components', 'schemas', 'it', keyword] } },
     ]);
   });
 
@@ -139,7 +139,7 @@ describe('what the scalar family refuses', () => {
     ['a bound that is no number', { type: 'number', maximum: '1' }, ['maximum']],
   ])('%s, as not read', (_what, schema, steps) => {
     expect(refusalOf(schema)).toMatchObject([
-      { kind: 'NOT-READ', place: { steps: ['components', 'schemas', 'it', ...steps] } },
+      { kind: 'NOT-READ', at: { steps: ['components', 'schemas', 'it', ...steps] } },
     ]);
   });
 });

@@ -119,14 +119,14 @@ function readParameter(
   reading.leftUnsaid(place, 'reserved', 'the text');
   reading.leftUnsaid(place, 'deprecated', 'the text');
   reading.leftUnsaid(place, 'may-be-empty', 'the text');
-  return reading.define('parameter', place, {
+  return reading.define(fields.node, 'parameter', place, {
     name,
     location,
     ...reading.description(fields),
     required,
     deprecated: false,
     mayBeEmpty: false,
-    carried: carriedBy(reading.shape(reading.required(fields, 'schema')), STYLES[location]),
+    carried: carriedBy(reading.shape(reading.required(fields, 'schema'), place), STYLES[location]),
     examples: new Map(),
     extensions: NO_EXTENSIONS,
   });
@@ -160,7 +160,7 @@ export function readBody(reading: Reading, node: SourceNode, operation: Place): 
   const place: Place = [...operation, { step: 'body' }];
   const stated = reading.required(fields, 'content');
   const content = readContent(reading, stated, place);
-  return reading.define('body', place, {
+  return reading.define(node, 'body', place, {
     ...reading.description(fields),
     required: readRequired(reading, fields, place),
     content,
@@ -195,11 +195,11 @@ function readHeader(reading: Reading, node: SourceNode, place: Place): UseOf<'he
   reading.leftUnsaid(place, 'explode', 'another fact of the part');
   reading.leftUnsaid(place, 'reserved', 'the text');
   reading.leftUnsaid(place, 'deprecated', 'the text');
-  return reading.define('header', place, {
+  return reading.define(node, 'header', place, {
     ...reading.description(fields),
     required,
     deprecated: false,
-    carried: carriedBy(reading.shape(reading.required(fields, 'schema')), {
+    carried: carriedBy(reading.shape(reading.required(fields, 'schema'), place), {
       style: 'simple',
       explode: false,
       reserved: false,
@@ -231,7 +231,7 @@ export function readResponses(
 
 function readResponse(reading: Reading, node: SourceNode, place: Place): UseOf<'response'> {
   const fields = reading.fields(node, 'a response', ['description', 'headers', 'content']);
-  return reading.define('response', place, {
+  return reading.define(node, 'response', place, {
     description: reading.text(reading.required(fields, 'description')),
     headers: readHeaders(reading, fields.members.get('headers'), place),
     content: readContent(reading, fields.members.get('content'), place),
@@ -264,8 +264,9 @@ function readContent(
     met = true;
     const { members } = reading.fields(media, 'a media type’s content', ['schema']);
     const schema = members.get('schema');
-    const use = reading.define('media', [...holder, { step: 'media', range }], {
-      ...(schema === undefined ? {} : { whole: reading.shape(schema) }),
+    const place: Place = [...holder, { step: 'media', range }];
+    const use = reading.define(media, 'media', place, {
+      ...(schema === undefined ? {} : { whole: reading.shape(schema, place) }),
       examples: new Map(),
       extensions: NO_EXTENSIONS,
     });

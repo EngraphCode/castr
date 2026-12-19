@@ -135,7 +135,7 @@ describe('a long chain of named schemas', () => {
 
     expect(writtenOf(rootOf(chain(length + 1, 'N', each, CLOSED)))).toMatchObject({
       ...ALL_WRITTEN,
-      types: { ok: false, error: [{ kind: 'NOT-YET-BUILT', why, at }] },
+      types: { ok: false, error: [{ kind: 'NOT-YET-BUILT', why: { because: why }, at }] },
     });
   });
 
@@ -206,16 +206,14 @@ describe('the depth of a document', () => {
   it.each(FORMS)('is refused one further, at its place, of %s', (_name, depth, each) => {
     expect(read(nested(depth + 1, each))).toMatchObject({
       ok: false,
-      error: [
-        { kind: 'NOT-YET-BUILT', capability: 'deeper nesting', place: { where: { line: 1 } } },
-      ],
+      error: [{ kind: 'NOT-YET-BUILT', at: { where: { line: 1 } }, why: { of: 'deeper nesting' } }],
     });
   });
 
   it('is refused however far it goes', () => {
     expect(readText('['.repeat(200_000) + ']'.repeat(200_000), 'json')).toMatchObject({
       ok: false,
-      error: [{ capability: 'deeper nesting', place: { where: { line: 1, column: 100 } } }],
+      error: [{ at: { where: { line: 1, column: 100 } }, why: { of: 'deeper nesting' } }],
     });
   });
 });

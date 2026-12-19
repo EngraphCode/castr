@@ -92,4 +92,52 @@ describe('where the profile supplies a closure', () => {
       { at: [{ into: 'field', name: 'child' }], parts: 2, how: 'together', roots: 'one' },
     ]);
   });
+
+  it('finds a place that a definition which refers to itself reaches only after some turns', () => {
+    const LIST = at(named('List'));
+    const next = (shape: Shape): Shape => ofObjects({ fields: fields({ next: shape }) });
+    const leaf = object({ fields: fields({ leaf: STRING }) });
+    const value = model(all(ref(LIST), next(next(next(leaf)))), [
+      [LIST, object({ fields: fields({ next: ref(LIST) }) })],
+    ]);
+    const steps = (count: number): readonly unknown[] =>
+      Array.from({ length: count }, () => ({ into: 'field', name: 'next' }));
+
+    expect(suppliedClosures(value)).toEqual([
+      { at: [], parts: 2, how: 'together', roots: 'one' },
+      { at: steps(1), parts: 2, how: 'together', roots: 'several' },
+      { at: steps(2), parts: 2, how: 'together', roots: 'several' },
+      { at: steps(3), parts: 2, how: 'together', roots: 'several' },
+      { at: steps(4), parts: 1, how: 'alone', roots: 'one' },
+    ]);
+  });
+
+  it('finds where two lists of different turns meet, round to where they begin again', () => {
+    const TWO = at(named('Two'));
+    const THREE = at(named('Three'));
+    const next = (shape: Shape): Shape => ofObjects({ fields: fields({ next: shape }) });
+    const value = model(all(ref(TWO), ref(THREE)), [
+      [TWO, next(next(ref(TWO)))],
+      [THREE, next(next(next(ref(THREE))))],
+    ]);
+
+    // The entry, and then the six ways a turn of two and a turn of three stand together.
+    expect(suppliedClosures(value).map((one) => one.at.length)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('ends on a definition that is a choice of itself, and counts its one part once', () => {
+    const LOOP = at(named('Loop'));
+    const value = model(ref(LOOP), [[LOOP, { kind: 'some', of: [ref(LOOP), A] }]]);
+
+    expect(suppliedClosures(value)).toEqual([{ at: [], parts: 1, how: 'chosen', roots: 'one' }]);
+  });
+
+  it('finds the objects that a closure over leftover keys and items describes', () => {
+    const value = model({ kind: 'rest-of', over: EVERY, keys: A, items: B });
+
+    expect(suppliedClosures(value)).toEqual([
+      { at: [{ into: 'other-keys' }], parts: 1, how: 'alone', roots: 'one' },
+      { at: [{ into: 'later-items' }], parts: 1, how: 'alone', roots: 'one' },
+    ]);
+  });
 });

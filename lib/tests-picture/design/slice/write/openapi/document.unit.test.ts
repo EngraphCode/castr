@@ -63,7 +63,7 @@ const WITH_NO_PATHS = {
 function read(document: object): Root {
   const source = readText(JSON.stringify(document), 'json');
   const root = source.ok
-    ? readDocument(source.value, () => ({ ok: true, value: STRING }))
+    ? readDocument(source.value, () => ({ ok: true, value: STRING, places: [] }))
     : undefined;
   if (root?.ok !== true) {
     throw new Error('the test’s own document is not read');
@@ -105,7 +105,10 @@ describe('a document comes back as it was stated', () => {
   });
 
   it('and every fact is stated where no record says it was not', () => {
-    const value = written({ ...read(WHOLE), record: { written: [], unsaid: [] } });
+    const value = written({
+      ...read(WHOLE),
+      record: { written: [], places: [], closed: [], unsaid: [] },
+    });
 
     expect(value).toMatchObject({
       value: {
@@ -171,7 +174,7 @@ describe('what has no writing is refused', () => {
   };
   const whys = (value: Root): readonly string[] => {
     const result = written(value);
-    return result.ok ? [] : [...new Set(result.error.map(({ why }) => why))];
+    return result.ok ? [] : [...new Set(result.error.map(({ why }) => why.because))];
   };
 
   it.each([
@@ -242,7 +245,14 @@ describe('what has no writing is refused', () => {
       shapes.push(shape);
       return {
         ok: false,
-        error: [{ kind: 'NOT-YET-BUILT', capability: 'shapes', at: of, why: 'string' }],
+        error: [
+          {
+            stage: 'write',
+            kind: 'NOT-YET-BUILT',
+            at: of,
+            why: { of: 'shapes', because: 'string' },
+          },
+        ],
       };
     });
 

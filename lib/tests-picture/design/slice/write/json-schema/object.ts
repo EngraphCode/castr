@@ -108,5 +108,5 @@ export function writeClosure(
   if (items !== undefined || typeof keys !== 'object' || keys.kind !== 'none') {
     return notYetBuilt(at, 'shapes', 'what another shape leaves over, unless it is refused');
   }
-  return mapped(scope.writeAccounted(over, at), shut);
+  return mapped(scope.writeAccounted(over, within(at, { step: 'over' })), shut);
 }

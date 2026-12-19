@@ -11,7 +11,7 @@ import { saying } from '../../shapes.js';
 import { readArray } from './array.js';
 import { isChoice, readChoice } from './choice.js';
 import { Keywords } from './keywords.js';
-import type { ReadFamily, Reading } from './keywords.js';
+import type { ReadFamily, Reading, ReadShape } from './keywords.js';
 import { readObject } from './object.js';
 import { nodeAt, targetOf } from './pointer.js';
 import { readScalar } from './scalar.js';
@@ -108,13 +108,15 @@ function readKeywords(schema: Keywords): Shape | undefined {
 }
 
 /** Reads a schema that stands anywhere in a document, or gives every refusal in it. */
-export function readSchema(node: SourceNode, root: SourceNode): Read<Shape> {
+export function readSchema(node: SourceNode, root: SourceNode): ReturnType<ReadShape> {
   const reading: Reading = {
     root,
     refusals: [],
-    schema: (inner) => {
+    places: [],
+    schema: (inner, steps) => {
       if (inner.kind === 'object') {
-        return readKeywords(new Keywords(inner, reading));
+        reading.places.push({ steps, place: inner.place });
+        return readKeywords(new Keywords(inner, reading, steps));
       }
       const refused =
         inner.kind === 'boolean'
@@ -124,7 +126,7 @@ export function readSchema(node: SourceNode, root: SourceNode): Read<Shape> {
       return undefined;
     },
   };
-  const shape = reading.schema(node);
+  const shape = reading.schema(node, []);
   const [first, ...rest] = reading.refusals;
   if (first !== undefined) {
     return { ok: false, error: [first, ...rest] };
@@ -132,7 +134,7 @@ export function readSchema(node: SourceNode, root: SourceNode): Read<Shape> {
   if (shape === undefined) {
     throw new Error('a schema was refused and no refusal says why');
   }
-  return { ok: true, value: shape };
+  return { ok: true, value: shape, places: reading.places };
 }
 
 /** The definition of a schema its document names. `undefined` where it names none so. */

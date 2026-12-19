@@ -88,7 +88,7 @@ function rootOf(shapes: readonly (readonly [ReturnType<typeof at>, Shape])[]): R
       tag: [],
     },
     resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
-    record: { written: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], unsaid: [] },
   };
 }
 
@@ -194,7 +194,12 @@ describe('a discriminator of OpenAPI', () => {
     const refer = (): Written<never> => notYetBuilt(place, 'a reference', 'not followed here');
     const shape = hinted(STRING, { key: 'a', mapping: UNMAPPED });
     const refusal = [
-      { kind: 'NOT-YET-BUILT', capability: 'annotations', at: place, why: 'discriminator' },
+      {
+        stage: 'write',
+        kind: 'NOT-YET-BUILT',
+        at: place,
+        why: { of: 'annotations', because: 'discriminator' },
+      },
     ];
     const scope: Scope = { write: (inner, inside) => writeZod(inner, inside, scope), refer };
 
@@ -443,10 +448,12 @@ describe('a choice of Zod that one key decides', () => {
   });
 
   it('has its branches put in canonical form', () => {
-    const wrapped = decided('k', [{ on: on('b'), shape: all(stripped({ k: STRING }, ['k'])) }]);
+    const wrapped = decided('k', [
+      { on: on('b'), shape: all(object({ fields: fields({ k: STRING }, ['k']) })) },
+    ]);
 
     expect(canonical(wrapped)).toEqual(
-      decided('k', [{ on: on('b'), shape: stripped({ k: STRING }, ['k']) }]),
+      decided('k', [{ on: on('b'), shape: object({ fields: fields({ k: STRING }, ['k']) }) }]),
     );
   });
 

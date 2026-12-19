@@ -128,7 +128,7 @@ function readTags(reading: Reading, node: SourceNode | undefined): readonly UseO
     if (reading.holds('tag', name)) {
       reading.invalid(at, 'a tag has the name of another');
     }
-    return reading.define('tag', [part('tag', name)], {
+    return reading.define(item, 'tag', [part('tag', name)], {
       name,
       ...reading.description(fields),
       extensions: NO_EXTENSIONS,
@@ -142,7 +142,7 @@ function readComponents(reading: Reading, node: SourceNode | undefined): void {
   }
   const { members } = reading.fields(node, 'components', ['schemas', 'securitySchemes']);
   for (const [name, schema] of reading.members(members.get('schemas'))) {
-    reading.define('shape', [named(name)], reading.shape(schema));
+    reading.name(schema, [named(name)]);
   }
   for (const [name, scheme] of reading.members(members.get('securitySchemes'))) {
     readScheme(reading, name, scheme);
@@ -163,7 +163,7 @@ function readScheme(reading: Reading, name: string, node: SourceNode): void {
   ]);
   reading.text(reading.required(fields, 'type'));
   const bearerFormat = fields.members.get('bearerFormat');
-  reading.define('scheme', [part('scheme', name)], {
+  reading.define(node, 'scheme', [part('scheme', name)], {
     ...reading.description(fields),
     deprecated: false,
     by: {

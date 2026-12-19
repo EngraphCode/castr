@@ -8,6 +8,7 @@ export const LINK_REASONS: Reasons = {
     'Link.extensions': { why: 'data', what: 'the names of fields no format defines' },
     'Link.url': {
       why: 'grammar',
+      is: 'an address to follow',
       what: 'an address',
       grammar: ADDRESS,
     },

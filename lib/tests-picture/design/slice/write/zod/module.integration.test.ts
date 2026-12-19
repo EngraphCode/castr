@@ -9,7 +9,7 @@ import { rmSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { NONE, STRING, array, at, fields, named, object, ref } from '../../../build.js';
-import { NOTHING, on, range } from '../../../build-boundary.js';
+import { NOTHING, method, on, range } from '../../../build-boundary.js';
 import { constantOf, exact } from '../../../exact.js';
 import type { AtLeastOne, Bare, ObjectPart, Shape, Step } from '../../../model.js';
 import { eachOf } from '../../../shapes.js';
@@ -47,6 +47,13 @@ const DOCUMENT = document({
     held('error.BAD_REQUEST', FAILURE),
     held('error-BAD_REQUEST', STRING),
     held('an issue', closed({ message: STRING }, ['message'])),
+  ],
+  'path-item': [
+    held('/key-stages', {
+      parameters: [],
+      operations: [{ method: method('get'), operation: use('operation', 'operation') }],
+      extensions: NOTHING,
+    }),
   ],
   operation: [
     held('operation', {
@@ -119,9 +126,9 @@ describe('the printed module', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  const found = ['responses', 'get key-stages', '200', 'application/json'];
-  const failed = ['responses', 'get key-stages', '400', 'application/json'];
-  const subject = ['parameters', 'get key-stages', 'path', 'subject'];
+  const found = ['responses', '/key-stages', 'get', '200', 'application/json'];
+  const failed = ['operations', 'get key-stages', 'responses', '400', 'application/json'];
+  const subject = ['parameters', '/key-stages', 'get', 'path', 'subject'];
   const component = ['components', 'error.BAD_REQUEST'];
 
   it.each([
@@ -172,7 +179,11 @@ describe('what the writer does not write is refused, with its place in the model
     );
     return written.ok
       ? []
-      : written.error.map(({ kind, why, at: place }: WriterRefusal) => [kind, why, place.steps]);
+      : written.error.map(({ kind, why, at: place }: WriterRefusal) => [
+          kind,
+          why.because,
+          place.steps,
+        ]);
   }
 
   function ofObject(part: Partial<ObjectPart>): Shape {

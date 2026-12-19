@@ -40,7 +40,7 @@ import type {
 import { ANY } from './build.js';
 import { positionsOf } from './positions.js';
 import { isNamedEncoding } from './slice/grammar/content-encoding.js';
-import { decidesOfNumber, decidesOfString } from './slice/grammar/format-name.js';
+import { isDefinedByJsonSchema } from './slice/grammar/format-name.js';
 import { isNamedMethod } from './slice/grammar/method.js';
 import { printMediaType, readMediaType } from './slice/grammar/media-type.js';
 import { readTemplate } from './slice/grammar/path-template.js';
@@ -427,7 +427,7 @@ type Fault =
       readonly token: string;
     }
   | {
-      /** The name of a format that decides something of the shape, and is only said of it. */
+      /** The name of a format that JSON Schema defines of a string the shape takes, only said. */
       readonly fault: 'format only said';
       readonly kind: Kind;
       readonly id: DefinitionId;
@@ -673,15 +673,15 @@ function kindsUnder(shape: Shape): ByKind {
 }
 
 /**
- * The name of a format that decides something of a kind of value the shape accepts. It is then
- * held by that kind. One that is for another kind is in its place, and so is one said of a
- * shape that does not say its values by kind.
+ * The name of a format that JSON Schema itself defines, said of a shape that accepts strings. It
+ * decides something of them in every source, and is held by that kind. A name only a registry
+ * gives a meaning is in its place, for a schema that stands alone means nothing by it: that a
+ * reader of OpenAPI gives it its meaning is for that reader to show. So is a name said of a
+ * shape that takes no string, or does not say its values by kind.
  */
 function formatOnlySaid({ said: { format }, of }: Saying): readonly string[] {
-  const { string, number } = kindsUnder(of);
-  return format !== undefined &&
-    ((string !== undefined && decidesOfString(format)) ||
-      (number !== undefined && decidesOfNumber(format)))
+  const { string } = kindsUnder(of);
+  return format !== undefined && string !== undefined && isDefinedByJsonSchema(format)
     ? [format]
     : [];
 }

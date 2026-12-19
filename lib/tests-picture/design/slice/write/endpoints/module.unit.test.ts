@@ -166,9 +166,7 @@ describe('the definitions of endpoints', () => {
 
   function refusals(change: Partial<Root['definitions']>): ReadonlySet<string> {
     const result = endpointsOf({ ...root, definitions: { ...root.definitions, ...change } });
-    return new Set(
-      result.ok ? [] : result.error.map(({ capability, why }) => `${capability}: ${why}`),
-    );
+    return new Set(result.ok ? [] : result.error.map(({ why }) => `${why.of}: ${why.because}`));
   }
 
   it('refuse what would change a call and is not built', () => {

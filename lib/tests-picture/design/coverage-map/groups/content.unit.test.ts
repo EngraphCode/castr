@@ -70,7 +70,7 @@ const TOKEN = ofObjects({
 });
 
 function rootOf(shape: Shape, ...others: readonly (readonly [string, Shape])[]): Root {
-  const none = { record: { written: [], unsaid: [] } };
+  const none = { record: { written: [], places: [], closed: [], unsaid: [] } };
   const read: Model = model(
     shape,
     others.map(([name, one]) => [at(named(name)), one] as const),

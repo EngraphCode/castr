@@ -17,6 +17,7 @@ import type { Defined, Kind, Root, RootOperation, UseOf } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
 
 import { readDocument, readOperation } from './boundary.js';
+import type { ReadShape } from './keywords.js';
 import { nodeAt } from './pointer.js';
 import { notYetBuilt, readText } from './source.js';
 import type { Steps } from '../../types/place.js';
@@ -82,13 +83,13 @@ function errorNamed(name: string): Shape {
 }
 
 /** Stands for the reader of schemas: a reference is an edge, and all else is a string. */
-function stub(node: SourceNode): Read<Shape> {
+function stub(node: SourceNode): ReturnType<ReadShape> {
   const reference = nodeAt(node, ['$ref']);
   if (reference?.kind !== 'string') {
-    return { ok: true, value: STRING };
+    return { ok: true, value: STRING, places: [] };
   }
   const name = ERRORS.find((one) => reference.value === `#/components/schemas/${one}`);
-  return { ok: true, value: errorNamed(name ?? 'nowhere') };
+  return { ok: true, value: errorNamed(name ?? 'nowhere'), places: [] };
 }
 
 function read(document: object, readShape = stub): Read<Root> {
@@ -125,9 +126,9 @@ function refusals(document: object, readIt = read): readonly (readonly [string, 
     throw new Error('read, where a refusal was expected');
   }
   return result.error.map((one: Rejection) => [
-    one.kind === 'NOT-READ' ? one.case : one.kind,
-    one.place.steps,
-    one.why,
+    one.kind === 'NOT-READ' ? one.why.of : one.kind,
+    one.at.steps,
+    one.why.because,
   ]);
 }
 
@@ -594,7 +595,7 @@ describe('a document is read whole', () => {
       notYetBuilt(node, 'a keyword', 'enum'),
     );
 
-    expect(result.ok ? [] : result.error.map(({ kind, place }) => [kind, place.steps])).toEqual([
+    expect(result.ok ? [] : result.error.map(({ kind, at: { steps } }) => [kind, steps])).toEqual([
       ['NOT-READ', IN_OPERATION],
     ]);
   });
@@ -734,11 +735,14 @@ describe('what is not read is refused where it stands', () => {
   });
 
   it('every one at once, the schemas’ own among them', () => {
-    const refusing = (node: SourceNode): Read<Shape> =>
+    const refusing = (node: SourceNode): ReturnType<ReadShape> =>
       node.place.steps.includes('parameters') ? notYetBuilt(node, 'a keyword', 'enum') : stub(node);
     const result = read(described({ callbacks: {} }), refusing);
 
-    expect(result.ok ? [] : result.error.map(({ why }) => why)).toEqual(['callbacks', 'enum']);
+    expect(result.ok ? [] : result.error.map(({ why }) => why.because)).toEqual([
+      'callbacks',
+      'enum',
+    ]);
   });
 });
 

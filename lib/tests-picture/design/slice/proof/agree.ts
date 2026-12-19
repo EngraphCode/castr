@@ -58,7 +58,7 @@ export interface Compiled {
   readonly root: Root;
   /** The Zod module. */
   readonly schemas: string;
-  /** The types, at the addresses the Zod module gives its schemas. */
+  /** The types, each operation's by its name. */
   readonly types: string;
 }
 
@@ -206,7 +206,7 @@ function responseTypes(root: Root, { is }: Defined<'operation'>): TypeNode {
   );
 }
 
-/** The types of a document, at the addresses the Zod module gives its schemas. */
+/** The types of a document, each operation's by its name. */
 function writeTypes(root: Root): string {
   const ofEach = (write: (root: Root, operation: Defined<'operation'>) => TypeNode) =>
     members(root.definitions.operation.map((one) => [one.is.name ?? '', write(root, one)]));
@@ -272,11 +272,12 @@ function stated(
     ),
     ...entriesOf(its.get('parameters')).map(([, one]) => {
       const place = [under(one, 'in'), under(one, 'name')].map(String);
-      return [['parameters', operation, ...place], under(one, 'schema')] as const;
+      return [['operations', operation, 'parameters', ...place], under(one, 'schema')] as const;
     }),
     ...entriesOf(its.get('responses')).flatMap(([status, response]) =>
       entriesOf(new Map(entriesOf(response)).get('content')).map(
-        ([media, one]) => [['responses', operation, status, media], under(one, 'schema')] as const,
+        ([media, one]) =>
+          [['operations', operation, 'responses', status, media], under(one, 'schema')] as const,
       ),
     ),
   ];
@@ -392,10 +393,14 @@ type Failing<S, T, At extends string> = S extends z.ZodType
         : \`\${At} \${Name<K>} in one module only\`;
     }[keyof S | keyof T];
 
+/** What the Zod module holds of each operation, by the operation's name as the types are. */
+type Operations = typeof schemas.operations;
+type Of<K extends 'parameters' | 'responses'> = { [O in keyof Operations]: Operations[O][K] };
+
 declare const failing:
   | Failing<typeof schemas.components, types.components, 'components'>
-  | Failing<typeof schemas.parameters, types.parameters, 'parameters'>
-  | Failing<typeof schemas.responses, types.responses, 'responses'>;
+  | Failing<Of<'parameters'>, types.parameters, 'parameters'>
+  | Failing<Of<'responses'>, types.responses, 'responses'>;
 export const none: never = failing;
 `;
 

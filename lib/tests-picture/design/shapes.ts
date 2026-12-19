@@ -18,6 +18,7 @@ import type {
   Shape,
 } from './model.js';
 import { nothingElse } from './nothing-else.js';
+import { answersAsOneOfOne } from './unwrapped.js';
 import { saysNode } from './xml-node.js';
 
 /** A shape of which something is said. */
@@ -146,7 +147,8 @@ export function withContent(said: Said, change: (shape: Shape) => Shape): Said {
 
 /**
  * What is said of the one shape a composition is made of, where it is made of one. A branch that
- * says its node of XML says it of itself alone, so nothing is taken out of that one.
+ * says its node of XML says it of itself alone, so nothing is taken out of that one, and nor is
+ * it where the composition answers otherwise than its branch.
  */
 function saidWithin(shape: Bare): Saying | undefined {
   if (shape.kind !== 'all' || shape.of.length !== 1 || shape.unknownKeys !== undefined) {
@@ -156,7 +158,17 @@ function saidWithin(shape: Bare): Saying | undefined {
   if (only.kind !== 'said') {
     return saidWithin(only);
   }
-  return saysNode(only) ? undefined : only;
+  return saysNode(only) || !answersAsOneOfOne(only) ? undefined : only;
+}
+
+/**
+ * A shape with words said further in: of the one branch of a composition. Of a default they are
+ * said of what is in it, for a composition has no answer for an absent value.
+ */
+function saidFurtherIn(said: Said, of: Bare, say: typeof saying): Bare {
+  return of.kind === 'absent-becomes'
+    ? { ...of, of: saidFurtherIn(said, of.of, say) }
+    : { kind: 'all', of: [say(said, of)] };
 }
 
 /** One thing said of a shape of which another is said already. */
@@ -164,7 +176,7 @@ function sayingWith(said: Said, already: Saying, say: typeof saying): Shape {
   const { once, left } = joined(said, already.said);
   return Object.keys(left).length === 0
     ? say(once, already.of)
-    : { kind: 'said', said: once, of: { kind: 'all', of: [say(left, already.of)] } };
+    : { kind: 'said', said: once, of: saidFurtherIn(left, already.of, say) };
 }
 
 /**

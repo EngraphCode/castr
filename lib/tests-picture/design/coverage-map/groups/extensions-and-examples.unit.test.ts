@@ -87,7 +87,7 @@ function withEach<K extends 'operation' | 'parameter' | 'header' | 'media' | 'sh
 
 function refusalsOf(root: Root): readonly string[] {
   const written = writeDocument(root, schemasOf(root));
-  return written.ok ? [] : written.error.map(({ kind, why }) => `${kind} ${why}`);
+  return written.ok ? [] : written.error.map(({ kind, why }) => `${kind} ${why.because}`);
 }
 
 const EXAMPLE: Constant = { kind: 'object', members: new Map([['name', text('John')]]) };
@@ -273,7 +273,13 @@ describe('a keyword of a schema that no format defines', () => {
     }));
     const refused = {
       ok: false,
-      error: [{ kind: 'NOT-YET-BUILT', why: 'extensions', at: { definition: at(named('User')) } }],
+      error: [
+        {
+          kind: 'NOT-YET-BUILT',
+          why: { because: 'extensions' },
+          at: { definition: at(named('User')) },
+        },
+      ],
     };
 
     expect(writeDocument(root, schemasOf(root))).toMatchObject(refused);

@@ -226,14 +226,14 @@ function isClosed(rest: RestShape | 'unstated'): boolean {
   return rest !== 'dropped' && rest !== 'unstated' && rest.kind === 'none';
 }
 
-function heldRest(part: ObjectPart, context: Context): 'closed' | 'dropped' | undefined {
+function heldRest(rest: ObjectPart['rest'], context: Context): 'closed' | 'dropped' | undefined {
   if (!context.together) {
     return undefined;
   }
-  if (part.rest === 'dropped') {
+  if (rest === 'dropped') {
     return 'dropped';
   }
-  return isClosed(part.rest) ? 'closed' : undefined;
+  return isClosed(rest) ? 'closed' : undefined;
 }
 
 function restKey(
@@ -325,7 +325,7 @@ function object(part: ObjectPart, value: Record<string, JsonValue>, context: Con
   } = part;
   nothingElse(left);
   const gathered: Gathered = { below: new Map(), refused: false };
-  const held = heldRest(part, context);
+  const held = heldRest(part.rest, context);
   const keys = new Set<string>();
   const produced: Record<string, JsonValue> = {};
   for (const [key, member] of Object.entries(value)) {
@@ -461,13 +461,20 @@ function byKind(kinds: ByKind, value: JsonValue, context: Context): Outcome {
   return 'rest' in part ? object(part, value, context) : REFUSED;
 }
 
+/** The keys of a value that nothing accounts for. One that a default filled is no key of it. */
+function looseKeys(given: Given, notes: Notes): readonly string[] {
+  return given.present && isObject(given.value)
+    ? Object.keys(given.value).filter((key) => !notes.keys.has(key))
+    : [];
+}
+
 /** A key no side of a Zod intersection accounts for: refused, dropped or kept. */
-function settleHeld(sides: readonly Notes[], notes: Notes, produced: Given): Outcome {
+function settleHeld(sides: readonly Notes[], notes: Notes, given: Given, produced: Given): Outcome {
   const held = sides.flatMap((side) => (side.held === undefined ? [] : [side.held]));
   if (held.length === 0 || !produced.present || !isObject(produced.value)) {
     return accept(produced, notes);
   }
-  const loose = Object.keys(produced.value).filter((key) => !notes.keys.has(key));
+  const loose = looseKeys(given, notes);
   if (loose.length === 0) {
     return accept(produced, notes);
   }
@@ -475,11 +482,11 @@ function settleHeld(sides: readonly Notes[], notes: Notes, produced: Given): Out
     return REFUSED;
   }
   const kept = Object.fromEntries(
-    Object.entries(produced.value).filter(([key]) => notes.keys.has(key)),
+    Object.entries(produced.value).filter(([key]) => !loose.includes(key)),
   );
   return accept(
     { present: true, value: kept },
-    { ...notes, keys: new Set(Object.keys(produced.value)) },
+    { ...notes, keys: new Set([...notes.keys, ...loose]) },
   );
 }
 
@@ -512,7 +519,9 @@ function all(shape: Extract<Shape, { kind: 'all' }>, given: Given, context: Cont
     }
   }
   produced ??= given;
-  return unknownKeys === 'together' ? settleHeld(sides, notes, produced) : accept(produced, notes);
+  return unknownKeys === 'together'
+    ? settleHeld(sides, notes, given, produced)
+    : accept(produced, notes);
 }
 
 function accepting(
@@ -720,16 +729,26 @@ function restItems(
 function restKeys(
   over: Extract<Outcome, { accepted: true }>,
   keys: RestShape,
+  given: Given,
   context: Context,
 ): Outcome {
   const { produced } = over;
-  if (!produced.present || !isObject(produced.value)) {
+  if (!produced.present || !isObject(produced.value) || over.notes.held !== undefined) {
     return over;
+  }
+  const held = heldRest(keys, context);
+  if (held !== undefined) {
+    return accept(produced, {
+      ...over.notes,
+      described: over.notes.described || context.describing,
+      held,
+    });
   }
   const gathered: Gathered = { below: new Map(over.notes.below), refused: false };
   const value: Record<string, JsonValue> = {};
+  const loose = looseKeys(given, over.notes);
   for (const [key, member] of Object.entries(produced.value)) {
-    if (over.notes.keys.has(key)) {
+    if (!loose.includes(key)) {
       value[key] = member;
     } else if (keys !== 'dropped') {
       const through = child(keys, key, { present: true, value: member }, context, gathered);
@@ -739,10 +758,15 @@ function restKeys(
   if (gathered.refused) {
     return REFUSED;
   }
-  const every = new Set(Object.keys(produced.value));
+  // A key that was dropped is gone from what is produced, and is accounted for still.
+  const every = new Set([...over.notes.keys, ...loose]);
   return accept({ present: true, value }, { ...over.notes, keys: every, below: gathered.below });
 }
 
+/**
+ * A closure that is a side of a Zod intersection is held back until the sides are joined, as that
+ * of an object is: one is the other written round it.
+ */
 function restOf(
   shape: Extract<Shape, { kind: 'rest-of' }>,
   given: Given,
@@ -750,13 +774,12 @@ function restOf(
 ): Outcome {
   const { kind: _kind, over, keys, items, ...left } = shape;
   nothingElse(left);
-  const side = { ...context, together: false };
-  let outcome = apply(over, given, side);
+  let outcome = apply(over, given, context);
   if (outcome.accepted && keys !== undefined) {
-    outcome = restKeys(outcome, keys, side);
+    outcome = restKeys(outcome, keys, given, context);
   }
   if (outcome.accepted && items !== undefined) {
-    outcome = restItems(outcome, items, side);
+    outcome = restItems(outcome, items, context);
   }
   return outcome;
 }

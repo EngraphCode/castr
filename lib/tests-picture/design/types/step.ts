@@ -41,6 +41,12 @@ export type Step =
   | { readonly step: 'then' }
   | { readonly step: 'otherwise' }
   | { readonly step: 'negated' }
+  /** What a rule for what is left over is over: the shape that accounts for the rest. */
+  | { readonly step: 'over' }
+  /** The value of each key that shape does not account for. */
+  | { readonly step: 'keys' }
+  /** Each item that shape does not account for. */
+  | { readonly step: 'items' }
   /** What a string holds, read as a value. */
   | { readonly step: 'content' }
   /** Inside data its source does not read as a schema, by the keys and indexes that lead there. */

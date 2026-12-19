@@ -70,10 +70,20 @@ describe('a rejection says where', () => {
     }
     const place = placed(3, 24, ['paths', '/a/{b}', 'get']);
     expect(notYetBuilt(bad, 'operation', 'not an object').error).toEqual([
-      { kind: 'NOT-YET-BUILT', capability: 'operation', place, why: 'not an object' },
+      {
+        stage: 'read',
+        kind: 'NOT-YET-BUILT',
+        at: place,
+        why: { of: 'operation', because: 'not an object' },
+      },
     ]);
     expect(notRead(bad, 'validity', 'not an object').error).toEqual([
-      { kind: 'NOT-READ', case: 'validity', place, why: 'not an object' },
+      {
+        stage: 'read',
+        kind: 'NOT-READ',
+        at: place,
+        why: { of: 'validity', because: 'not an object' },
+      },
     ]);
   });
 
@@ -152,7 +162,7 @@ describe('what is refused', () => {
     ['text that ends early', '{"a": 1', 1, 8],
   ])('refuses %s, at its place', (_name, text, line, column) => {
     expect(refusalsOf(readText(text, 'yaml'))).toMatchObject([
-      { kind: 'NOT-READ', case: 'not well formed', place: placed(line, column) },
+      { kind: 'NOT-READ', at: placed(line, column), why: { of: 'not well formed' } },
     ]);
   });
 
@@ -175,7 +185,7 @@ describe('what is refused', () => {
   ])('does not read %s as JSON', (_name, text, place) => {
     expect(() => JSON.parse(text)).toThrow(SyntaxError);
     expect(refusalsOf(readText(text, 'json'))).toMatchObject([
-      { kind: 'NOT-READ', case: 'not well formed', place },
+      { kind: 'NOT-READ', at: place, why: { of: 'not well formed' } },
     ]);
   });
 
@@ -191,14 +201,14 @@ describe('what is refused', () => {
 
   it.each(['1.1', '1.3', '1.0', '2.0'])('leaves YAML %s unbuilt, and reads YAML 1.2', (version) => {
     expect(refusalsOf(readText(`%YAML ${version}\n---\na: yes`, 'yaml'))).toMatchObject([
-      { kind: 'NOT-YET-BUILT', capability: 'YAML versions other than 1.2', place: placed(1, 1) },
+      { kind: 'NOT-YET-BUILT', at: placed(1, 1), why: { of: 'YAML versions other than 1.2' } },
     ]);
     expect(readText('%YAML 1.2\n---\na: yes', 'yaml').ok).toBe(true);
   });
 
   it('refuses a duplicate key at the second one, however it is written', () => {
     expect(refusalsOf(readText('{"x": {"a": 1,\n  "\\u0061": 2}}', 'json'))).toMatchObject([
-      { kind: 'NOT-READ', case: 'not well formed', place: placed(2, 3, ['x', 'a']) },
+      { kind: 'NOT-READ', at: placed(2, 3, ['x', 'a']), why: { of: 'not well formed' } },
     ]);
   });
 
@@ -213,21 +223,23 @@ describe('what is refused', () => {
     ['empty text', '', placed(1, 1)],
     ['a second document', '1\n---\n2', placed(3, 1)],
   ])('leaves %s unbuilt, at its place', (_name, text, place) => {
-    expect(refusalsOf(readText(text, 'yaml'))).toMatchObject([{ kind: 'NOT-YET-BUILT', place }]);
+    expect(refusalsOf(readText(text, 'yaml'))).toMatchObject([
+      { kind: 'NOT-YET-BUILT', at: place },
+    ]);
   });
 
   it('reads 100 levels, the document and the scalar among them, and leaves the next unbuilt', () => {
     expect(readText(nested(98), 'json').ok).toBe(true);
     expect(refusalsOf(readText(nested(99), 'json'))).toMatchObject([
-      { kind: 'NOT-YET-BUILT', place: placed(1, 100) },
+      { kind: 'NOT-YET-BUILT', at: placed(1, 100) },
     ]);
   });
 
   it('tells depth from a fault by where each stands, whatever the parser says of it', () => {
     const lists = (depth: number): string => `${'- '.repeat(depth)}1`;
     const keys = Array.from({ length: 100 }, (_, depth) => `${' '.repeat(depth)}a:`).join('\n');
-    const tooDeep = { kind: 'NOT-YET-BUILT', capability: 'deeper nesting' };
-    const bad = { kind: 'NOT-READ', case: 'not well formed' };
+    const tooDeep = { kind: 'NOT-YET-BUILT', why: { of: 'deeper nesting' } };
+    const bad = { kind: 'NOT-READ', why: { of: 'not well formed' } };
 
     expect(readText(lists(98), 'yaml').ok).toBe(true);
     expect(refusalsOf(readText(lists(99), 'yaml'))).toMatchObject([tooDeep]);

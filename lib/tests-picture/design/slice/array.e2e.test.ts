@@ -83,7 +83,7 @@ describe('what the array family refuses', () => {
         cause: [
           expect.objectContaining({
             kind,
-            place: expect.objectContaining({ steps: ['components', 'schemas', 'it', keyword] }),
+            at: expect.objectContaining({ steps: ['components', 'schemas', 'it', keyword] }),
           }),
         ],
       }),

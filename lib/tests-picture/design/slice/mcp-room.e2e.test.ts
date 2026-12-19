@@ -185,7 +185,10 @@ function parametersOf(document: Held, operation: string): Side {
     return found;
   });
   const addresses = new Map(
-    parameters.map(({ name, location }) => [name, ['parameters', operation, location, name]]),
+    parameters.map(({ name, location }) => [
+      name,
+      ['operations', operation, 'parameters', location, name],
+    ]),
   );
   if (addresses.size < parameters.length) {
     throw new Error('two parameters of one name, in two locations', { cause: operation });
@@ -195,7 +198,7 @@ function parametersOf(document: Held, operation: string): Side {
 }
 
 function answer(operation: string): Address {
-  return ['responses', operation, '200', JSON_TYPE];
+  return ['operations', operation, 'responses', '200', JSON_TYPE];
 }
 
 /** MCP wants an object at the root, so any other schema is put under a key of one. */
@@ -273,7 +276,7 @@ const SHARED: Made = {
 const BODY: Made = {
   document: IN_OAK,
   operation: CHECK,
-  input: { of: 'one', address: ['bodies', CHECK, JSON_TYPE] },
+  input: { of: 'one', address: ['operations', CHECK, 'bodies', JSON_TYPE] },
   output: { of: 'one', address: answer(CHECK) },
   raw: {
     input: objectIn(RAW_CHECK.operation, 'requestBody', 'content', JSON_TYPE)['schema'],

@@ -28,44 +28,75 @@ function holdsString(type: Type): boolean {
   return type.getTypeArguments().some((argument) => argument.isString());
 }
 
-/** The literal that tells one member of a union of objects from another, if it has one. */
-function variantOf(property: PropertySignature): string | undefined {
-  const literal = property.getParentIfKind(property.getParent().getKind());
-  const siblings = Node.isTypeLiteral(literal) ? literal.getProperties() : [];
-  for (const sibling of siblings) {
-    const type = sibling.getType();
-    if (sibling !== property && type.isStringLiteral()) {
-      return String(type.getLiteralValue());
-    }
-  }
-  return undefined;
+/** The literals a type is made of, where it is made of nothing else. */
+function literalsOf(type: Type): readonly string[] {
+  const members = type.isUnion() ? type.getUnionTypes() : [type];
+  return members.every((member) => member.isStringLiteral())
+    ? members.map((member) => String(member.getLiteralValue()))
+    : [];
 }
 
-function nameOf(property: PropertySignature): string {
-  const parts = [property.getName()];
-  const variant = variantOf(property);
+/** The literals that tell one member of a union of objects from another, if it has them. */
+function variantOf(property: PropertySignature): readonly string[] {
+  const literal = property.getParentIfKind(property.getParent().getKind());
+  const siblings = Node.isTypeLiteral(literal) ? literal.getProperties() : [];
+  return (
+    siblings
+      .filter((sibling) => sibling !== property)
+      .map((sibling) => literalsOf(sibling.getType()))
+      .find((literals) => literals.length > 0) ?? []
+  );
+}
+
+/** A property's own name under those that hold it. The one that holds it is told by `variant`. */
+function nameOf(property: PropertySignature, variant: readonly string[]): string {
+  const holders: string[] = [];
   for (const ancestor of property.getAncestors()) {
     if (Node.isPropertySignature(ancestor)) {
-      parts.unshift(ancestor.getName());
+      holders.unshift(ancestor.getName());
     }
     if (Node.isInterfaceDeclaration(ancestor) || Node.isTypeAliasDeclaration(ancestor)) {
-      const owner = ancestor.getName();
-      const at = parts.length > 1 || variant === undefined ? owner : `${owner}[${variant}]`;
-      return [at, ...parts].join('.');
+      const holder = [ancestor.getName(), ...holders].join('.');
+      const told = variant.length === 0 ? holder : `${holder}[${variant.join(' or ')}]`;
+      return `${told}.${property.getName()}`;
     }
   }
   throw new Error(`the property ${property.getName()} is in no declaration`);
 }
 
+/** The name of a string by one literal, and only where it is straight in a named type. */
+function shortNameOf(property: PropertySignature): string {
+  const nested = property.getAncestors().some((ancestor) => Node.isPropertySignature(ancestor));
+  const variant = variantOf(property);
+  return nameOf(property, nested || variant.length !== 1 ? [] : variant);
+}
+
+/** Each string under its short name, or under its whole one where two share the short one. */
+function namesOf(properties: readonly PropertySignature[]): readonly string[] {
+  const short = properties.map((property) => shortNameOf(property));
+  return properties.map((property, index) => {
+    const name = short[index] ?? '';
+    const shared = short.filter((other) => other === name).length > 1;
+    return shared ? nameOf(property, variantOf(property)) : name;
+  });
+}
+
 /**
  * Names every property of the prototype's types that can hold a string, sorted.
+ *
+ * @throws when two of them have one name, for a reason given to one would then cover both
  */
 export function stringLeaves(): readonly string[] {
   const project = new Project({ compilerOptions: { strict: true } });
-  const names = addTypeFiles(project)
-    .flatMap((file) => file.getDescendants())
-    .filter((node) => Node.isPropertySignature(node))
-    .filter((property) => holdsString(property.getType()))
-    .map((property) => nameOf(property));
-  return [...new Set(names)].sort((left, right) => left.localeCompare(right, 'en'));
+  const names = namesOf(
+    addTypeFiles(project)
+      .flatMap((file) => file.getDescendants())
+      .filter((node) => Node.isPropertySignature(node))
+      .filter((property) => holdsString(property.getType())),
+  );
+  const twice = names.filter((name, index) => names.indexOf(name) !== index);
+  if (twice.length > 0) {
+    throw new Error(`two strings have one name: ${twice.join(', ')}`);
+  }
+  return [...names].sort((left, right) => left.localeCompare(right, 'en'));
 }

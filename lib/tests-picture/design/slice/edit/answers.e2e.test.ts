@@ -127,7 +127,9 @@ interface TwoAnswers {
 function answersOf(root: Root): TwoAnswers {
   const schemas = given(writeJsonSchemas(given(closeObjects(root)).root));
   const of = (operation: string): Answers => {
-    const validate = AJV.compile(given(alone(schemas, 'responses', operation, '200', JSON_TYPE)));
+    const validate = AJV.compile(
+      given(alone(schemas, 'operations', operation, 'responses', '200', JSON_TYPE)),
+    );
     return (value) => validate(value);
   };
   return { g: of('g'), h: of('h') };
@@ -165,7 +167,7 @@ describe('a property that would change another answer', () => {
       error: [
         {
           kind: 'MAY-MATCH-TWICE',
-          branches: [0, 1],
+          why: { branches: [0, 1] },
           at: { definition: { place: [{}, {}, { step: 'response' }, { step: 'media' }] } },
         },
       ],
@@ -208,7 +210,7 @@ describe('a property that would change another answer', () => {
     expect(answersOf(root).g({ p: 'y' })).toBe(true);
     expect(add(root)).toMatchObject({
       ok: false,
-      error: [{ kind: 'MAY-MATCH-TWICE', branches: [0, 1] }],
+      error: [{ kind: 'MAY-MATCH-TWICE', why: { branches: [0, 1] } }],
     });
   });
 
@@ -235,7 +237,7 @@ describe('a property that would change another answer', () => {
       { steps: [{ step: 'contains' }] },
     ],
     ['shapes that must all hold', all(A, WITHOUT_P), 'required', {}],
-    ['a rule for what is left over', closed(A), 'optional', {}],
+    ['a rule for what is left over', closed(A), 'optional', { steps: [{ step: 'over' }] }],
   ])('is refused where another schema puts this one in %s', (_what, shape, presence, where) => {
     const root = document(to('A'), TEXT, SCHEMAS);
     const id = at(named('Other'));
