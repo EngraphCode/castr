@@ -1,8 +1,8 @@
 # Castr correction
 
-> **The plan in force, 18 December 2026.** The owner approved
-> [the plan for an AST-only Castr](../../../plans/active/ast-only-castr.md). It is the one
-> statement of what is next. Where this record gives another order of work, or names a plan
+> **Paused, 19 December 2026.** At the owner's word the work waits for the planning definitions and
+> skills. [The plan for an AST-only Castr](../../../plans/active/ast-only-castr.md), approved on
+> 18 December 2026, says where it stands under "State". It is the one statement of what is next. Where this record gives another order of work, or names a plan
 > now in the archive as the authority, that plan governs.
 
 ## Start here: 28 November 2026, a wrap across a compaction
