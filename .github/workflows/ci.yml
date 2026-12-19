@@ -12,8 +12,9 @@
 #                          portability:check, repo-validators:check (tsx-based;
 #                          none of these need a build)
 #     build              — turbo build as its own fail-fast gate
-#       unit-tests       — type-check, lint, test (as test:coverage) + coverage
-#                          uploads and the workspace-enumeration guard
+#       unit-tests       — type-check, lint, test (as test:coverage, which
+#                          fails below each workspace's coverage thresholds)
+#                          and the workspace-enumeration guard
 #       structure-checks — madge:circular/orphans, depcruise, knip,
 #                          packaging:check, skills:check, agents:check
 #       proof-suites     — character, snapshot, gen, transforms, e2e
@@ -149,14 +150,13 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
 
   # Type-check, lint, and the in-process test suites with coverage. Coverage is
-  # a signal, not a gate: the ruleset's code_coverage rule consumes the uploads
-  # (thresholds live in the ruleset); the correctness bar stays the
+  # a gate against loss: `test:coverage` fails when a workspace falls below the
+  # thresholds in its own vitest.config.ts. The correctness bar stays the
   # behaviour-proof suites.
   unit-tests:
     name: unit-tests
     permissions:
       contents: read
-      code-quality: write # coverage upload (actions/upload-code-coverage)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -174,12 +174,11 @@ jobs:
       - name: Unit + integration tests with coverage
         run: pnpm test:coverage
 
-      # Fail-loud workspace-enumeration guard: the upload steps below name each
-      # workspace explicitly, so a NEW workspace must appear in three places —
-      # pnpm-workspace.yaml, its vitest coverage config, and an upload step
-      # here. This guard derives the workspace list from pnpm and fails the job
-      # when any workspace lacks a coverage report, so the enumeration below can
-      # never rot silently. Deliberate exclusions go in EXCLUDED with a reason.
+      # Fail-loud workspace-enumeration guard: coverage thresholds live in each
+      # workspace's own vitest config, so a NEW workspace without a
+      # `test:coverage` script would escape them unnoticed. This guard derives
+      # the workspace list from pnpm and fails the job when any workspace lacks
+      # a coverage report. Deliberate exclusions go in EXCLUDED with a reason.
       - name: Assert every workspace produced a coverage report
         run: |
           EXCLUDED=""
@@ -188,27 +187,11 @@ jobs:
             ws=$(basename "$dir")
             case " $EXCLUDED " in *" $ws "*) continue ;; esac
             if [ ! -f "$dir/coverage/cobertura-coverage.xml" ]; then
-              echo "::error::workspace '$ws' produced no coverage report ($dir/coverage/cobertura-coverage.xml missing) — wire vitest coverage + an upload step, or add it to EXCLUDED with a reason"
+              echo "::error::workspace '$ws' produced no coverage report ($dir/coverage/cobertura-coverage.xml missing) — wire vitest coverage with thresholds, or add it to EXCLUDED with a reason"
               missing=1
             fi
           done
           exit $missing
-
-      - name: Upload lib coverage
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-code-coverage@d8e329117199404bba6fc81efe8093dc7c015e34 # v1.4.2
-        with:
-          file: lib/coverage/cobertura-coverage.xml
-          language: TypeScript
-          label: code-coverage/lib
-
-      - name: Upload agent-tools coverage
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-code-coverage@d8e329117199404bba6fc81efe8093dc7c015e34 # v1.4.2
-        with:
-          file: agent-tools/coverage/cobertura-coverage.xml
-          language: TypeScript
-          label: code-coverage/agent-tools
 
   # Structure, dependency-direction, unused-code, and packaging checks. These
   # resolve through built dist/ outputs (knip, publint/attw, the adapter

@@ -8,9 +8,10 @@ import { defineConfig } from 'vitest/config';
  * - Snapshot tests (use `pnpm test:snapshot`)
  * - The scalar-guard suite (use `pnpm test:scalar-guard`)
  *
- * Run with: `pnpm test` (append `--coverage` for a code-path coverage report;
- * coverage is a signal that routes attention, never a target to hit — the
- * behaviour-proof suites in testing-strategy.md remain the correctness bar)
+ * Run with: `pnpm test`, or `pnpm test:coverage` to also measure code-path
+ * coverage, which fails below the thresholds here. The thresholds stop
+ * coverage being lost; they are not a target to hit, and the behaviour-proof
+ * suites in testing-strategy.md remain the correctness bar.
  */
 export default defineConfig({
   test: {
@@ -36,6 +37,14 @@ export default defineConfig({
         'dist/**',
       ],
       reporter: ['text-summary', 'html', 'lcov', 'cobertura'],
+      // Floors against loss: the whole number below the figures measured on
+      // 2026-12-19. Raise them as coverage rises; never lower them.
+      thresholds: {
+        statements: 85,
+        branches: 77,
+        functions: 90,
+        lines: 85,
+      },
     },
   },
 });

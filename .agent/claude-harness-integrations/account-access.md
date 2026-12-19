@@ -41,9 +41,9 @@ in `repo-continuity.md`).
 
 - **Branch ruleset on `main`**: requires the `quality-gates` status check (the
   workflow's fail-closed fan-in job deliberately reuses that context name), and
-  enforces `code_scanning`, `code_quality`, and `code_coverage` rules server-side.
-  Coverage thresholds live only in the ruleset — recorded floors at last capture
-  (2026-07-03): minimum 70, maximum drop 1. Verify against the live ruleset when
+  enforces the `code_scanning` rule server-side. Coverage is not a ruleset matter:
+  its thresholds live in each workspace's `vitest.config.ts`, and `pnpm test:coverage`
+  fails below them inside the `unit-tests` job. Verify against the live ruleset when
   recreating; drift between this record and the dialog is resolved by reading the
   dialog and updating this file.
 - **CodeQL**: enabled via GitHub's **default setup** in the repository's Security
@@ -51,7 +51,7 @@ in `repo-continuity.md`).
   rejects SARIF uploads from advanced-setup workflows for the same languages).
 - **Validation (settings)**: open a draft PR from a scratch branch, observe the full
   check set report against it — the `quality-gates` fan-in, CodeQL, and the ruleset's
-  code-quality/coverage rules — then close the draft.
+  code-scanning rule — then close the draft.
 
 ## Owner notification delivery
 
