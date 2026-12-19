@@ -13,12 +13,12 @@ import type { Statement, TypeNode } from 'typescript';
 import { DOCUMENT } from '../../../build.js';
 import type { Method, Shape } from '../../../model.js';
 import { definitionAt } from '../../../root.js';
-import type { Defined, Root, RootApi } from '../../../root.js';
+import type { Defined, Root, RootApi, RootPath } from '../../../root.js';
 import { exportedInterface, identifier, print } from '../../tree.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
-import { isInItsOwnTerms } from './cycle.js';
+import { withNoType } from './cycle.js';
 import { refusedOfApi } from './facts.js';
 import {
   absent,
@@ -85,7 +85,7 @@ class ModuleWriter {
 
   write(api: RootApi): Written<string> {
     const operations: Written<Member>[] = [];
-    const paths = api.paths.map(({ template, item }) =>
+    const paths = (api.paths ?? []).map(({ template, item }) =>
       mapped(this.#path(item, operations), (type) => required(template, type)),
     );
     const exported = (name: string, members: readonly Written<Member>[]): Written<Statement> =>
@@ -103,14 +103,16 @@ class ModuleWriter {
   }
 
   #schemas(): Written<Member> {
+    const untyped = withNoType(this.#root);
     const schemas = this.#root.definitions.shape.map((definition): Written<Member> => {
       const at = placeOf(definition);
       const name = nameOf(definition);
       if (name === undefined) {
         return notYetBuilt(at, 'schemas', 'a schema with no name of its own');
       }
-      if (isInItsOwnTerms(this.#root, definition)) {
-        return notYetBuilt(at, 'schemas', 'it holds itself with no object between');
+      const why = untyped.get(definition);
+      if (why !== undefined) {
+        return notYetBuilt(at, 'schemas', why);
       }
       return mapped(this.#scope.write(definition.is, at), (type) => required(name, type));
     });
@@ -118,7 +120,7 @@ class ModuleWriter {
   }
 
   /** The type of a path. Each operation with a name is put among the operations. */
-  #path(use: RootApi['paths'][number]['item'], operations: Written<Member>[]): Written<TypeNode> {
+  #path(use: RootPath['item'], operations: Written<Member>[]): Written<TypeNode> {
     const used = this.#parts.used('path-item', use, THE_DOCUMENT);
     if (!used.ok) {
       return used;

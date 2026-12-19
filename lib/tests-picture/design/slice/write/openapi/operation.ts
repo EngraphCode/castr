@@ -10,12 +10,13 @@ import type {
   RootCarried,
   RootContent,
   RootOperation,
-  RootApi,
+  RootPath,
   UseOf,
 } from '../../../root.js';
 
 import { printMediaType } from '../../grammar/media-type.js';
 import { printStatus } from '../../grammar/status.js';
+import { isIgnoredOfResponse, isIgnoredParameter, repeatedHeaders } from '../../headers.js';
 
 import { writeSecurity, writeTagUsed } from './api.js';
 import { object, objectOf, placeOf } from './writing.js';
@@ -37,7 +38,7 @@ const STYLES: Readonly<Record<Location, Style>> = {
 
 export function writePath(
   writing: Writing,
-  { path, item, ...others }: Omit<RootApi['paths'][number], 'template'>,
+  { path, item, ...others }: Omit<RootPath, 'template'>,
   api: DefinitionId,
 ): JsonValue {
   writing.others(placeOf(api), 'a path', others);
@@ -99,7 +100,7 @@ function writeOperation(
     security: security && writeSecurity(writing, security, id),
     parameters: writeParameters(writing, parameters, id),
     requestBody: body && writeBody(writing, body, id),
-    responses: writeResponses(writing, responses, id),
+    responses: responses && writeResponses(writing, responses, id),
   });
 }
 
@@ -130,6 +131,9 @@ function writeParameter(
   writing.others(placeOf(id), 'a parameter', others);
   if (location === 'whole-query') {
     writing.unsayable(placeOf(id), 'a place of a parameter', location);
+  }
+  if (isIgnoredParameter({ name, location })) {
+    writing.unsayable(placeOf(id), 'a parameter', 'a header of this name is ignored');
   }
   return object({
     name,
@@ -205,9 +209,12 @@ function writeBody(writing: Writing, use: UseOf<'body'>, operation: DefinitionId
 
 function writeResponses(
   writing: Writing,
-  responses: RootOperation['responses'],
+  responses: NonNullable<RootOperation['responses']>,
   operation: DefinitionId,
 ): JsonValue {
+  if (responses.length === 0) {
+    writing.unsayable(placeOf(operation), 'the responses', 'there is none');
+  }
   return objectOf(
     responses.map(({ on, response }) => [
       printStatus(on),
@@ -232,6 +239,7 @@ function writeResponse(
   if (description === undefined) {
     writing.unsayable(placeOf(id), 'a response', 'it has no description');
   }
+  refuseHeaders(writing, [...headers.keys()], id);
   return object({
     description,
     headers:
@@ -242,6 +250,16 @@ function writeResponse(
           ),
     content: content.length === 0 ? undefined : writeContent(writing, content, id),
   });
+}
+
+/** Refuses the headers that OpenAPI would not read as they are held. */
+function refuseHeaders(writing: Writing, names: readonly string[], id: DefinitionId): void {
+  if (names.some(isIgnoredOfResponse)) {
+    writing.unsayable(placeOf(id), 'a response', 'a header of this name is ignored');
+  }
+  if (repeatedHeaders(names).length > 0) {
+    writing.unsayable(placeOf(id), 'a response', 'two headers of one name');
+  }
 }
 
 function writeHeader(

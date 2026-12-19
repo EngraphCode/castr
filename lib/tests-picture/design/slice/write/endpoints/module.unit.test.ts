@@ -80,6 +80,7 @@ const AT = {
     { part: 'text', text: '.json' },
   ],
 };
+const ANYWHERE = [{ address: '/', parts: [{ part: 'text', text: '/' }], variables: [] }];
 const EXPECTED = [
   {
     ...AT,
@@ -99,6 +100,7 @@ const EXPECTED = [
       ],
       [],
     ],
+    servers: ANYWHERE,
   },
   {
     ...AT,
@@ -107,6 +109,7 @@ const EXPECTED = [
     body: { required: true, content: ['application/json'] },
     responses: [{ status: '204', content: [], headers: [] }],
     security: [[{ scheme: 'basic', asks: [] }]],
+    servers: ANYWHERE,
   },
 ];
 
@@ -173,7 +176,7 @@ describe('the definitions of endpoints', () => {
     const servers = operation.map((one) => ({ ...one, is: { ...one.is, servers: [] } }));
     const empty = parameter.map((one) => ({ ...one, is: { ...one.is, mayBeEmpty: true } }));
 
-    expect(refusals({ operation: servers })).toEqual(new Set(['operation: servers']));
+    expect(refusals({ operation: servers })).toEqual(new Set(['servers: a list of none']));
     expect(refusals({ parameter: empty })).toEqual(new Set(['parameter: mayBeEmpty']));
     expect(refusals({ scheme: [] })).toEqual(
       new Set(['references: the document does not hold the target']),

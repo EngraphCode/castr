@@ -8,6 +8,8 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { on } from '../../build-boundary.js';
+import type { StatusCode } from '../../model.js';
 import { faultsIn } from '../../root.js';
 import type { Defined, Root } from '../../root.js';
 import { closeObjects } from '../close.js';
@@ -110,16 +112,18 @@ function misread(
 }
 
 /** Two of an operation's statuses, each with the other's response. */
-function swapped(root: Root, name: string, one: number, other: number): Root {
+function swapped(root: Root, name: string, one: StatusCode, other: StatusCode): Root {
   return misread(root, name, (is) => ({
     ...is,
-    responses: is.responses.map((response) => {
-      const code = response.on.status === 'code' ? response.on.code : undefined;
-      const to = new Map([
-        [one, other],
-        [other, one],
-      ]).get(code ?? 0);
-      return to === undefined ? response : { ...response, on: { status: 'code', code: to } };
+    ...(is.responses && {
+      responses: is.responses.map((response) => {
+        const code = response.on.status === 'code' ? response.on.code : undefined;
+        const to = new Map<number, StatusCode>([
+          [one, other],
+          [other, one],
+        ]).get(code ?? 0);
+        return to === undefined ? response : { ...response, on: on(to) };
+      }),
     }),
   }));
 }
@@ -184,12 +188,12 @@ describe("the boundaries of Oak's document", () => {
       throw new Error('the document is no API');
     }
     const itemOf = (template: string) =>
-      entry.api.paths.find((one) => one.template === template)?.item;
+      entry.api.paths?.find((one) => one.template === template)?.item;
     const to = new Map([
       ['/subjects', itemOf('/threads')],
       ['/threads', itemOf('/subjects')],
     ]);
-    const paths = entry.api.paths.map((one) => ({
+    const paths = (entry.api.paths ?? []).map((one) => ({
       ...one,
       item: to.get(one.template) ?? one.item,
     }));

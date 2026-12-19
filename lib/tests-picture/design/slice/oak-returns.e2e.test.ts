@@ -20,6 +20,7 @@ import { isJsonObject } from '../../rows/json.js';
 import type { Shape } from '../model.js';
 import { definitionAt, faultsIn } from '../root.js';
 import type { Defined, Kind, Root } from '../root.js';
+import { ofValues, saying } from '../shapes.js';
 
 import { closeObjects } from './close.js';
 import { readDocument } from './read/boundary.js';
@@ -307,7 +308,7 @@ function changedInside(shape: Shape, change: Change): Shape | undefined {
   }
   if (shape.kind === 'said') {
     const of = changedInside(shape.of, change);
-    return of && { ...shape, of };
+    return of && saying(shape.said, of);
   }
   const { object, array } = shape.kind === 'by-kind' ? shape.kinds : {};
   if (array !== undefined && array !== 'any' && array.after !== 'unstated') {
@@ -338,7 +339,7 @@ const withoutDescription: Change = (shape) => {
 
 const withoutAValue: Change = (shape) =>
   shape.kind === 'values' && shape.values.length > 2
-    ? { ...shape, values: shape.values.slice(0, -1) }
+    ? ofValues(shape.values.slice(0, -1))
     : undefined;
 
 it('as JSON Schema of its own, Oak’s document is refused until it has been closed', () => {

@@ -54,6 +54,11 @@ const WHOLE = {
   },
 };
 const LEAST = { openapi: '3.1.0', info: { title: 'An API', version: '1' }, paths: {} };
+const WITH_NO_PATHS = {
+  openapi: '3.1.0',
+  info: { title: 'An API', version: '1' },
+  components: { schemas: { A: {} } },
+};
 
 function read(document: object): Root {
   const source = readText(JSON.stringify(document), 'json');
@@ -74,6 +79,8 @@ describe('a document comes back as it was stated', () => {
   it.each([
     ['with all that is read', WHOLE],
     ['with the least', LEAST],
+    ['that states no paths', WITH_NO_PATHS],
+    ['with an operation that states no responses', { ...LEAST, paths: { '/': { get: {} } } }],
   ])('%s', (_name, document) => {
     expect(written(read(document))).toEqual({ ok: true, value: document });
   });
@@ -219,6 +226,11 @@ describe('what has no writing is refused', () => {
         description === 'yours' ? is : { ...is, description: 'a' },
       ),
       'it has no description',
+    ],
+    [
+      'an operation whose responses are empty',
+      changed(root, 'operation', (is) => ({ ...is, responses: [] })),
+      'there is none',
     ],
   ])('%s', (_name, value, why) => {
     expect(whys(value)).toContain(why);

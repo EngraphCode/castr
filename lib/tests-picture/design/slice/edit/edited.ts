@@ -1,56 +1,18 @@
 /**
- * What every edit of a document shares: how an operation is addressed, how an edit is
- * refused, and what uses what.
+ * What every edit of a document shares: how an operation is found, and what uses what.
  *
  * An edit is given a whole document and gives a new one. The one it was given is unchanged.
  */
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { DefinitionId, Method, Status } from '../../model.js';
+import type { DefinitionId, Method } from '../../model.js';
 import { danglingEdges, definitionAt, faultsIn } from '../../root.js';
 import type { Dangling, Defined, Definitions, EdgeTo, Kind, Root, UseOf } from '../../root.js';
-import type { Result } from '../read/source.js';
 import type { ModelPlace } from '../write/refusal.js';
 
-/** An operation by the name its source gives it, or by its path's own text and its method. */
-export type OperationAddress =
-  | { readonly by: 'name'; readonly name: string }
-  | { readonly by: 'address'; readonly path: string; readonly method: Method };
-
-/** Why an edit was not made: the address it was asked at, and the place reached in the model. */
-export interface EditRefusal {
-  readonly kind:
-    | 'UNKNOWN-OPERATION'
-    | 'UNKNOWN-RESPONSE'
-    | 'UNKNOWN-MEDIA-TYPE'
-    /** What would be added is there already. */
-    | 'CLASH'
-    /** The response refers to a schema, and the caller said to change none that way. */
-    | 'SHARED'
-    /** The response holds no object to add to. */
-    | 'NO-OBJECT'
-    /** The document made would have an edge to nothing, or another fault. */
-    | 'DOES-NOT-HOLD-TOGETHER'
-    | 'NOT-YET-BUILT';
-  readonly why: string;
-  readonly operation?: OperationAddress;
-  readonly on?: Status;
-  readonly mediaType?: string;
-  readonly at?: ModelPlace;
-  /** The other operations that use what would be changed. */
-  readonly sharedWith?: readonly DefinitionId[];
-}
-
-export type Edited<T> = Result<T, EditRefusal>;
-
-export function refused(
-  kind: EditRefusal['kind'],
-  why: string,
-  where: Omit<EditRefusal, 'kind' | 'why'>,
-): { readonly ok: false; readonly error: EditRefusal } {
-  return { ok: false, error: { kind, why, ...where } };
-}
+import { refused, unless } from './refusal.js';
+import type { OperationAddress, Tried } from './refusal.js';
 
 /** One operation at one path. */
 export interface AtPath {
@@ -67,8 +29,8 @@ export function targetOf<K extends Kind>(root: Root, { edge }: UseOf<K>): Define
 }
 
 export function operationsOf(root: Root): readonly AtPath[] {
-  const paths = root.entry.entry === 'api' ? root.entry.api.paths : [];
-  return paths.flatMap(({ template, item: use }) => {
+  const paths = root.entry.entry === 'api' ? root.entry.api.paths : undefined;
+  return (paths ?? []).flatMap(({ template, item: use }) => {
     const item = targetOf(root, use);
     return (item?.is.operations ?? []).flatMap(({ method, operation: used }) => {
       const operation = targetOf(root, used);
@@ -160,17 +122,16 @@ export function reachedFrom(root: Root, edges: readonly Dangling[]): ReadonlySet
  * The operation at an address, where it and its path are each used once. An edit of one
  * used twice would change an operation nobody named.
  */
-export function editable(root: Root, address: OperationAddress): Edited<Defined<'operation'>> {
+export function editable(root: Root, address: OperationAddress): Tried<Defined<'operation'>> {
   const all = operationsOf(root);
   const [found, ...others] = all.filter((one) => isAddressed(one, address));
   if (found === undefined) {
-    const why = 'the document has no such operation';
-    return refused('UNKNOWN-OPERATION', why, { operation: address });
+    return refused({ kind: 'UNKNOWN-OPERATION', operation: address });
   }
   const uses = all.filter(({ operation }) => operation === found.operation);
   if (others.length > 0 || uses.length > 1) {
-    const why = 'an operation at several addresses';
-    return refused('NOT-YET-BUILT', why, { operation: address, at: placeOf(found.operation) });
+    const capability = 'an operation at several addresses';
+    return refused({ kind: 'NOT-YET-BUILT', capability, at: placeOf(found.operation) });
   }
   return { ok: true, value: found.operation };
 }
@@ -189,14 +150,10 @@ export function withEach<K extends Kind>(
   return { ...root, definitions: { ...root.definitions, [kind]: held.map(change) } };
 }
 
-/** The document an edit made, if it holds together. */
-export function sound(root: Root, operation?: OperationAddress): Edited<Root> {
-  const [fault] = faultsIn(root);
-  return fault === undefined
-    ? { ok: true, value: root }
-    : refused('DOES-NOT-HOLD-TOGETHER', fault.fault, {
-        ...(operation && { operation }),
-        ...('to' in fault && { at: placeOf({ id: fault.to }) }),
-        ...('id' in fault && { at: placeOf(fault) }),
-      });
+/** The document an edit made, if it holds together, or every fault it has. */
+export function sound(root: Root): Tried<Root> {
+  return unless(
+    faultsIn(root).map((fault) => ({ kind: 'DOES-NOT-HOLD-TOGETHER', fault })),
+    root,
+  );
 }

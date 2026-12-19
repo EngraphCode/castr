@@ -14,7 +14,8 @@ import type { JsonValue } from '../refusals/judge.js';
 import { EVERY, NONE, NUMBER, STRING, fields, model, pattern } from './build.js';
 import { constantOf } from './exact.js';
 import { asStated, type Given } from './evaluate.js';
-import type { ObjectPart, Shape } from './model.js';
+import type { AtLeastOne, Bare, ObjectPart, Shape } from './model.js';
+import { eachOf } from './shapes.js';
 
 const ABSENT: Given = { present: false };
 
@@ -39,9 +40,9 @@ function objectOf(part: Partial<ObjectPart> & Pick<ObjectPart, 'rest'>): Shape {
   return { kind: 'by-kind', kinds: { object: part } };
 }
 
-const only = (...values: JsonValue[]): Shape => ({
+const only = (...values: AtLeastOne<JsonValue>): Shape => ({
   kind: 'values',
-  values: values.map((value) => constantOf(value)),
+  values: eachOf(values, constantOf),
 });
 const A_STRING = fields({ a: STRING }, ['a']);
 const STRIPPED_A = objectOf({ fields: A_STRING, rest: 'dropped' });
@@ -49,7 +50,7 @@ const STRIPPED_AB = objectOf({
   fields: fields({ a: STRING, b: STRING }, ['a', 'b']),
   rest: 'dropped',
 });
-const LONG: Shape = { kind: 'by-kind', kinds: { string: { length: { least: 5n } } } };
+const LONG: Bare = { kind: 'by-kind', kinds: { string: { length: { least: 5n } } } };
 const zA = z.object({ a: z.string() });
 const zAB = z.object({ a: z.string(), b: z.string() });
 

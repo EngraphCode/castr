@@ -41,9 +41,9 @@ export function writeDocument(root: Root, writeShape: WriteShape): Written<JsonV
   const value = object({
     openapi: version !== undefined && VERSIONS_3_1.has(version) ? version : VERSION,
     ...writeApi(writing, api, API),
-    paths: objectOf(
-      paths.map(({ template, ...path }) => [template, writePath(writing, path, API)]),
-    ),
+    paths:
+      paths &&
+      objectOf(paths.map(({ template, ...path }) => [template, writePath(writing, path, API)])),
     components: writeComponents(writing),
   });
   writing.refuseUnwritten();

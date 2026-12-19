@@ -93,12 +93,9 @@ function read(fields: object): Pick<Root, 'entry' | 'definitions'> {
 describe('P8n: places and absences', () => {
   it('owes these kinds, and no other', () => {
     expect(owedIn(PLACES_AND_ABSENCES)).toEqual([
-      'OpenAPI openapi.paths',
       'OpenAPI path-item.$ref',
-      'OpenAPI operation.responses',
       'OpenAPI media-type.itemSchema',
       'OpenAPI encoding.headers',
-      'OpenAPI text OT-032',
     ]);
   });
 });
@@ -124,14 +121,22 @@ describe('what P8n is owed for', () => {
       }),
     ).toEqual(['defined twice']);
   });
+});
 
-  it('a description with empty paths reads the same as one with no paths', () => {
-    expect(read({ components: {}, paths: {} })).toEqual(read({ components: {} }));
+describe('what is absent is told apart from what is empty', () => {
+  it('a description with no paths, and one with empty paths', () => {
+    const none = read({ components: {} });
+    const empty = read({ components: {}, paths: {} });
+
+    expect(none.entry).not.toHaveProperty('api.paths');
+    expect(empty.entry).toHaveProperty('api.paths', []);
   });
 
-  it('an operation with empty responses reads the same as one that states none', () => {
-    const having = (get: object): object => ({ paths: { '/a': { get } } });
+  it('an operation that states no responses, and one whose responses are empty, which is refused', () => {
+    const having = (get: object): unknown =>
+      read({ paths: { '/a': { get } } }).definitions.operation[0]?.is;
 
-    expect(read(having({ responses: {} }))).toEqual(read(having({})));
+    expect(having({})).not.toHaveProperty('responses');
+    expect(() => having({ responses: {} })).toThrow('the responses hold no response');
   });
 });

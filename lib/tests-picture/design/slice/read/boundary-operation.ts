@@ -10,6 +10,7 @@ import type { Defined, RootCarried, RootContent, RootOperation, UseOf } from '..
 
 import { readMediaType } from '../grammar/media-type.js';
 import { readStatus } from '../grammar/status.js';
+import { isIgnoredOfRequest, isIgnoredOfResponse, repeatedHeaders } from '../headers.js';
 
 import { NO_EXTENSIONS, membersOf } from './reading.js';
 import type { Fields, Place, Reading } from './reading.js';
@@ -50,7 +51,7 @@ export function readParameters(
   node: SourceNode | undefined,
   holder: Place,
 ): Parameters {
-  const items = reading.items(node);
+  const items = reading.items(node).filter((item) => !ignoredParameter(reading, item));
   const read = items.flatMap((item) => {
     const one = namedParameter(reading, item);
     return one === undefined ? [] : [one];
@@ -67,6 +68,20 @@ export function readParameters(
     ),
     whole: read.length === items.length,
   };
+}
+
+/** Whether a parameter is one OpenAPI has its readers ignore. One that is, is named so. */
+function ignoredParameter(reading: Reading, item: SourceNode): boolean {
+  const name = membersOf(item).get('name');
+  const location = membersOf(item).get('in');
+  if (location?.kind !== 'string' || location.value !== 'header') {
+    return false;
+  }
+  if (name?.kind !== 'string' || !isIgnoredOfRequest(name.value)) {
+    return false;
+  }
+  reading.ignore(item, name.value, 'a parameter of a header that other fields describe');
+  return true;
 }
 
 /** The name and the place of a parameter, or nothing where it was refused. */
@@ -156,14 +171,19 @@ function readHeaders(
   node: SourceNode | undefined,
   response: Place,
 ): Defined<'response'>['is']['headers'] {
-  return new Map(
-    reading
-      .members(node)
-      .map(([name, header]) => [
-        name,
-        readHeader(reading, header, [...response, { step: 'header', name }]),
-      ]),
-  );
+  const headers = new Map<string, UseOf<'header'>>();
+  const stated = reading.members(node);
+  const again = repeatedHeaders(stated.map(([name]) => name));
+  for (const [name, header] of stated) {
+    if (isIgnoredOfResponse(name)) {
+      reading.ignore(header, name, 'a header of a response that its content describes');
+    } else if (again.includes(name)) {
+      reading.invalid(header, 'a header is another with its letters in another case');
+    } else {
+      headers.set(name, readHeader(reading, header, [...response, { step: 'header', name }]));
+    }
+  }
+  return headers;
 }
 
 function readHeader(reading: Reading, node: SourceNode, place: Place): UseOf<'header'> {
@@ -189,9 +209,12 @@ function readHeader(reading: Reading, node: SourceNode, place: Place): UseOf<'he
 
 export function readResponses(
   reading: Reading,
-  node: SourceNode | undefined,
+  node: SourceNode,
   operation: Place,
-): RootOperation['responses'] {
+): NonNullable<RootOperation['responses']> {
+  if (node.kind === 'object' && node.members.size === 0) {
+    reading.invalid(node, 'the responses hold no response');
+  }
   return reading.members(node).flatMap(([key, response]) => {
     const on = readStatus(key);
     if (on === undefined) {

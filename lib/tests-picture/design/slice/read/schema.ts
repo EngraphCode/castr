@@ -7,6 +7,7 @@
 import { at, named } from '../../build.js';
 import type { DefinitionId, Shape } from '../../model.js';
 import type { Defined } from '../../root.js';
+import { saying } from '../../shapes.js';
 import { readArray } from './array.js';
 import { isChoice, readChoice } from './choice.js';
 import { Keywords } from './keywords.js';
@@ -49,18 +50,31 @@ function readReference(schema: Keywords): Shape | undefined {
     : { kind: 'reference', edge: { target: { state: 'resolved', to: namedId(name) } } };
 }
 
+/**
+ * The values a schema shows. `example` is one; `examples` is a list (JSON Schema Validation,
+ * section 9.5). Which comes first where both stand is said nowhere, so both are refused.
+ */
+function readExamples(schema: Keywords): Said['examples'] {
+  const example = schema.take('example');
+  const examples = schema.takeOf('examples', 'array');
+  if (example !== undefined && examples !== undefined) {
+    return schema.unbuilt(example, '`example` beside `examples`', 'which is first is not said');
+  }
+  const shown = example === undefined ? examples?.items : [example];
+  return shown?.flatMap((node) => schema.constant(node) ?? []);
+}
+
 function readSaid(schema: Keywords): Said {
   const title = schema.takeOf('title', 'string');
   const description = schema.takeOf('description', 'string');
   const supplied = schema.take('default');
-  const example = schema.take('example');
+  const examples = readExamples(schema);
   const value = supplied && schema.constant(supplied);
-  const shown = example && schema.constant(example);
   return {
     ...(title && { title: title.value }),
     ...(description && { description: description.value }),
     ...(value && { default: value }),
-    ...(shown && { examples: [shown] }),
+    ...(examples && { examples }),
   };
 }
 
@@ -87,9 +101,7 @@ function readKeywords(schema: Keywords): Shape | undefined {
   const said = readSaid(schema);
   const shape = familyOf(schema)(schema);
   schema.refuseTheRest();
-  return shape === undefined || Object.keys(said).length === 0
-    ? shape
-    : { kind: 'said', said, of: shape };
+  return shape && saying(said, shape);
 }
 
 /** Reads a schema that stands anywhere in a document, or gives every refusal in it. */

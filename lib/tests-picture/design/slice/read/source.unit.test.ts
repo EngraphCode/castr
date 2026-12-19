@@ -215,25 +215,25 @@ describe('what is refused', () => {
     expect(refusalsOf(readText(text, 'yaml'))).toMatchObject([{ kind: 'NOT-YET-BUILT', place }]);
   });
 
-  it('reads 512 levels, the document and the scalar among them, and leaves the next unbuilt', () => {
-    expect(readText(nested(510), 'json').ok).toBe(true);
-    expect(refusalsOf(readText(nested(511), 'json'))).toMatchObject([
-      { kind: 'NOT-YET-BUILT', place: placed(1, 512) },
+  it('reads 100 levels, the document and the scalar among them, and leaves the next unbuilt', () => {
+    expect(readText(nested(98), 'json').ok).toBe(true);
+    expect(refusalsOf(readText(nested(99), 'json'))).toMatchObject([
+      { kind: 'NOT-YET-BUILT', place: placed(1, 100) },
     ]);
   });
 
   it('tells depth from a fault by where each stands, whatever the parser says of it', () => {
     const lists = (depth: number): string => `${'- '.repeat(depth)}1`;
-    const keys = Array.from({ length: 512 }, (_, depth) => `${' '.repeat(depth)}a:`).join('\n');
+    const keys = Array.from({ length: 100 }, (_, depth) => `${' '.repeat(depth)}a:`).join('\n');
     const tooDeep = { kind: 'NOT-YET-BUILT', capability: 'deeper nesting' };
     const bad = { kind: 'NOT-READ', case: 'not well formed' };
 
-    expect(readText(lists(510), 'yaml').ok).toBe(true);
-    expect(refusalsOf(readText(lists(511), 'yaml'))).toMatchObject([tooDeep]);
-    expect(refusalsOf(readText(`${'['.repeat(511)}[a]: 1`, 'yaml'))).toMatchObject([tooDeep]);
+    expect(readText(lists(98), 'yaml').ok).toBe(true);
+    expect(refusalsOf(readText(lists(99), 'yaml'))).toMatchObject([tooDeep]);
+    expect(refusalsOf(readText(`${'['.repeat(99)}[a]: 1`, 'yaml'))).toMatchObject([tooDeep]);
     expect(refusalsOf(readText(keys, 'yaml'))).toMatchObject([tooDeep]);
-    expect(refusalsOf(readText(`${'['.repeat(100)}1`, 'yaml'))).toMatchObject([bad]);
-    expect(refusalsOf(readText(`${'['.repeat(510)}"\\q"`, 'yaml'))).toMatchObject([bad]);
+    expect(refusalsOf(readText(`${'['.repeat(50)}1`, 'yaml'))).toMatchObject([bad]);
+    expect(refusalsOf(readText(`${'['.repeat(98)}"\\q"`, 'yaml'))).toMatchObject([bad]);
   });
 
   it.each([

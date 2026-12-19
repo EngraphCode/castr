@@ -18,12 +18,22 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { NONE, object } from '../build.js';
-import type { ArrayPart, ByKind, DefinitionId, ObjectPart, Shape, Step } from '../model.js';
+import type {
+  ArrayPart,
+  ByKind,
+  DefinitionId,
+  HavingOne,
+  ObjectPart,
+  Shape,
+  Step,
+} from '../model.js';
 import { definitionAt } from '../root.js';
 import type { Defined, Root, RootCarried } from '../root.js';
+import { defaulting, eachOf, saying } from '../shapes.js';
 
 import { accountsForKeys, canCloseAlone, isToldApart } from './branches.js';
-import type { Look } from './branches.js';
+import { lookIn } from './look.js';
+import type { Look } from './look.js';
 import { allOf, mapped, notYetBuilt, within } from './write/refusal.js';
 import type { ModelPlace, Written } from './write/refusal.js';
 
@@ -85,19 +95,26 @@ function both(one: Answer, other: Answer): Answer {
   };
 }
 
-/** One walk of a document, given the answers known for definitions that compositions reach. */
+type Answers = ReadonlyMap<Defined<'shape'>, Answer>;
+
+/** Says that a definition is reached, and how it is to be answered there. */
+type Reach = (definition: Defined<'shape'>, answer: Answer) => void;
+
+/** Closes a document, or a definition of it, by the answers known for its definitions. */
 class Closer {
   readonly places: ModelPlace[] = [];
   readonly refusals: Written<never>[] = [];
-  /** The answers given, and what this walk made of them. One not here stands alone. */
-  readonly reached: Map<Defined<'shape'>, Answer>;
+  /** The answers of definitions. One not here stands alone. */
+  readonly #answers: Answers;
+  readonly #reach: Reach;
   readonly #root: Root;
   readonly #look: Look;
 
-  constructor(root: Root, reached: ReadonlyMap<Defined<'shape'>, Answer>) {
+  constructor(root: Root, answers: Answers, reach: Reach) {
     this.#root = root;
-    this.#look = (to) => definitionAt(root, 'shape', to)?.is;
-    this.reached = new Map(reached);
+    this.#look = lookIn(root);
+    this.#answers = answers;
+    this.#reach = reach;
   }
 
   /** Every place a document holds a shape: its definitions, and what carries a value. */
@@ -107,13 +124,7 @@ class Closer {
       ...this.#root,
       definitions: {
         ...definitions,
-        shape: definitions.shape.map((one) => ({
-          ...one,
-          is: this.#shape(one.is, {
-            at: { definition: one.id, steps: [] },
-            answer: this.reached.get(one) ?? ALONE,
-          }),
-        })),
+        shape: definitions.shape.map((one) => ({ ...one, is: this.named(one) })),
         parameter: definitions.parameter.map((one) => ({
           ...one,
           is: { ...one.is, carried: this.#carried(one.is.carried, one.id) },
@@ -132,6 +143,12 @@ class Closer {
         })),
       },
     };
+  }
+
+  /** The shape of a definition, by the answer known for it. */
+  named(definition: Defined<'shape'>): Shape {
+    const at: ModelPlace = { definition: definition.id, steps: [] };
+    return this.#shape(definition.is, { at, answer: this.#answers.get(definition) ?? ALONE });
   }
 
   #held(shape: Shape, definition: DefinitionId): Shape {
@@ -155,21 +172,22 @@ class Closer {
       case 'reference':
       case 'reference-in-scope':
         if (shape.edge.target.state === 'resolved') {
-          this.#reach(shape.edge.target.to, here.answer);
+          this.#refer(shape.edge.target.to, here.answer);
         }
         return shape;
       case 'said':
+        return saying(shape.said, this.#shape(shape.of, here));
       case 'absent-becomes':
-        return { ...shape, of: this.#shape(shape.of, here) };
+        return defaulting(shape, this.#shape(shape.of, here));
       default:
         return this.#composition(shape, here);
     }
   }
 
-  #reach(to: DefinitionId, answer: Answer): void {
+  #refer(to: DefinitionId, answer: Answer): void {
     const definition = definitionAt(this.#root, 'shape', to);
     if (definition !== undefined) {
-      this.reached.set(definition, both(this.reached.get(definition) ?? ALONE, answer));
+      this.#reach(definition, answer);
     }
   }
 
@@ -213,7 +231,7 @@ class Closer {
   ): S {
     return {
       ...shape,
-      of: shape.of.map((branch, index) =>
+      of: eachOf(shape.of, (branch, index) =>
         this.#shape(branch, beside(here, answerOf(branch, index), { step: 'branch', index })),
       ),
     };
@@ -252,7 +270,7 @@ class Closer {
     };
   }
 
-  #kinds(kinds: ByKind, here: Here): ByKind {
+  #kinds(kinds: HavingOne<ByKind>, here: Here): HavingOne<ByKind> {
     const { object, array } = kinds;
     return {
       ...kinds,
@@ -322,21 +340,40 @@ class Closer {
 }
 
 /**
+ * The answer for each definition that a composition reaches, however many ways lead to it.
+ *
+ * A definition may be walked before the composition that reaches it, so it is walked again
+ * whenever its answer changes, and no other is. An answer only ever moves to refusal, so
+ * none changes more than twice.
+ */
+function answersIn(root: Root): Answers {
+  const answers = new Map<Defined<'shape'>, Answer>();
+  const due = new Set<Defined<'shape'>>();
+  const closer = new Closer(root, answers, (definition, answer) => {
+    const before = answers.get(definition) ?? ALONE;
+    const after = both(before, answer);
+    if (after.own !== before.own || after.inside !== before.inside) {
+      answers.set(definition, after);
+      due.add(definition);
+    }
+  });
+  closer.close();
+  // What is added to a set while it is gone through is met too.
+  for (const definition of due) {
+    due.delete(definition);
+    closer.named(definition);
+  }
+  return answers;
+}
+
+/**
  * A document in which every object that states no policy for unknown keys is closed or has
  * its keys accounted for beside it, and the places where Castr supplied a policy; or a
  * refusal for each object it cannot close.
  */
 export function closeObjects(root: Root): Written<Closed> {
-  // A definition may be walked before the composition that reaches it, so the walk is made
-  // again until it changes no answer it was given. An answer only ever moves to refusal.
-  let given: ReadonlyMap<Defined<'shape'>, Answer> = new Map();
-  for (;;) {
-    const closer = new Closer(root, given);
-    const closed = closer.close();
-    if (isDeepStrictEqual([...closer.reached.values()], [...given.values()])) {
-      const { places, refusals } = closer;
-      return mapped(allOf(refusals), () => ({ root: closed, places }));
-    }
-    given = closer.reached;
-  }
+  const closer = new Closer(root, answersIn(root), () => undefined);
+  const closed = closer.close();
+  const { places, refusals } = closer;
+  return mapped(allOf(refusals), () => ({ root: closed, places }));
 }

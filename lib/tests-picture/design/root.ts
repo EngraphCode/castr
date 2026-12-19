@@ -24,6 +24,7 @@ import type {
   Use,
 } from './boundary.js';
 import type {
+  ByKind,
   DefinitionId,
   Edge,
   MediaRange,
@@ -31,8 +32,10 @@ import type {
   Resource,
   ResourceId,
   Shape,
+  Status,
   TemplatePart,
 } from './model.js';
+import { positionsOf } from './positions.js';
 import { printMediaType, readMediaType } from './slice/grammar/media-type.js';
 import { readTemplate } from './slice/grammar/path-template.js';
 
@@ -139,8 +142,8 @@ export interface RootOperation extends Operation {
   readonly tags: readonly EdgeTo<'tag'>[];
   readonly parameters: readonly UseOf<'parameter'>[];
   readonly body?: UseOf<'body'>;
-  readonly responses: readonly {
-    readonly on: Operation['responses'][number]['on'];
+  readonly responses?: readonly {
+    readonly on: Status;
     readonly response: UseOf<'response'>;
   }[];
   readonly callbacks: UsesByName<'callback'>;
@@ -189,15 +192,18 @@ export interface Defined<K extends Kind> {
  */
 export type Definitions = { readonly [K in Kind]: readonly Defined<K>[] };
 
+/** One path of an API. */
+export interface RootPath {
+  /** The path's own text, which a writer keys the path by. `path` is its parts. */
+  readonly template: string;
+  readonly path: readonly TemplatePart[];
+  readonly item: UseOf<'path-item'>;
+}
+
 export interface RootApi extends Api {
   readonly security: RootSecurity;
   readonly tags: readonly UseOf<'tag'>[];
-  readonly paths: readonly {
-    /** The path's own text, which a writer keys the path by. `path` is its parts. */
-    readonly template: string;
-    readonly path: Api['paths'][number]['path'];
-    readonly item: UseOf<'path-item'>;
-  }[];
+  readonly paths?: readonly RootPath[];
   readonly webhooks: UsesByName<'path-item'>;
 }
 
@@ -231,7 +237,8 @@ export function definitionAt<K extends Kind>(
   id: DefinitionId,
 ): Defined<K> | undefined {
   const held: readonly Defined<K>[] = root.definitions[kind];
-  return held.find((one) => isDeepStrictEqual(one.id, id));
+  const [first] = positionsOf(held, id);
+  return first === undefined ? undefined : held[first];
 }
 
 function isEdge(value: object): value is Edge {
@@ -312,14 +319,14 @@ type Fault =
       readonly template: string;
       readonly address: readonly TemplatePart[];
     }
-  | { readonly fault: 'no media type'; readonly range: MediaRange };
-
-/** The members of a list that are equal to an earlier one, each said once. */
-function repeated<T>(list: readonly T[]): readonly T[] {
-  return distinct(
-    list.filter((one, index) => list.findIndex((other) => isDeepStrictEqual(one, other)) < index),
-  );
-}
+  | { readonly fault: 'no media type'; readonly range: MediaRange }
+  | {
+      /** A field says whether its key must be present, and a second list says it again. */
+      readonly fault: 'required beside its field';
+      readonly kind: Kind;
+      readonly id: DefinitionId;
+      readonly key: string;
+    };
 
 function distinct<T>(list: readonly T[]): readonly T[] {
   return list.filter(
@@ -344,10 +351,14 @@ const KINDS: { readonly [K in Kind]: K } = {
   tag: 'tag',
 };
 
-/** Every definition's kind and identity. */
-function identities(root: Root): readonly { readonly kind: Kind; readonly id: DefinitionId }[] {
-  const { definitions } = root;
-  return Object.values(KINDS).flatMap((kind) => definitions[kind].map(({ id }) => ({ kind, id })));
+/** Each kind and identity that more than one definition has, said once. */
+function definedTwice({ definitions }: Root): readonly Fault[] {
+  return Object.values(KINDS).flatMap((kind) => {
+    const held: readonly Defined<Kind>[] = definitions[kind];
+    return held
+      .filter(({ id }, position) => positionsOf(held, id)[1] === position)
+      .map(({ id }) => ({ fault: 'defined twice' as const, kind, id }));
+  });
 }
 
 function anchorsOfNothing(root: Root): readonly Fault[] {
@@ -361,7 +372,9 @@ function anchorsOfNothing(root: Root): readonly Fault[] {
 }
 
 function resourcesNotHeld(root: Root): readonly Fault[] {
-  const used = distinct(identities(root).map(({ id }) => id.resource));
+  const used = distinct(
+    Object.values(KINDS).flatMap((kind) => root.definitions[kind].map(({ id }) => id.resource)),
+  );
   return used
     .filter((resource) => !root.resources.some(({ id }) => isDeepStrictEqual(id, resource)))
     .map((resource) => ({ fault: 'resource not held', resource }));
@@ -369,7 +382,7 @@ function resourcesNotHeld(root: Root): readonly Fault[] {
 
 /** The paths whose own text does not read as their parts. */
 function templatesOfOthers({ entry }: Root): readonly Fault[] {
-  const paths = entry.entry === 'api' ? entry.api.paths : [];
+  const paths = (entry.entry === 'api' ? entry.api.paths : undefined) ?? [];
   return paths
     .filter(({ template, path }) => !readsAs(template, path))
     .map(({ template, path }) => ({ fault: 'template of another path', template, path }));
@@ -402,6 +415,37 @@ function rangesOfNothing({ definitions }: Root): readonly Fault[] {
     .map(({ range }) => ({ fault: 'no media type', range }));
 }
 
+function isByKind(value: object): value is { readonly kinds: ByKind } {
+  return 'kinds' in value && 'kind' in value && value.kind === 'by-kind';
+}
+
+/** The keys that an object says twice must be present, at any depth of a value. */
+function requiredTwiceIn(value: unknown): readonly string[] {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+  const part = isByKind(value) ? value.kinds.object : undefined;
+  const own =
+    part === undefined || part === 'any'
+      ? []
+      : [...(part.required ?? [])].filter((key) => part.fields?.has(key) === true);
+  const members = value instanceof Map ? [...value.values()] : Object.values(value);
+  return [...own, ...members.flatMap((member) => requiredTwiceIn(member))];
+}
+
+function requiredTwice({ definitions }: Root): readonly Fault[] {
+  return Object.values(KINDS).flatMap((kind) =>
+    definitions[kind].flatMap(({ id, is }) =>
+      distinct(requiredTwiceIn(is)).map((key) => ({
+        fault: 'required beside its field' as const,
+        kind,
+        id,
+        key,
+      })),
+    ),
+  );
+}
+
 function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
   const read = readTemplate(template);
   return read.ok && isDeepStrictEqual(read.value.path, parts);
@@ -414,11 +458,12 @@ function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
 export function faultsIn(root: Root): readonly Fault[] {
   return [
     ...danglingEdges(root).map((edge) => ({ fault: 'dangling' as const, ...edge })),
-    ...repeated(identities(root)).map((one) => ({ fault: 'defined twice' as const, ...one })),
+    ...definedTwice(root),
     ...anchorsOfNothing(root),
     ...resourcesNotHeld(root),
     ...templatesOfOthers(root),
     ...serversOfOthers(root),
     ...rangesOfNothing(root),
+    ...requiredTwice(root),
   ];
 }

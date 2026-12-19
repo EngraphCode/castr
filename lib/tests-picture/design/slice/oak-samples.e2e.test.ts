@@ -43,6 +43,7 @@ import { exact } from '../exact.js';
 import type { ByKind, Shape } from '../model.js';
 import { definitionAt, faultsIn } from '../root.js';
 import type { Definitions, Kind, Root, UseOf } from '../root.js';
+import { ofKinds, saying } from '../shapes.js';
 
 import { closeObjects } from './close.js';
 import { broken, load } from './proof/agree.js';
@@ -436,10 +437,9 @@ function targetOf<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defi
 function kindsChanged(shape: Shape, change: (kinds: ByKind) => ByKind): Shape {
   switch (shape.kind) {
     case 'by-kind':
-      return { ...shape, kinds: change(shape.kinds) };
+      return ofKinds(change(shape.kinds));
     case 'said':
-    case 'absent-becomes':
-      return { ...shape, of: kindsChanged(shape.of, change) };
+      return saying(shape.said, kindsChanged(shape.of, change));
     default:
       throw new Error(`the break knows no ${shape.kind}`);
   }

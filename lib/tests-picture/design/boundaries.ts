@@ -74,7 +74,7 @@ function parameterAt(model: Boundaries, id: DefinitionId): Parameter {
  * gives none.
  */
 export function boundariesOf(model: Boundaries): readonly Boundary[] {
-  return model.api.paths.flatMap(({ path, item }) => {
+  return (model.api.paths ?? []).flatMap(({ path, item }) => {
     const at = targetOf(item);
     return itemAt(model, at).operations.map(({ method, operation }) => ({
       path,

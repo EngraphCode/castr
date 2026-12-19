@@ -22,6 +22,7 @@ import type {
   ParameterLocation,
   Shape,
   Status,
+  StatusCode,
   Step,
   TemplatePart,
 } from './model.js';
@@ -153,7 +154,7 @@ export function described(
   };
 }
 
-export function on(code: number): Status {
+export function on(code: StatusCode): Status {
   return { status: 'code', code };
 }
 

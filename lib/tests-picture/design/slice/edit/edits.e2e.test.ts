@@ -25,7 +25,7 @@ import { describe, expect, it } from 'vitest';
 
 import { STRING, at, named, ref } from '../../build.js';
 import { on, range } from '../../build-boundary.js';
-import type { Shape } from '../../model.js';
+import type { Shape, StatusCode } from '../../model.js';
 import { faultsIn } from '../../root.js';
 import type { Root } from '../../root.js';
 import { closeObjects } from '../close.js';
@@ -41,8 +41,9 @@ import { folderOf, loadFrom, schemaAt } from '../write/zod/by-hand.js';
 import { writeZodModule } from '../write/zod/module.js';
 
 import { addProperty } from './add-property.js';
-import type { Property, ResponseAddress } from './add-property.js';
+import type { Property } from './add-property.js';
 import { addResponse } from './add-response.js';
+import type { ResponseAddress } from './refusal.js';
 import { selectOperations } from './select.js';
 
 const TEXT = readFileSync(
@@ -201,7 +202,7 @@ const OAK_URL: Property = {
   referenced: 'refuse',
 };
 
-function of(name: string, code = 200): ResponseAddress {
+function of(name: string, code: StatusCode = 200): ResponseAddress {
   return { operation: { by: 'name', name }, on: on(code), mediaType: JSON_TYPE };
 }
 
@@ -307,8 +308,8 @@ describe('a property added to a response that refers to a shared schema', () => 
   it('is refused where the caller says so, naming every operation that shares it', () => {
     const refused = addProperty(ROOT, NOT_FOUND, OAK_URL);
 
-    expect(refused).toMatchObject({ ok: false, error: { kind: 'SHARED' } });
-    expect(refused.ok ? [] : refused.error.sharedWith).toHaveLength(30);
+    expect(refused).toMatchObject({ ok: false, error: [{ kind: 'SHARED' }] });
+    expect(refused.ok ? [] : refused.error).toMatchObject([{ sharedWith: { length: 30 } }]);
   });
 
   it('is on a copy of it, so that only this operation changes', () => {
@@ -354,7 +355,7 @@ describe('a property that cannot be added is refused where it was asked for', ()
     (_what, address, kind) => {
       expect(addProperty(ROOT, address, OAK_URL)).toMatchObject({
         ok: false,
-        error: { kind, operation: address.operation },
+        error: [{ kind, asked: address }],
       });
     },
   );
@@ -362,7 +363,9 @@ describe('a property that cannot be added is refused where it was asked for', ()
   it('a name the object has, with the steps to the object', () => {
     expect(addProperty(ROOT, of(KEY_STAGES), { ...OAK_URL, name: 'slug' })).toMatchObject({
       ok: false,
-      error: { kind: 'CLASH', at: { steps: [{ step: 'after' }, { step: 'field', name: 'slug' }] } },
+      error: [
+        { kind: 'CLASH', at: { steps: [{ step: 'after' }, { step: 'field', name: 'slug' }] } },
+      ],
     });
   });
 
@@ -371,7 +374,7 @@ describe('a property that cannot be added is refused where it was asked for', ()
 
     expect(addProperty(ROOT, of(KEY_STAGES), { ...OAK_URL, field })).toMatchObject({
       ok: false,
-      error: { kind: 'DOES-NOT-HOLD-TOGETHER' },
+      error: [{ kind: 'DOES-NOT-HOLD-TOGETHER', fault: { fault: 'dangling' } }],
     });
   });
 });
@@ -455,11 +458,11 @@ describe('a response added to an operation', () => {
   it('is refused where the operation has one at that status, or is not there', () => {
     expect(addResponse(ROOT, { by: 'name', name: KEY_STAGES }, NOT_FOUND)).toMatchObject({
       ok: false,
-      error: { kind: 'CLASH', on: on(404) },
+      error: [{ kind: 'CLASH', asked: { on: on(404) } }],
     });
     expect(addResponse(ROOT, { by: 'name', name: 'getNothing' }, NOT_FOUND)).toMatchObject({
       ok: false,
-      error: { kind: 'UNKNOWN-OPERATION' },
+      error: [{ kind: 'UNKNOWN-OPERATION' }],
     });
   });
 });
@@ -525,7 +528,7 @@ describe('operations chosen', () => {
       }),
     ).toMatchObject({
       ok: false,
-      error: { kind: 'UNKNOWN-OPERATION', operation: { by: 'name', name: 'getNothing' } },
+      error: [{ kind: 'UNKNOWN-OPERATION', operation: { by: 'name', name: 'getNothing' } }],
     });
   });
 });

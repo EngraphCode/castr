@@ -5,8 +5,9 @@ import { isDeepStrictEqual } from 'node:util';
 import type { MediaRange, Shape, Status, Step } from '../../model.js';
 import type { Defined, EdgeTo, Root, UseOf } from '../../root.js';
 
-import { editable, placeOf, refused, sound, withEach } from './edited.js';
-import type { Edited, OperationAddress } from './edited.js';
+import { editable, placeOf, sound, withEach } from './edited.js';
+import { answering, refused } from './refusal.js';
+import type { Edited, OperationAddress, Tried } from './refusal.js';
 
 interface NewResponse {
   readonly on: Status;
@@ -22,16 +23,24 @@ interface NewResponse {
 export function addResponse(
   root: Root,
   operation: OperationAddress,
-  { on, description, content }: NewResponse,
+  added: NewResponse,
 ): Edited<Root> {
+  const asked = { edit: 'add a response', operation, on: added.on } as const;
+  return answering(asked, withResponse(root, operation, added));
+}
+
+function withResponse(
+  root: Root,
+  operation: OperationAddress,
+  { on, description, content }: NewResponse,
+): Tried<Root> {
   const found = editable(root, operation);
   if (!found.ok) {
     return found;
   }
   const { value: to } = found;
-  if (to.is.responses.some((one) => isDeepStrictEqual(one.on, on))) {
-    const why = 'the operation has a response at this status';
-    return refused('CLASH', why, { operation, on, at: placeOf(to) });
+  if (to.is.responses?.some((one) => isDeepStrictEqual(one.on, on))) {
+    return refused({ kind: 'CLASH', at: placeOf(to) });
   }
   const place: readonly Step[] = [...to.id.place, { step: 'response', on }];
   const id = { ...to.id, place };
@@ -57,21 +66,21 @@ export function addResponse(
   const use: UseOf<'response'> = { edge: edgeTo('response', id) };
   const changed = withEach(root, 'operation', (one) =>
     one === to
-      ? { ...one, is: { ...one.is, responses: [...one.is.responses, { on, response: use }] } }
+      ? {
+          ...one,
+          is: { ...one.is, responses: [...(one.is.responses ?? []), { on, response: use }] },
+        }
       : one,
   );
   const { definitions } = changed;
-  return sound(
-    {
-      ...changed,
-      definitions: {
-        ...definitions,
-        response: [...definitions.response, response],
-        media: [...definitions.media, ...media],
-      },
+  return sound({
+    ...changed,
+    definitions: {
+      ...definitions,
+      response: [...definitions.response, response],
+      media: [...definitions.media, ...media],
     },
-    operation,
-  );
+  });
 }
 
 function edgeTo<K extends 'media' | 'response'>(kind: K, to: Defined<K>['id']): EdgeTo<K> {

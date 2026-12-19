@@ -14,13 +14,22 @@ import { isJsonValue } from '../../../../refusals/judge.js';
 import { DOCUMENT } from '../../../build.js';
 import type { TemplatePart } from '../../../model.js';
 import { definitionAt } from '../../../root.js';
-import type { Defined, Kind, Root, RootApi, RootCarried, UseOf } from '../../../root.js';
+import type { Defined, Kind, Root, RootApi, RootCarried, RootPath, UseOf } from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
 import { printStatus } from '../../grammar/status.js';
+import {
+  isIgnoredOfResponse,
+  isIgnoredParameter,
+  isSameParameter,
+  repeatedHeaders,
+} from '../../headers.js';
 import { constant, identifier, print, valueNode } from '../../tree.js';
 import { allOf, joined, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 import { placeOf } from '../types/members.js';
+
+import { writeServers } from './servers.js';
+import type { Server } from './servers.js';
 
 type Styled = Extract<RootCarried, { readonly by: 'shape' }>['styled'];
 
@@ -56,12 +65,15 @@ export interface Endpoint {
   /** Its own, and those its path gives that it does not replace. */
   readonly parameters: readonly Parameter[];
   readonly body?: { readonly required: boolean; readonly content: readonly string[] };
-  readonly responses: readonly Answer[];
+  /** Not there where the document states none of them. */
+  readonly responses?: readonly Answer[];
   /**
    * Any one of these lets a caller in, and each needs every scheme in it. One that is empty
    * asks for nothing, and so does an empty list. It is the API's where the operation has none.
    */
   readonly security: readonly (readonly Required[])[];
+  /** Where it is served: any one of these, at least one. */
+  readonly servers: readonly Server[];
 }
 
 const THE_DOCUMENT: ModelPlace = { definition: { resource: DOCUMENT, place: [] }, steps: [] };
@@ -96,7 +108,7 @@ class EndpointWriter {
   }
 
   write(): Written<readonly Endpoint[]> {
-    const { paths, webhooks } = this.#api;
+    const { paths = [], webhooks } = this.#api;
     const refused = [...webhooks.keys()].map((name) => notYetBuilt(THE_DOCUMENT, 'webhooks', name));
     const endpoints = allOf(paths.map((path) => this.#path(path)));
     return joined(allOf<never>(refused), endpoints, (_, all) => all.flat());
@@ -115,8 +127,12 @@ class EndpointWriter {
       : others(kind, found, written);
   }
 
-  #path({ template, path, item }: RootApi['paths'][number]): Written<readonly Endpoint[]> {
-    const used = this.#used('path-item', item, THE_DOCUMENT, ['parameters', 'operations']);
+  #path({ template, path, item }: RootPath): Written<readonly Endpoint[]> {
+    const used = this.#used('path-item', item, THE_DOCUMENT, [
+      'parameters',
+      'operations',
+      'servers',
+    ]);
     if (!used.ok) {
       return used;
     }
@@ -125,7 +141,7 @@ class EndpointWriter {
     const endpoints = used.value.is.operations.map(({ method, operation }) =>
       joined(
         shared,
-        this.#operation(operation, at),
+        this.#operation(operation, used.value),
         (given, { parameters, ...rest }): Endpoint => ({
           method: method.method === 'other' ? method.token : method.method,
           path: template,
@@ -141,14 +157,15 @@ class EndpointWriter {
   /** An operation, with its own parameters only. */
   #operation(
     use: UseOf<'operation'>,
-    from: ModelPlace,
+    path: Defined<'path-item'>,
   ): Written<Omit<Endpoint, 'method' | 'path' | 'parts'>> {
-    const used = this.#used('operation', use, from, [
+    const used = this.#used('operation', use, placeOf(path), [
       'name',
       'parameters',
       'body',
       'responses',
       'security',
+      'servers',
     ]);
     if (!used.ok) {
       return used;
@@ -161,18 +178,30 @@ class EndpointWriter {
       ...sent,
     }));
     const answer = joined(
-      allOf(responses.map((one) => this.#response(one, at))),
+      allOf((responses ?? []).map((one) => this.#response(one, at))),
       this.#security(security, at),
-      (all, needed) => ({ responses: all, security: needed }),
+      (all, needed) => ({ ...(responses && { responses: all }), security: needed }),
     );
-    return joined(call, answer, (a, b) => ({ ...a, ...b }));
+    const servers = writeServers(
+      [
+        [used.value.is.servers, at],
+        [path.is.servers, placeOf(path)],
+      ],
+      this.#api,
+      THE_DOCUMENT,
+    );
+    return joined(
+      joined(call, answer, (a, b) => ({ ...a, ...b })),
+      servers,
+      (rest, all) => ({ ...rest, servers: all }),
+    );
   }
 
   #parameters(
     uses: readonly UseOf<'parameter'>[],
     from: ModelPlace,
   ): Written<readonly Parameter[]> {
-    return allOf(
+    const parameters = allOf(
       uses.map((use) => {
         const used = this.#used('parameter', use, from, [
           'name',
@@ -188,6 +217,13 @@ class EndpointWriter {
           : used;
       }),
     );
+    if (!parameters.ok) {
+      return parameters;
+    }
+    const all = parameters.value.filter((one) => !isIgnoredParameter(located(one)));
+    return all.some((one, index) => all.findIndex((other) => isSame(one, other)) < index)
+      ? notYetBuilt(from, 'parameters', 'two of one name')
+      : { ok: true, value: all };
   }
 
   #body(use: UseOf<'body'> | undefined, from: ModelPlace): Written<Pick<Endpoint, 'body'>> {
@@ -201,7 +237,7 @@ class EndpointWriter {
   }
 
   #response(
-    { on, response }: Defined<'operation'>['is']['responses'][number],
+    { on, response }: NonNullable<Defined<'operation'>['is']['responses']>[number],
     from: ModelPlace,
   ): Written<Answer> {
     const used = this.#used('response', response, from, ['headers', 'content']);
@@ -210,7 +246,11 @@ class EndpointWriter {
     }
     const { content, headers } = used.value.is;
     const at = placeOf(used.value);
-    const written = [...headers].map(([name, use]) => {
+    const stated = [...headers].filter(([name]) => !isIgnoredOfResponse(name));
+    if (repeatedHeaders(stated.map(([name]) => name)).length > 0) {
+      return notYetBuilt(at, 'headers', 'two of one name');
+    }
+    const written = stated.map(([name, use]) => {
       const header = this.#used('header', use, at, ['required', 'carried']);
       return header.ok ? carrier(name, header.value) : header;
     });
@@ -237,11 +277,17 @@ class EndpointWriter {
   }
 }
 
+function located({ name, in: location }: Parameter): Parameters<typeof isSameParameter>[0] {
+  return { name, location };
+}
+
+function isSame(one: Parameter, other: Parameter): boolean {
+  return isSameParameter(located(one), located(other));
+}
+
 /** An operation's own parameters, and those of its path that it does not replace. */
 function withShared(own: readonly Parameter[], shared: readonly Parameter[]): readonly Parameter[] {
-  const replaces = (one: Parameter) =>
-    own.some((other) => other.name === one.name && other.in === one.in);
-  return [...own, ...shared.filter((one) => !replaces(one))];
+  return [...own, ...shared.filter((one) => !own.some((other) => isSame(one, other)))];
 }
 
 function nameOfScheme(scheme: Defined<'scheme'>): Written<string> {

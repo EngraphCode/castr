@@ -4,6 +4,8 @@
 
 import type {
   ArrayPart,
+  AtLeastOne,
+  Bare,
   ByKind,
   DefinitionId,
   Field,
@@ -31,10 +33,10 @@ export function named(name: string): Step {
 }
 
 export const ROOT = at();
-export const EVERY: Shape = { kind: 'every' };
-export const NONE: Shape = { kind: 'none' };
+export const EVERY: Bare = { kind: 'every' };
+export const NONE: Bare = { kind: 'none' };
 /** A schema that names no kind accepts every kind. */
-export const ANY: ByKind = {
+export const ANY: Required<ByKind> = {
   null: 'any',
   boolean: 'any',
   number: 'any',
@@ -42,10 +44,10 @@ export const ANY: ByKind = {
   array: 'any',
   object: 'any',
 };
-export const STRING: Shape = { kind: 'by-kind', kinds: { string: 'any' } };
-export const NUMBER: Shape = { kind: 'by-kind', kinds: { number: 'any' } };
+export const STRING: Bare = { kind: 'by-kind', kinds: { string: 'any' } };
+export const NUMBER: Bare = { kind: 'by-kind', kinds: { number: 'any' } };
 
-export function ref(to: DefinitionId): Shape {
+export function ref(to: DefinitionId): Bare {
   return { kind: 'reference', edge: { target: { state: 'resolved', to } } };
 }
 
@@ -62,30 +64,30 @@ export function fields(
 }
 
 /** A schema with `type: object`. */
-export function object(part: Partial<ObjectPart>): Shape {
+export function object(part: Partial<ObjectPart>): Bare {
   return { kind: 'by-kind', kinds: { object: { rest: 'unstated', ...part } } };
 }
 
 /** A schema that names no kind and says something of objects. */
-export function ofObjects(part: Partial<ObjectPart>): Shape {
+export function ofObjects(part: Partial<ObjectPart>): Bare {
   return { kind: 'by-kind', kinds: { ...ANY, object: { rest: 'unstated', ...part } } };
 }
 
 /** A schema with `type: array`. */
-export function array(part: Partial<ArrayPart>): Shape {
+export function array(part: Partial<ArrayPart>): Bare {
   return { kind: 'by-kind', kinds: { array: { after: 'unstated', ...part } } };
 }
 
 /** A schema that names no kind and says something of arrays. */
-export function ofArrays(part: Partial<ArrayPart>): Shape {
+export function ofArrays(part: Partial<ArrayPart>): Bare {
   return { kind: 'by-kind', kinds: { ...ANY, array: { after: 'unstated', ...part } } };
 }
 
-export function all(...of: Shape[]): Shape {
+export function all(...of: AtLeastOne<Shape>): Bare {
   return { kind: 'all', of };
 }
 
-export function closed(over: Shape): Shape {
+export function closed(over: Shape): Bare {
   return { kind: 'rest-of', over, keys: NONE };
 }
 

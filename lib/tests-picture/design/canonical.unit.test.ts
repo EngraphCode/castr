@@ -66,6 +66,54 @@ describe('one meaning written two ways', () => {
   it('nested compositions are one composition', () => {
     expect(canonical(all(all(STRING, NUMBER), NULL))).toEqual(all(STRING, NUMBER, NULL));
   });
+
+  it('a key that must be present and has a field is a field that must be present', () => {
+    const written = object({
+      fields: fields({ a: STRING, b: STRING }),
+      required: new Set(['a', 'c']),
+    });
+
+    expect(canonical(written)).toEqual(
+      object({ fields: fields({ a: STRING, b: STRING }, ['a']), required: new Set(['c']) }),
+    );
+  });
+
+  it('a list of keys that must be present and have fields, or of none, is no list', () => {
+    const having = (...keys: readonly string[]): Shape =>
+      object({ fields: fields({ a: STRING }, ['a']), required: new Set(keys) });
+
+    expect(canonical(having('a'))).toEqual(object({ fields: fields({ a: STRING }, ['a']) }));
+    expect(canonical(having())).toEqual(object({ fields: fields({ a: STRING }, ['a']) }));
+  });
+
+  it('what is said round the one shape of a composition is said once, the outer words first', () => {
+    const inner: Shape = {
+      kind: 'said',
+      said: { title: 'inner', description: 'kept' },
+      of: STRING,
+    };
+
+    expect(canonical({ kind: 'said', said: { title: 'outer' }, of: all(inner) })).toEqual({
+      kind: 'said',
+      said: { title: 'outer', description: 'kept' },
+      of: STRING,
+    });
+  });
+
+  it('what is said under a default is said of the default', () => {
+    const titled: Shape = { kind: 'said', said: { title: 'a' }, of: STRING };
+    const value = { kind: 'null' } as const;
+
+    expect(canonical({ kind: 'absent-becomes', of: all(titled), value, checked: true })).toEqual({
+      kind: 'said',
+      said: { title: 'a' },
+      of: { kind: 'absent-becomes', of: STRING, value, checked: true },
+    });
+  });
+
+  it('nothing said of a shape is the shape', () => {
+    expect(canonical({ kind: 'said', said: {}, of: STRING })).toEqual(STRING);
+  });
 });
 
 describe('what the rules leave apart', () => {

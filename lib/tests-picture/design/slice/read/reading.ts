@@ -11,6 +11,7 @@
 import { DOCUMENT, NONE } from '../../build.js';
 import type { Shape, Step } from '../../model.js';
 import type { Defined, Definitions, Kind, Root, UseOf } from '../../root.js';
+import type { Ignored } from '../../types/record.js';
 
 import { readTemplate } from '../grammar/path-template.js';
 import type { Template } from '../grammar/path-template.js';
@@ -19,6 +20,14 @@ import { notRead, notYetBuilt } from './source.js';
 import type { Read, Rejection, SourceNode, Words } from './source.js';
 
 type Unsaid = Root['record']['unsaid'][number];
+
+/**
+ * A document as it is read. Its record says what else its source holds that means nothing,
+ * so that nothing is passed over in silence.
+ */
+export interface DocumentRoot extends Root {
+  readonly record: Root['record'] & { readonly ignored: readonly Ignored[] };
+}
 
 /** A place in the document, in the model's own terms. */
 export type Place = readonly Step[];
@@ -49,6 +58,7 @@ export class Reading {
   readonly #readShape: (node: SourceNode) => Read<Shape>;
   readonly #failures: Rejection[] = [];
   readonly #unsaid: Unsaid[] = [];
+  readonly #ignored: Ignored[] = [];
   readonly #definitions: { readonly [K in Kind]: Defined<K>[] } = {
     shape: [],
     'path-item': [],
@@ -69,7 +79,7 @@ export class Reading {
     this.#readShape = readShape;
   }
 
-  result(entry: Root['entry'], version: string): Read<Root> {
+  result(entry: Root['entry'], version: string): Read<DocumentRoot> {
     const unreadable = this.#failures.filter((failure) => failure.kind === 'NOT-READ');
     const [first, ...rest] = unreadable.length > 0 ? unreadable : this.#failures;
     if (first !== undefined) {
@@ -82,7 +92,7 @@ export class Reading {
         entry,
         definitions,
         resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
-        record: { written: [], unsaid: this.#unsaid, version },
+        record: { written: [], unsaid: this.#unsaid, ignored: this.#ignored, version },
       },
     };
   }
@@ -189,6 +199,11 @@ export class Reading {
 
   leftUnsaid(place: Place, fact: Unsaid['fact'], from: Unsaid['from']): void {
     this.#unsaid.push({ of: { resource: DOCUMENT, place }, fact, from });
+  }
+
+  /** Names a definition that is not read, for the format says that it is ignored. */
+  ignore({ place }: SourceNode, name: string, why: Ignored['why']): void {
+    this.#ignored.push({ name, place, why });
   }
 
   owed(node: SourceNode, capability: Words, why: Words): void {

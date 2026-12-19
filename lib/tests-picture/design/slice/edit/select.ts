@@ -11,11 +11,12 @@ import {
   operationsOf,
   placeOf,
   reachedFrom,
-  refused,
   sound,
   withEach,
 } from './edited.js';
-import type { AtPath, Edited, OperationAddress } from './edited.js';
+import type { AtPath } from './edited.js';
+import { answering, refused, unless } from './refusal.js';
+import type { Edited, OperationAddress, Reason, Tried } from './refusal.js';
 
 interface Selection {
   readonly which: 'keep' | 'drop';
@@ -43,7 +44,9 @@ function without(root: Root, dropped: ReadonlySet<AtPath>): Root {
   }
   const api = {
     ...entry.api,
-    paths: entry.api.paths.filter(({ template }) => !emptied.has(template)),
+    ...(entry.api.paths && {
+      paths: entry.api.paths.filter(({ template }) => !emptied.has(template)),
+    }),
   };
   return withEach({ ...root, entry: { ...entry, api } }, 'path-item', (item) => ({
     ...item,
@@ -131,13 +134,16 @@ function only(root: Root, stays: ReadonlySet<Defined<Kind>>): Root {
 
 /** The document with only the operations chosen. */
 export function selectOperations(root: Root, selection: Selection): Edited<Root> {
+  return answering({ edit: 'select operations' }, selected(root, selection));
+}
+
+function selected(root: Root, selection: Selection): Tried<Root> {
   const all = operationsOf(root);
-  const unknown = selection.operations.find(
-    (address) => !all.some((one) => isAddressed(one, address)),
-  );
+  const [unknown, ...others] = selection.operations
+    .filter((address) => !all.some((one) => isAddressed(one, address)))
+    .map((operation): Reason => ({ kind: 'UNKNOWN-OPERATION', operation }));
   if (unknown !== undefined) {
-    const why = 'the document has no such operation';
-    return refused('UNKNOWN-OPERATION', why, { operation: unknown });
+    return refused(unknown, ...others);
   }
   const dropped = new Set(
     all.filter(
@@ -150,18 +156,17 @@ export function selectOperations(root: Root, selection: Selection): Edited<Root>
     all.some((other) => other.item === one.item && other.path !== one.path),
   );
   if (shared !== undefined) {
-    const why = 'dropping an operation of a path item that stands at two paths';
-    return refused('NOT-YET-BUILT', why, { at: placeOf(shared.item) });
+    const capability = 'dropping an operation of a path item that stands at two paths';
+    return refused({ kind: 'NOT-YET-BUILT', capability, at: placeOf(shared.item) });
   }
   const after = without(root, dropped);
   const result = only(after, staying(root, after, selection.unused));
   const left = new Set(operationsOf(result).map(({ operation }) => operation));
-  const linked = [...dropped].find(
-    ({ operation }) => result.definitions.operation.includes(operation) && !left.has(operation),
-  );
-  if (linked !== undefined) {
-    const why = 'a link or a name still leads to an operation dropped';
-    return refused('DOES-NOT-HOLD-TOGETHER', why, { at: placeOf(linked.operation) });
-  }
-  return sound(result);
+  const linked = [...dropped]
+    .filter(
+      ({ operation }) => result.definitions.operation.includes(operation) && !left.has(operation),
+    )
+    .map(({ operation }): Reason => ({ kind: 'STILL-LED-TO', at: placeOf(operation) }));
+  const unlinked = unless(linked, result);
+  return unlinked.ok ? sound(unlinked.value) : unlinked;
 }

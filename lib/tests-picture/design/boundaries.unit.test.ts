@@ -93,7 +93,7 @@ function path(...parts: (string | { readonly variable: string })[]): readonly Te
 }
 
 function description(
-  paths: Api['paths'],
+  paths: NonNullable<Api['paths']>,
   parts: Readonly<Record<string, Part>>,
   api: Partial<Api> = {},
 ): Boundaries {

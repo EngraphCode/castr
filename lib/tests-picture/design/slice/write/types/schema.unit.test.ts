@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest';
 
 import { ANY, EVERY, NONE, STRING, array, at, fields, named, object, ref } from '../../../build.js';
 import { constantOf } from '../../../exact.js';
-import type { ObjectPart, Shape } from '../../../model.js';
+import type { AtLeastOne, ObjectPart, Shape } from '../../../model.js';
+import { eachOf } from '../../../shapes.js';
 import { exportedInterface, identifier, print, property, stringNode } from '../../tree.js';
 import { unexpressible } from '../refusal.js';
 import type { ModelPlace, WriterRefusal, Written } from '../refusal.js';
@@ -24,9 +25,9 @@ const HERE: ModelPlace = { definition: at(named('Written')), steps: [] };
 const NOT_FOUND = at(named('error.NOT_FOUND'));
 
 const closed = (part: Partial<ObjectPart>): Shape => object({ rest: NONE, ...part });
-const oneOf = (...texts: readonly string[]): Shape => ({
+const oneOf = (...texts: AtLeastOne<string>): Shape => ({
   kind: 'values',
-  values: texts.map((text) => constantOf(text)),
+  values: eachOf(texts, constantOf),
 });
 
 const REASON = closed({ fields: fields({ reason: STRING }, ['reason']) });
@@ -168,10 +169,8 @@ describe.each([
 const UNBUILT: readonly (readonly [string, Shape])[] = [
   ['every value', EVERY],
   ['no value', NONE],
-  ['no kind', { kind: 'by-kind', kinds: {} }],
   ['a whole number', { kind: 'by-kind', kinds: { number: { whole: true } } }],
   ['a length', { kind: 'by-kind', kinds: { string: { length: { least: 1n } } } }],
-  ['no listed value', oneOf()],
   ['a listed number', { kind: 'values', values: [constantOf('a'), constantOf(1)] }],
   ['any array', { kind: 'by-kind', kinds: { array: 'any' } }],
   ['unstated items', array({})],

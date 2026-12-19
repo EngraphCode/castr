@@ -7,8 +7,13 @@ import type { TypeNode } from 'typescript';
 
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
-import { isSameHeader } from '../../grammar/header-name.js';
 import { printMediaType } from '../../grammar/media-type.js';
+import {
+  isIgnoredOfResponse,
+  isIgnoredParameter,
+  isSameParameter,
+  repeatedHeaders,
+} from '../../headers.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -21,26 +26,6 @@ import type { Scope } from './scope.js';
 type Parameter = Defined<'parameter'>;
 
 const LOCATIONS = ['query', 'header', 'path', 'cookie'] as const;
-
-/** Header parameters OpenAPI says are ignored, because other fields describe them. */
-const IGNORED_PARAMETERS = ['accept', 'content-type', 'authorization'];
-const IGNORED_RESPONSE_HEADERS = ['content-type'];
-
-function isOneOf(names: readonly string[], header: string): boolean {
-  return names.some((name) => isSameHeader(name, header));
-}
-
-/** Whether two parameters are one, which an operation and its path may both state. */
-function isSame({ is: one }: Parameter, { is: other }: Parameter): boolean {
-  return (
-    one.location === other.location &&
-    (one.location === 'header' ? isSameHeader(one.name, other.name) : one.name === other.name)
-  );
-}
-
-function isIgnored({ is }: Parameter): boolean {
-  return is.location === 'header' && isOneOf(IGNORED_PARAMETERS, is.name);
-}
 
 /** The kinds of part that hold a shape, or a part that does. */
 const HOLDS_SHAPES = [
@@ -122,8 +107,10 @@ export class PartWriter {
       return stated;
     }
     const own = stated.value;
-    const others = shared.filter((one) => !own.some((stated) => isSame(stated, one)));
-    const all = [...own, ...others].filter((one) => !isIgnored(one));
+    const others = shared.filter(
+      (one) => !own.some((stated) => isSameParameter(stated.is, one.is)),
+    );
+    const all = [...own, ...others].filter(({ is }) => !isIgnoredParameter(is));
     const locations = [
       ...all
         .filter(({ is }) => is.location === 'whole-query')
@@ -142,6 +129,9 @@ export class PartWriter {
   #location(key: string, here: readonly Parameter[], at: ModelPlace): Written<Member> {
     if (here.length === 0) {
       return { ok: true, value: absent(key) };
+    }
+    if (key === 'header' && repeatedHeaders(here.map(({ is }) => is.name)).length > 0) {
+      return notYetBuilt(at, 'parameters', 'two of one name');
     }
     const members = here.map((one) => this.#carrier(one.is.name, one));
     const presence = here.some(({ is }) => is.required) ? 'required' : 'optional';
@@ -186,7 +176,7 @@ export class PartWriter {
 
   #responses(operation: Defined<'operation'>): Written<TypeNode> {
     const at = placeOf(operation);
-    const { responses } = operation.is;
+    const { responses = [] } = operation.is;
     if (responses.length === 0) {
       return notYetBuilt(at, 'operations', 'no responses');
     }
@@ -217,12 +207,14 @@ export class PartWriter {
 
   #headers(response: Defined<'response'>): Written<Member> {
     const at = placeOf(response);
-    const members = [...response.is.headers]
-      .filter(([name]) => !isOneOf(IGNORED_RESPONSE_HEADERS, name))
-      .map(([name, use]) => {
-        const used = this.used('header', use, at);
-        return used.ok ? this.#carrier(name, used.value) : used;
-      });
+    const stated = [...response.is.headers].filter(([name]) => !isIgnoredOfResponse(name));
+    if (repeatedHeaders(stated.map(([name]) => name)).length > 0) {
+      return notYetBuilt(at, 'headers', 'two of one name');
+    }
+    const members = stated.map(([name, use]) => {
+      const used = this.used('header', use, at);
+      return used.ok ? this.#carrier(name, used.value) : used;
+    });
     return members.length === 0
       ? { ok: true, value: absent('headers') }
       : mapped(typeOfAll(members, at), (type) => required('headers', type));

@@ -16,6 +16,7 @@
 
 export type { TemplatePart } from './types/address.js';
 export type { ArrayPart } from './types/array.js';
+export type { AtLeastOne, HavingOne } from './types/at-least-one.js';
 export type { ByKind } from './types/by-kind.js';
 export type { Constant } from './types/constant.js';
 export type { Resource } from './types/definition.js';
@@ -29,7 +30,7 @@ export type { Bound, NumberPart } from './types/number.js';
 export type { RestShape, Field, ObjectPart } from './types/object.js';
 export type { ParameterLocation } from './types/parameter-location.js';
 export type { Pattern } from './types/pattern.js';
-export type { Shape } from './types/shape.js';
-export type { Status } from './types/status.js';
+export type { Bare, Shape } from './types/shape.js';
+export type { Status, StatusCode } from './types/status.js';
 export type { Step } from './types/step.js';
 export type { StringPart } from './types/string.js';

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { NONE, STRING, array, at, fields, named, object, ref } from '../../build.js';
 import { canonical } from '../../canonical.js';
 import { constantOf, exact } from '../../exact.js';
-import type { Shape } from '../../model.js';
+import type { Bare, Shape } from '../../model.js';
 import { nodeAt } from './pointer.js';
 import { readNamedSchema, readSchema } from './schema.js';
 import { readText } from './source.js';
@@ -47,7 +47,7 @@ function responseSchema(status: string): Read<Shape> {
   return schemaAt('responses', status, 'content', 'application/json', 'schema');
 }
 
-function said(of: Shape, about: Extract<Shape, { kind: 'said' }>['said']): Shape {
+function said(of: Bare, about: Extract<Shape, { kind: 'said' }>['said']): Shape {
   return { kind: 'said', said: about, of };
 }
 
@@ -192,13 +192,16 @@ describe('what a schema says', () => {
   });
 });
 
+it('a list of no values is no value, in the one form that has', () => {
+  expect(shapeOf({ type: 'string', enum: [] })).toEqual({ ok: true, value: NONE });
+});
+
 describe('what is refused, where it stands', () => {
   it.each([
     ['a keyword', { type: 'string', minLength: 1 }, ['minLength']],
     ['a keyword of another kind', { type: 'string', properties: {} }, ['properties']],
     ['an unknown keyword', { type: 'string', 'x-mine': 1 }, ['x-mine']],
     ['a reference to a schema with no name', { $ref: '#' }, ['$ref']],
-    ['several examples', { type: 'string', examples: ['a'] }, ['examples']],
     ['a schema with no type', { description: 'x' }, []],
     ['a whole number', { type: 'integer' }, ['type']],
     ['a value the type refuses', { type: 'string', enum: ['a', 1] }, ['enum', '1']],

@@ -134,7 +134,9 @@ function parameters(...names: readonly string[]): readonly UseOf<'parameter'>[] 
   return names.map((name) => useOf('parameter', inPlace(name)));
 }
 
-function answers(...given: readonly (readonly [Status, string])[]): Is<'operation'>['responses'] {
+function answers(
+  ...given: readonly (readonly [Status, string])[]
+): NonNullable<Is<'operation'>['responses']> {
   return given.map(([status, name]) => ({
     on: status,
     response: useOf('response', inPlace(name)),
@@ -177,7 +179,7 @@ const DEFINITIONS: Definitions = {
       closed(
         {
           id: STRING,
-          kind: { kind: 'values', values: ['a', 'b'].map(constantOf) },
+          kind: { kind: 'values', values: [constantOf('a'), constantOf('b')] },
           parts: array({ after: ref(THING) }),
         },
         ['id'],
@@ -240,7 +242,7 @@ const DEFINITIONS: Definitions = {
     held(inPlace('shared id'), parameter('id', 'path', true)),
     held(
       inPlace('id'),
-      parameter('id', 'path', true, { kind: 'values', values: ['x', 'y'].map(constantOf) }),
+      parameter('id', 'path', true, { kind: 'values', values: [constantOf('x'), constantOf('y')] }),
     ),
     held(inPlace('session'), parameter('session', 'cookie', false)),
     held(inPlace('verbose'), parameter('verbose', 'query', false)),
@@ -596,6 +598,20 @@ const UNBUILT: readonly (readonly [string, Partial<Definitions>, Partial<RootApi
     instead('operation', 'change things', (is) => ({ ...is, responses: [] })),
   ],
   [
+    'an operation that states no responses',
+    instead(
+      'operation',
+      'change things',
+      ({ tags, parameters: own, callbacks, deprecated, extensions }) => ({
+        tags,
+        parameters: own,
+        callbacks,
+        deprecated,
+        extensions,
+      }),
+    ),
+  ],
+  [
     'callbacks',
     instead('operation', 'change things', (is) => ({
       ...is,
@@ -610,7 +626,7 @@ const UNBUILT: readonly (readonly [string, Partial<Definitions>, Partial<RootApi
     'two responses for one status',
     instead('operation', 'change things', (is) => ({
       ...is,
-      responses: [...is.responses, ...is.responses],
+      responses: [...(is.responses ?? []), ...(is.responses ?? [])],
     })),
   ],
   [

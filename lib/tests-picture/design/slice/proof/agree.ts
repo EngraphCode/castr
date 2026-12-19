@@ -190,7 +190,7 @@ function parameterTypes(root: Root, { is }: Defined<'operation'>): TypeNode {
 
 function responseTypes(root: Root, { is }: Defined<'operation'>): TypeNode {
   return literal(
-    is.responses.map(({ on, response }) => {
+    (is.responses ?? []).map(({ on, response }) => {
       if (on.status !== 'code') {
         throw new Error('a response has no code');
       }

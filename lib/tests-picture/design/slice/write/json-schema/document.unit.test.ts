@@ -25,8 +25,9 @@ import {
 } from '../../../build.js';
 import { NOTHING, on, range } from '../../../build-boundary.js';
 import { constantOf, exact } from '../../../exact.js';
-import type { Constant, Shape, Step } from '../../../model.js';
+import type { AtLeastOne, Shape, Step } from '../../../model.js';
 import type { Definitions } from '../../../root.js';
+import { eachOf } from '../../../shapes.js';
 import { judge } from '../../proof/samples.js';
 import type { Result } from '../../read/source.js';
 import { document, held, use } from '../zod/by-hand.js';
@@ -59,8 +60,8 @@ function decides(schema: JsonSchema): (value: unknown) => boolean {
   return (value) => validate(value);
 }
 
-function listed(...values: readonly string[]): Shape {
-  return { kind: 'values', values: values.map((value): Constant => constantOf(value)) };
+function listed(...values: AtLeastOne<string>): Shape {
+  return { kind: 'values', values: eachOf(values, constantOf) };
 }
 
 function shut(shapes: Record<string, Shape>, required: readonly string[] = []): Shape {

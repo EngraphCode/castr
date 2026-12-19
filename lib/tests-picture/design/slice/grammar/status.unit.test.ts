@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import type { Status } from '../../model.js';
 
-import { printStatus, readStatus } from './status.js';
+import { isCode, printStatus, readStatus } from './status.js';
 
 it.each<[string, Status]>([
   ['100', { status: 'code', code: 100 }],
@@ -23,8 +23,13 @@ it.each(['', '99', '600', '0200', '2xx', '6XX', 'DEFAULT', '200 ', '2e2', 'toStr
 );
 
 it('every status that can be read prints as a key of its own', () => {
-  const codes = Array.from({ length: 500 }, (_, index) => index + 100);
+  const codes = Array.from({ length: 500 }, (_, index) => index + 100).filter(isCode);
+  expect(codes).toHaveLength(500);
   const printed = codes.map((code) => printStatus({ status: 'code', code }));
 
   expect(printed.map(readStatus)).toEqual(codes.map((code) => ({ status: 'code', code })));
+});
+
+it.each([-2.5, 0, 99, 200.5, 600, Number.NaN])('the number %d is no status', (code) => {
+  expect(isCode(code)).toBe(false);
 });

@@ -401,8 +401,15 @@ class NodeReader {
   }
 }
 
-/** The levels read, as the parser counts them: the document, each collection, a scalar. */
-const DEEPEST = 512;
+/**
+ * The levels read, as the parser counts them: the document, each collection, a scalar.
+ *
+ * Every reader and writer calls itself for each level, and so does the compiler's printer,
+ * which needs the most. On Node's own stack the dearest form stands to about 300 levels,
+ * and on half of that stack to about 145. The deepest published document held has 23.
+ * References do not count: however long a chain of them is, nothing calls itself for it.
+ */
+const DEEPEST = 100;
 
 /**
  * More than the levels that can start at one character: a mapping, a list that is its first

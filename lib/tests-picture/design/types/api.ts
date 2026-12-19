@@ -29,8 +29,11 @@ export interface Api extends Words {
   readonly security: Security;
   /** In the order the description gives them, which a tool may show them in. */
   readonly tags: readonly Use[];
-  /** The paths the API has, each with what is said of it. A path with nothing said is here too. */
-  readonly paths: readonly { readonly path: readonly TemplatePart[]; readonly item: Use }[];
+  /**
+   * The paths the API has, each with what is said of it. A path with nothing said is here too.
+   * Absent where a description states none; an empty list may be one that is held back.
+   */
+  readonly paths?: readonly { readonly path: readonly TemplatePart[]; readonly item: Use }[];
   /** Requests the provider may send that answer no call, by name. */
   readonly webhooks: ReadonlyMap<string, Use>;
   readonly extensions: Extensions;

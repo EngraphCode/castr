@@ -143,7 +143,7 @@ describe('one operation is read', () => {
   const operation = definitionAt(root, 'operation', at(...AT_OPERATION))?.is;
 
   it('at its address, with the address’s own text, by its method', () => {
-    const [path] = root.entry.entry === 'api' ? root.entry.api.paths : [];
+    const [path] = (root.entry.entry === 'api' ? root.entry.api.paths : undefined) ?? [];
     const item = definitionAt(root, 'path-item', at(AT_PATH))?.is;
 
     expect(path?.template).toBe(PATH);
@@ -193,9 +193,14 @@ describe('one operation is read', () => {
   });
 
   it('with its four statuses, each with its content and that content’s schema', () => {
-    expect(operation?.responses.map((one) => one.on)).toEqual([on(200), on(400), on(401), on(404)]);
+    expect(operation?.responses?.map((one) => one.on)).toEqual([
+      on(200),
+      on(400),
+      on(401),
+      on(404),
+    ]);
 
-    const shapes = [200, 400, 401, 404].map((code) => {
+    const shapes = ([200, 400, 401, 404] as const).map((code) => {
       const place = [...AT_OPERATION, { step: 'response', on: on(code) } as const];
       const response = definitionAt(root, 'response', at(...place))?.is;
       expect(response?.content.map((one) => [printMediaType(one.range), one.range])).toEqual([
@@ -328,7 +333,7 @@ function securityHeld({ security = [] }: RootOperation): Said['security'] {
   return security.map((one) => one.map(({ scheme, asks }) => [nameAt(scheme), asks]));
 }
 
-function responsesHeld(root: Root, { responses }: RootOperation): Said['responses'] {
+function responsesHeld(root: Root, { responses = [] }: RootOperation): Said['responses'] {
   return Object.fromEntries(
     responses.map(({ on: status, response }) => {
       const { headers, content } = held(root, 'response', response);
@@ -358,8 +363,8 @@ function heldAt(root: Root, path: string, method_: string, stated: RootOperation
 }
 
 function saidByTheModel(root: Root): readonly Said[] {
-  const paths = root.entry.entry === 'api' ? root.entry.api.paths : [];
-  return paths.flatMap(({ template, item }) =>
+  const paths = root.entry.entry === 'api' ? root.entry.api.paths : undefined;
+  return (paths ?? []).flatMap(({ template, item }) =>
     held(root, 'path-item', item).operations.map(({ method: at_, operation }) =>
       heldAt(root, template, at_.method, held(root, 'operation', operation)),
     ),
@@ -535,9 +540,7 @@ describe('a document is read whole', () => {
   });
 
   it('with an operation that has no name, and a path that has no operation', () => {
-    const root = given(
-      whole({ ...DOCUMENT, paths: { '/a': { get: { responses: {} } }, '/b': {} } }),
-    );
+    const root = given(whole({ ...DOCUMENT, paths: { '/a': { get: {} }, '/b': {} } }));
 
     expect(root.definitions.operation.map((one) => one.is.name)).toEqual([undefined]);
     expect(root.definitions['path-item']).toHaveLength(2);
@@ -549,6 +552,12 @@ describe('a document is read whole', () => {
       described({}, {}, { put: OPERATION }),
       'validity',
       ['paths', PATH, 'put'],
+    ],
+    [
+      'responses that hold no response',
+      { ...DOCUMENT, paths: { '/a': { get: { responses: {} } } } },
+      'validity',
+      ['paths', '/a', 'get', 'responses'],
     ],
     [
       'two paths that differ only in a variable’s name',
@@ -570,7 +579,7 @@ describe('a document is read whole', () => {
     ],
     [
       'a path that is a reference, its variable not called missing',
-      { ...DOCUMENT, paths: { [PATH]: { $ref: '#/a', get: { responses: {} } } } },
+      { ...DOCUMENT, paths: { [PATH]: { $ref: '#/a', get: {} } } },
       'NOT-YET-BUILT',
       ['paths', PATH, '$ref'],
     ],

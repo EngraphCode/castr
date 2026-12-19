@@ -1,14 +1,19 @@
 /** Why `types/record.ts` holds each of its strings. */
 
-import type { Reasons } from './reason.js';
+import { HTTP_TOKEN, type Reasons } from './reason.js';
 
 export const RECORD_REASONS: Reasons = {
   leaves: {
+    'Ignored.name': {
+      why: 'grammar',
+      what: 'the name of a header its format has a reader ignore, as its source wrote it',
+      grammar: HTTP_TOKEN,
+    },
     'Written.as': {
       why: 'grammar',
       what: 'a reference as its source wrote it, in the record and never read again',
       grammar: 'a URI reference (RFC 3986), whose fragment may be a JSON Pointer (RFC 6901)',
     },
   },
-  asks: ['Written.as'],
+  asks: ['Ignored.name', 'Written.as'],
 };

@@ -1,0 +1,333 @@
+/**
+ * Whether adding a property changes an answer that nobody asked to change.
+ *
+ * To accept more is safe in most places: a value accepted before is accepted still. It is
+ * not safe where one shape is accepted because another refuses, as in a choice of exactly
+ * one, which refuses what two branches accept. So every place the edit reaches, by whatever
+ * references, is gone through, and each is shown safe or is a reason to refuse.
+ *
+ * A choice is safe by one of two proofs. Either no value is accepted by both of two
+ * branches. Or the edit does one thing to both of them: each refused every value with the
+ * property, and now takes a value with it where it took that value without it. Two such
+ * branches both match only where both did before.
+ */
+
+import { isDeepStrictEqual } from 'node:util';
+
+import { object } from '../../build.js';
+import type { Field, ObjectPart, Shape, Step } from '../../model.js';
+import { definitionAt } from '../../root.js';
+import type { Defined, Root } from '../../root.js';
+import { lookIn } from '../look.js';
+import { within } from '../write/refusal.js';
+import type { ModelPlace } from '../write/refusal.js';
+
+import { areApart, isClosed } from './apart.js';
+import type { Documents } from './apart.js';
+import { placeOf } from './edited.js';
+import type { Reason } from './refusal.js';
+
+/** `type: object` and no more, which beside another shape only says the value is an object. */
+export const ANY_OBJECT = object({});
+
+/** What an edit made: both documents, and each object part that has the property now. */
+interface Addition {
+  readonly before: Root;
+  readonly after: Root;
+  readonly name: string;
+  readonly field: Field;
+  readonly parts: ReadonlySet<ObjectPart>;
+}
+
+/** A shape inside another, and the steps to it. */
+interface Inner {
+  readonly shape: Shape;
+  readonly steps: readonly Step[];
+  /** Where it is put to another use than to accept a value, what that use is. */
+  readonly use?: string;
+}
+
+/** Every shape a shape holds. A new kind of shape does not compile until it is here. */
+function innerOf(shape: Shape): readonly Inner[] {
+  switch (shape.kind) {
+    case 'every':
+    case 'none':
+    case 'values':
+    case 'reference':
+    case 'reference-in-scope':
+      return [];
+    case 'by-kind': {
+      const { object: part, array } = shape.kinds;
+      return [
+        ...(part === undefined || part === 'any' ? [] : innerOfObject(part)),
+        ...(array === undefined || array === 'any' ? [] : innerOfArray(array)),
+      ];
+    }
+    case 'all':
+    case 'some':
+    case 'one':
+    case 'first':
+      return shape.of.map((one, index) => ({ shape: one, steps: [{ step: 'branch', index }] }));
+    case 'said':
+      return [{ shape: shape.of, steps: [] }];
+    case 'absent-becomes':
+      return [{ shape: shape.of, steps: [], use: 'a property of what has a default' }];
+    case 'not':
+      return [{ shape: shape.of, steps: [{ step: 'negated' }], use: 'a property of a negation' }];
+    case 'when':
+      return [
+        { shape: shape.test, steps: [{ step: 'test' }], use: 'a property of a condition' },
+        ...(shape.then ? [{ shape: shape.then, steps: [{ step: 'then' } as const] }] : []),
+        ...(shape.otherwise
+          ? [{ shape: shape.otherwise, steps: [{ step: 'otherwise' } as const] }]
+          : []),
+      ];
+    case 'rest-of': {
+      const { over, keys, items } = shape;
+      return [over, keys, items].flatMap((one) =>
+        one === undefined || one === 'dropped'
+          ? []
+          : [{ shape: one, steps: [], use: 'a property under a rule for what is left over' }],
+      );
+    }
+  }
+}
+
+function innerOfObject({ fields, patterns, names, rest }: ObjectPart): readonly Inner[] {
+  return [
+    ...[...(fields ?? [])].map(([name, { shape }]): Inner => ({
+      shape,
+      steps: [{ step: 'field', name }],
+    })),
+    ...(patterns ?? []).map(({ shape }) => ({ shape, steps: [] })),
+    ...(names ? [{ shape: names, steps: [] }] : []),
+    ...(typeof rest === 'object' ? [{ shape: rest, steps: [{ step: 'rest' } as const] }] : []),
+  ];
+}
+
+type ArrayPart = Exclude<
+  NonNullable<Extract<Shape, { readonly kind: 'by-kind' }>['kinds']['array']>,
+  'any'
+>;
+
+function innerOfArray({ positions, after, contains }: ArrayPart): readonly Inner[] {
+  return [
+    ...(positions ?? []).map((shape, index): Inner => ({
+      shape,
+      steps: [{ step: 'position', index }],
+    })),
+    ...(after === 'unstated' ? [] : [{ shape: after, steps: [{ step: 'after' } as const] }]),
+    ...(contains
+      ? [{ shape: contains.shape, steps: [], use: 'a property of items that are counted' }]
+      : []),
+  ];
+}
+
+/** One look through a document that has been edited. */
+class Answers {
+  readonly reasons: Reason[] = [];
+  readonly #addition: Addition;
+  readonly #documents: Documents;
+  /** The named schemas that have the property, or lead to one that has. */
+  readonly #reached: ReadonlySet<Defined<'shape'>>;
+  readonly #isReached = new Map<Shape, boolean>();
+  readonly #isAlike = new Map<Shape, boolean>();
+
+  constructor(addition: Addition) {
+    const { before, after, name } = addition;
+    this.#addition = addition;
+    this.#documents = {
+      before: lookIn(before),
+      after: lookIn(after),
+      added: name,
+    };
+    this.#reached = this.#reachedSchemas();
+  }
+
+  #targetOf(shape: Shape): Defined<'shape'> | undefined {
+    return (shape.kind === 'reference' || shape.kind === 'reference-in-scope') &&
+      shape.edge.target.state === 'resolved'
+      ? definitionAt(this.#addition.after, 'shape', shape.edge.target.to)
+      : undefined;
+  }
+
+  #hasPart(shape: Shape): boolean {
+    const part = shape.kind === 'by-kind' ? shape.kinds.object : undefined;
+    return part !== undefined && part !== 'any' && this.#addition.parts.has(part);
+  }
+
+  #reachedSchemas(): ReadonlySet<Defined<'shape'>> {
+    const usersOf = new Map<Defined<'shape'>, Defined<'shape'>[]>();
+    const waiting: Defined<'shape'>[] = [];
+    for (const one of this.#addition.after.definitions.shape) {
+      const inside = [one.is];
+      for (let shape = inside.pop(); shape !== undefined; shape = inside.pop()) {
+        const target = this.#targetOf(shape);
+        if (target !== undefined) {
+          usersOf.set(target, [...(usersOf.get(target) ?? []), one]);
+        }
+        if (this.#hasPart(shape)) {
+          waiting.push(one);
+        }
+        inside.push(...innerOf(shape).map((inner) => inner.shape));
+      }
+    }
+    const reached = new Set<Defined<'shape'>>();
+    for (let one = waiting.pop(); one !== undefined; one = waiting.pop()) {
+      if (!reached.has(one)) {
+        reached.add(one);
+        waiting.push(...(usersOf.get(one) ?? []));
+      }
+    }
+    return reached;
+  }
+
+  /** Whether the edit changed anything a shape holds or leads to. */
+  #reaches(shape: Shape): boolean {
+    const known = this.#isReached.get(shape);
+    if (known !== undefined) {
+      return known;
+    }
+    const target = this.#targetOf(shape);
+    const found =
+      (target !== undefined && this.#reached.has(target)) ||
+      this.#hasPart(shape) ||
+      innerOf(shape).some((inner) => this.#reaches(inner.shape));
+    this.#isReached.set(shape, found);
+    return found;
+  }
+
+  look(shape: Shape, at: ModelPlace): void {
+    if (!this.#reaches(shape)) {
+      return;
+    }
+    if (shape.kind === 'reference-in-scope') {
+      const capability = 'a property of a schema that depends on where it is used';
+      this.reasons.push({ kind: 'NOT-YET-BUILT', capability, at });
+    }
+    if (shape.kind === 'one' || shape.kind === 'first') {
+      this.#lookAtChoice(shape.of, at);
+    }
+    if (shape.kind === 'all') {
+      this.#lookAtConjunction(shape, at);
+    }
+    for (const { shape: inner, steps, use } of innerOf(shape)) {
+      const place = within(at, ...steps);
+      if (use === undefined) {
+        this.look(inner, place);
+      } else if (this.#reaches(inner)) {
+        this.reasons.push({ kind: 'NOT-YET-BUILT', capability: use, at: place });
+      }
+    }
+  }
+
+  #lookAtChoice(branches: readonly Shape[], at: ModelPlace): void {
+    branches.forEach((branch, index) => {
+      branches.slice(0, index).forEach((earlier, position) => {
+        if (!this.#isSafePair(earlier, branch)) {
+          this.reasons.push({ kind: 'MAY-MATCH-TWICE', at, branches: [position, index] });
+        }
+      });
+    });
+  }
+
+  #isSafePair(one: Shape, other: Shape): boolean {
+    return (
+      (!this.#reaches(one) && !this.#reaches(other)) ||
+      (this.#isAlikeIn(one) && this.#isAlikeIn(other)) ||
+      areApart(one, other, this.#documents)
+    );
+  }
+
+  /** A property that is now required must be one that every shape beside it accepts. */
+  #lookAtConjunction(shape: Shape, at: ModelPlace): void {
+    if (this.#addition.field.presence === 'required' && !this.#isAlikeIn(shape)) {
+      const capability = 'a required property of one of several shapes that must all hold';
+      this.reasons.push({ kind: 'NOT-YET-BUILT', capability, at });
+    }
+  }
+
+  /**
+   * Whether a shape refused every object with the property, and takes one now where it took
+   * it without: the second proof. It is so of a shape that takes no object, and of one made
+   * of such shapes. A shape that comes back to itself is not seen to be so.
+   */
+  #isAlikeIn(shape: Shape): boolean {
+    const known = this.#isAlike.get(shape);
+    if (known !== undefined) {
+      return known;
+    }
+    this.#isAlike.set(shape, false);
+    const found = this.#seenAlike(shape);
+    this.#isAlike.set(shape, found);
+    return found;
+  }
+
+  #seenAlike(shape: Shape): boolean {
+    switch (shape.kind) {
+      case 'none':
+        return true;
+      case 'values':
+        return shape.values.every(({ kind }) => kind !== 'object' && kind !== 'array');
+      case 'said':
+        return this.#isAlikeIn(shape.of);
+      case 'reference': {
+        const target = this.#targetOf(shape);
+        return target !== undefined && this.#isAlikeIn(target.is);
+      }
+      case 'some':
+      case 'one':
+      case 'first':
+        return shape.of.every((branch) => this.#isAlikeIn(branch));
+      case 'all': {
+        const says = shape.of.filter((branch) => !isDeepStrictEqual(branch, ANY_OBJECT));
+        return says.length > 0 && says.every((branch) => this.#isAlikeIn(branch));
+      }
+      case 'by-kind': {
+        const { object: part, array } = shape.kinds;
+        return (
+          (part === undefined ||
+            (part !== 'any' &&
+              this.#addition.parts.has(part) &&
+              (part.rest === 'unstated' || isClosed(part)))) &&
+          (array === undefined || (array !== 'any' && this.#areItemsAlike(array)))
+        );
+      }
+      default:
+        return false;
+    }
+  }
+
+  /** Items told distinct may be so by the property alone. */
+  #areItemsAlike({ positions, contains, distinct, after }: ArrayPart): boolean {
+    return (
+      positions === undefined &&
+      contains === undefined &&
+      distinct === undefined &&
+      after !== 'unstated' &&
+      this.#isAlikeIn(after)
+    );
+  }
+}
+
+/** Every place where the addition is not seen to leave the other answers as they were. */
+export function answersChanged(addition: Addition): readonly Reason[] {
+  const answers = new Answers(addition);
+  const { shape, media, parameter, header } = addition.after.definitions;
+  shape.forEach((one) => {
+    answers.look(one.is, placeOf(one));
+  });
+  media.forEach((one) => {
+    [one.is.whole, one.is.each].forEach((held) => {
+      if (held !== undefined) {
+        answers.look(held, placeOf(one));
+      }
+    });
+  });
+  [...parameter, ...header].forEach((one) => {
+    if (one.is.carried.by === 'shape') {
+      answers.look(one.is.carried.shape, placeOf(one));
+    }
+  });
+  return answers.reasons;
+}

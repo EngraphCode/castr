@@ -1,6 +1,7 @@
 /** Schemas that choose between others: any of them, or exactly one. */
 
 import type { Shape } from '../../model.js';
+import { atLeastOne } from '../../shapes.js';
 import type { Keywords } from './keywords.js';
 import { readObject } from './object.js';
 
@@ -21,9 +22,9 @@ function readBranches(schema: Keywords, [keyword, kind]: Choice): Shape | undefi
   if (branches?.items.length === 0) {
     return schema.invalid(branches, 'a choice has at least one branch');
   }
-  return (
-    branches && { kind, of: branches.items.flatMap((node) => schema.reading.schema(node) ?? []) }
-  );
+  // Where every branch is refused there is no shape here, and each refusal is already given.
+  const of = atLeastOne(branches?.items.flatMap((node) => schema.reading.schema(node) ?? []) ?? []);
+  return of && { kind, of };
 }
 
 /** What the schema says of a value besides its choice, where it states a type. */
@@ -48,6 +49,6 @@ export function readChoice(schema: Keywords): Shape | undefined {
     readBeside(schema),
     ...CHOICES.map((choice) => readBranches(schema, choice)),
   ].filter((shape) => shape !== undefined);
-  const [first, ...rest] = said;
-  return rest.length === 0 ? first : { kind: 'all', of: said };
+  const of = atLeastOne(said);
+  return of === undefined || of.length === 1 ? of?.[0] : { kind: 'all', of };
 }

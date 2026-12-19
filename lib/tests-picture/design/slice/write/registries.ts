@@ -11,6 +11,12 @@ import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootCarried, RootContent, UseOf } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
 import { printStatus } from '../grammar/status.js';
+import {
+  isIgnoredOfResponse,
+  isIgnoredParameter,
+  isSameParameter,
+  repeatedHeaders,
+} from '../headers.js';
 import { allOf, joined, mapped, notYetBuilt } from './refusal.js';
 import type { ModelPlace, Written } from './refusal.js';
 
@@ -133,17 +139,28 @@ export class RegistryWriter<T> {
       : mapped(written, this.#format.registry);
   }
 
+  /** As `#entries`, of headers: two names that differ only in case are one. */
+  #byHeader(entries: readonly Written<Entry<T>>[], at: ModelPlace): Written<T> {
+    const names = entries.flatMap((one) => (one.ok ? [one.value[0]] : []));
+    return repeatedHeaders(names).length > 0
+      ? notYetBuilt(at, 'addresses', 'two schemas of one name')
+      : this.#entries(entries, at);
+  }
+
   #parameters(operation: Defined<'operation'>): Written<T> {
     const at = placeOf(operation);
     const parameters = this.#parametersOf(operation);
     if (!parameters.ok) {
       return parameters;
     }
-    const locations = new Set(parameters.value.map(({ is }) => is.location));
+    const stated = parameters.value.filter(({ is }) => !isIgnoredParameter(is));
+    const locations = new Set(stated.map(({ is }) => is.location));
     const entries = [...locations].map((location) => {
-      const here = parameters.value.filter(({ is }) => is.location === location);
+      const here = stated.filter(({ is }) => is.location === location);
       const schemas = here.map((one) => under(one.is.name, this.#carried(one)));
-      return under(location, this.#entries(schemas, at));
+      const written =
+        location === 'header' ? this.#byHeader(schemas, at) : this.#entries(schemas, at);
+      return under(location, written);
     });
     return this.#entries(entries, at);
   }
@@ -161,8 +178,7 @@ export class RegistryWriter<T> {
       (own, shared) => [
         ...own,
         ...[...new Set(shared.flat())].filter(
-          ({ is }) =>
-            !own.some((one) => one.is.name === is.name && one.is.location === is.location),
+          ({ is }) => !own.some((one) => isSameParameter(one.is, is)),
         ),
       ],
     );
@@ -182,7 +198,7 @@ export class RegistryWriter<T> {
     write: (response: Defined<'response'>) => Written<T>,
   ): Written<T> {
     const at = placeOf(operation);
-    const entries = operation.is.responses.map(({ on, response }) => {
+    const entries = (operation.is.responses ?? []).map(({ on, response }) => {
       const part = this.#part('response', response, at);
       return under(printStatus(on), part.ok ? write(part.value) : part);
     });
@@ -191,11 +207,13 @@ export class RegistryWriter<T> {
 
   #headers(response: Defined<'response'>): Written<T> {
     const at = placeOf(response);
-    const entries = [...response.is.headers].map(([name, use]) => {
+    const entries = [...response.is.headers].flatMap(([name, use]) => {
       const part = this.#part('header', use, at);
-      return under(name, part.ok ? this.#carried(part.value) : part);
+      return isIgnoredOfResponse(name)
+        ? []
+        : [under(name, part.ok ? this.#carried(part.value) : part)];
     });
-    return this.#entries(entries, at);
+    return this.#byHeader(entries, at);
   }
 
   #contents(content: readonly RootContent[], at: ModelPlace): Written<T> {

@@ -163,3 +163,56 @@ describe('the members of an equivalence set are one value', () => {
     );
   });
 });
+
+/** A shape or a status, as a program that holds it: what the compiler objects to in it. */
+function objectionsTo(type: 'Shape' | 'Status' | 'Operation' | 'Api', value: string): number {
+  const from = type === 'Shape' || type === 'Status' ? './model.js' : './boundary.js';
+  return objections(
+    `import type { ${type} } from '${from}';\nexport const it: ${type} = ${value};`,
+  );
+}
+
+const TEXT = "{ kind: 'by-kind', kinds: { string: 'any' } }";
+const TITLED = `{ kind: 'said', said: { title: 'a' }, of: ${TEXT} }`;
+
+describe('a value with no meaning cannot be written down', () => {
+  it.each([100, 200, 599])('but the status %d can', (code) => {
+    expect(objectionsTo('Status', `{ status: 'code', code: ${String(code)} }`)).toBe(0);
+  });
+
+  it.each([-2.5, 0, 99, 200.5, 600])('the status %d', (code) => {
+    expect(objectionsTo('Status', `{ status: 'code', code: ${String(code)} }`)).toBeGreaterThan(0);
+  });
+});
+
+describe('a second form of a shape cannot be written down', () => {
+  it.each([
+    ['no value', "{ kind: 'none' }"],
+    ['a kind', TEXT],
+    ['a listed value', "{ kind: 'values', values: [{ kind: 'null' }] }"],
+    ['a choice', `{ kind: 'some', of: [${TEXT}] }`],
+    ['a shape of which something is said', TITLED],
+    [
+      'something said of a default',
+      `{ kind: 'said', said: { title: 'a' }, of: { kind: 'absent-becomes', of: ${TEXT}, value: { kind: 'null' }, checked: true } }`,
+    ],
+  ])('but the first can: %s', (_what, shape) => {
+    expect(objectionsTo('Shape', shape)).toBe(0);
+  });
+
+  it.each([
+    ['no value, as no kind', "{ kind: 'by-kind', kinds: {} }"],
+    ['no value, as no listed value', "{ kind: 'values', values: [] }"],
+    ['no value, as any of no shapes', "{ kind: 'some', of: [] }"],
+    ['no value, as one of no shapes', "{ kind: 'one', of: [] }"],
+    ['no value, as the first of no shapes', "{ kind: 'first', of: [] }"],
+    ['every value, as all of no shapes', "{ kind: 'all', of: [] }"],
+    ['a thing said of what something is said of', `{ kind: 'said', said: {}, of: ${TITLED} }`],
+    [
+      'a thing said under a default',
+      `{ kind: 'absent-becomes', of: ${TITLED}, value: { kind: 'null' }, checked: true }`,
+    ],
+  ])('%s', (_what, shape) => {
+    expect(objectionsTo('Shape', shape)).toBeGreaterThan(0);
+  });
+});

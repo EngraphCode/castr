@@ -19,7 +19,10 @@ export interface Field {
 export interface ObjectPart {
   readonly fields?: ReadonlyMap<string, Field>;
   readonly patterns?: readonly { readonly pattern: Pattern; readonly shape: Shape }[];
-  /** Keys that must be present. Naming a key here does not account for it. */
+  /**
+   * Keys that must be present and have no field: the presence of a field says it of a key
+   * that has one, and a key in both is a fault. Naming a key here does not account for it.
+   */
   readonly required?: ReadonlySet<string>;
   /** A shape every key must satisfy, as a string. A test. */
   readonly names?: Shape;

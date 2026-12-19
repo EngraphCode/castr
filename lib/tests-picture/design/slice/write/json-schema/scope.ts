@@ -4,7 +4,7 @@
 
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Shape } from '../../../model.js';
-import type { Look } from '../../branches.js';
+import type { Look } from '../../look.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 /** A schema of JSON Schema 2020-12 that is an object, as a value. */

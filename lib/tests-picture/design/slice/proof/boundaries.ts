@@ -55,6 +55,8 @@ export interface Stated {
   /** By where they are, and there by name. */
   readonly parameters: ReadonlyMap<string, ReadonlyMap<string, Carried>>;
   readonly body: { readonly required: boolean; readonly content: Content } | undefined;
+  /** Whether it states its responses at all. One that does not has no statuses. */
+  readonly statesResponses: boolean;
   readonly statuses: ReadonlyMap<string, Answer>;
   /** Any one of these, and all the schemes of that one. */
   readonly security: readonly ReadonlyMap<string, unknown>[];
@@ -239,6 +241,7 @@ export function walk(document: unknown): readonly Stated[] {
     name: textAt(operation, 'operationId'),
     parameters: parametersOf(at(operation, 'parameters'), at(item, 'parameters')),
     body: bodyOf(at(operation, 'requestBody'), named),
+    statesResponses: at(operation, 'responses') !== undefined,
     statuses: new Map(
       entriesOf(at(operation, 'responses')).map(([key, one]) => [key, answerOf(one, named)]),
     ),
@@ -260,13 +263,14 @@ export function walk(document: unknown): readonly Stated[] {
 export function inEndpoints(endpoints: readonly Endpoint[]): Output {
   return {
     seen: endpoints.map((one) => ({ name: one.name ?? '', facts: factsOf(one) })),
-    expected: ({ path, method, parameters, body, statuses, security }) => ({
+    expected: ({ path, method, parameters, body, statesResponses, statuses, security }) => ({
       path,
       method,
       parameters,
       security,
       variables: new Set(parameters.get('path')?.keys()),
       body: body && { required: body.required, content: new Set(body.content.keys()) },
+      statesResponses,
       statuses: mapped(statuses, ({ content, headers }) => ({
         content: new Set(content.keys()),
         headers,
@@ -303,8 +307,9 @@ function factsOf({
       ]),
     ),
     body: body && { required: body.required, content: new Set(body.content) },
+    statesResponses: responses !== undefined,
     statuses: mapOf(
-      responses.map(({ status, content, headers }) => [
+      (responses ?? []).map(({ status, content, headers }) => [
         status,
         {
           content: new Set(content),

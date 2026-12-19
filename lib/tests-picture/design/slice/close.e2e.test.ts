@@ -36,7 +36,7 @@ import {
   ref,
 } from '../build.js';
 import { constantOf } from '../exact.js';
-import type { ObjectPart, Shape } from '../model.js';
+import type { AtLeastOne, ObjectPart, Shape } from '../model.js';
 import type { Root } from '../root.js';
 
 import { closeObjects } from './close.js';
@@ -272,8 +272,8 @@ describe('where each answer is given', () => {
   });
   const loose = (...keys: string[]): Shape => object(part(keys));
   const strict = (...keys: string[]): Shape => object({ ...part(keys), rest: NONE });
-  const one = (...of: Shape[]): Shape => ({ kind: 'one', of });
-  const some = (...of: Shape[]): Shape => ({ kind: 'some', of });
+  const one = (...of: AtLeastOne<Shape>): Shape => ({ kind: 'one', of });
+  const some = (...of: AtLeastOne<Shape>): Shape => ({ kind: 'some', of });
   const tag = (value: string, more: Partial<ObjectPart> = {}): Shape =>
     object({
       ...more,

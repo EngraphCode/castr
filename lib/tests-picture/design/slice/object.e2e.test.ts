@@ -10,7 +10,7 @@ import { factory, isCallExpression, isPropertyAccessExpression } from 'typescrip
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { NONE, STRING, array, at, fields, named, object, ref } from '../build.js';
-import type { Shape } from '../model.js';
+import type { AtLeastOne, Shape } from '../model.js';
 import { faultsIn } from '../root.js';
 import type { Root } from '../root.js';
 
@@ -207,7 +207,7 @@ describe('what closing an object says', () => {
       : result.error.map(({ kind, at: { definition, steps } }) => [kind, definition, steps]);
   }
 
-  const one = (...of: Shape[]): Shape => ({ kind: 'one', of });
+  const one = (...of: AtLeastOne<Shape>): Shape => ({ kind: 'one', of });
   const stated = object({ fields: fields({ a: STRING }), rest: NONE });
   const wider = object({ fields: fields({ a: STRING, b: STRING }), rest: NONE });
   const open = object({ fields: fields({ a: STRING }) });

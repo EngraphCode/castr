@@ -490,6 +490,33 @@ describe('a document that does not hold together says each way it does not', () 
   });
 });
 
+describe('a key that must be present, said beside a field of that key', () => {
+  const twice = object({ fields: fields({ a: STRING, b: STRING }), required: new Set(['a', 'c']) });
+  const fault = { fault: 'required beside its field', key: 'a' };
+  const resources = [{ id: DOCUMENT, dynamicAnchors: NOTHING }];
+
+  it.each<[string, Kind, Partial<Definitions>]>([
+    ['a schema', 'shape', { shape: one<'shape'>(twice) }],
+    ['a schema inside another', 'shape', { shape: one<'shape'>({ kind: 'not', of: twice }) }],
+    [
+      'a parameter or a header',
+      'header',
+      { header: one<'header'>({ ...CARRIER, carried: byShape(twice) }) },
+    ],
+    ['a media type', 'media', { media: one<'media'>({ ...MEDIA, each: twice }) }],
+  ])('is a fault in %s', (_name, kind, definitions) => {
+    expect(faultsIn({ ...root(definitions), resources })).toEqual([
+      { ...fault, kind, id: at(named('held')) },
+    ]);
+  });
+
+  it('is none where the key has no field', () => {
+    const shape = one<'shape'>(object({ fields: fields({ a: STRING }), required: new Set(['c']) }));
+
+    expect(faultsIn({ ...root({ shape }), resources })).toEqual([]);
+  });
+});
+
 describe('a server whose own text is not its parts', () => {
   const other = {
     template: 'https://a',

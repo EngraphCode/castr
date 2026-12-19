@@ -10,6 +10,7 @@ import type { DefinitionId, Shape } from '../../../model.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root } from '../../../root.js';
 import { callMethod, constant, generatedName, objectNode } from '../../tree.js';
+import { allBefore, referredToBy } from '../../referred.js';
 import { mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -60,8 +61,19 @@ export class DefinitionWriter implements Scope, Format<Expression> {
     return name;
   };
 
+  /** Declares a definition, after whatever it refers to and whatever those refer to. */
   #declare(definition: Defined<'shape'>): Written<Identifier> {
-    this.#met.set(definition, 'being written');
+    const before = allBefore(
+      definition,
+      ({ is }) => referredToBy(is).flatMap((to) => definitionAt(this.#root, 'shape', to) ?? []),
+      (one) => this.#met.has(one),
+    );
+    [...before, definition].forEach((one) => this.#met.set(one, 'being written'));
+    before.forEach((one) => this.#write(one));
+    return this.#write(definition);
+  }
+
+  #write(definition: Defined<'shape'>): Written<Identifier> {
     const at: ModelPlace = { definition: definition.id, steps: [] };
     // A schema that only refers to another is a schema of its own, as Zod's `clone` is:
     // were it the same object, a reference to the one would be a reference to the other.

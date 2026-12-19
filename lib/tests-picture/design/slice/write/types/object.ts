@@ -13,10 +13,32 @@ import type { TypeElement, TypeNode } from 'typescript';
 import { STRING } from '../../../build.js';
 import type { Field, ObjectPart, Shape } from '../../../model.js';
 import { identifier, property } from '../../tree.js';
-import { allOf, joined, mapped, notYetBuilt, refuseOthers, within } from '../refusal.js';
+import {
+  allOf,
+  joined,
+  mapped,
+  notYetBuilt,
+  refuseOthers,
+  unexpressible,
+  within,
+} from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 import type { Scope } from './scope.js';
+
+/**
+ * The keys TypeScript takes every object to have, `{}` among them. One that is optional has
+ * no type: an object without it is refused, for what it inherits is not of the key's type.
+ */
+const INHERITED: ReadonlySet<string> = new Set([
+  'constructor',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  'toLocaleString',
+  'toString',
+  'valueOf',
+]);
 
 function writeField(
   name: string,
@@ -24,9 +46,10 @@ function writeField(
   at: ModelPlace,
   scope: Scope,
 ): Written<TypeElement> {
-  return mapped(scope.write(shape, within(at, { step: 'field', name })), (type) =>
-    property(name, type, presence),
-  );
+  const place = within(at, { step: 'field', name });
+  return presence === 'optional' && INHERITED.has(name)
+    ? unexpressible(place, 'objects', 'TypeScript finds in every object a key that it inherits')
+    : mapped(scope.write(shape, place), (type) => property(name, type, presence));
 }
 
 /** The shape every key must satisfy, unless it is `string`, which every key is (SPEC-G-5). */

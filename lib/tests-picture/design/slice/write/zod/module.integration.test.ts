@@ -11,19 +11,20 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NONE, STRING, array, at, fields, named, object, ref } from '../../../build.js';
 import { NOTHING, on, range } from '../../../build-boundary.js';
 import { constantOf, exact } from '../../../exact.js';
-import type { ObjectPart, Shape, Step } from '../../../model.js';
+import type { AtLeastOne, Bare, ObjectPart, Shape, Step } from '../../../model.js';
+import { eachOf } from '../../../shapes.js';
 
 import type { WriterRefusal } from '../refusal.js';
 
 import { document, folderOf, held, loadFrom, printed, schemaAt, use } from './by-hand.js';
 import { writeZodModule } from './module.js';
 
-function closed(shapes: Record<string, Shape>, required: readonly string[] = []): Shape {
+function closed(shapes: Record<string, Shape>, required: readonly string[] = []): Bare {
   return object({ fields: fields(shapes, required), rest: NONE });
 }
 
-function listed(...values: string[]): Shape {
-  return { kind: 'values', values: values.map((value) => constantOf(value)) };
+function listed(...values: AtLeastOne<string>): Shape {
+  return { kind: 'values', values: eachOf(values, constantOf) };
 }
 
 const ISSUE = { message: 'a "quoted"\nline' };

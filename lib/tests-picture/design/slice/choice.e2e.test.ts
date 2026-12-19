@@ -11,7 +11,7 @@ import { factory, isUnionTypeNode } from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { NONE, ROOT, STRING, all, at, fields, named, object, ref } from '../build.js';
-import type { Shape } from '../model.js';
+import type { AtLeastOne, Shape } from '../model.js';
 
 import {
   MODES,
@@ -135,7 +135,7 @@ describe('what the reader refuses of a choice, where it stands', () => {
 
 describe('what both writers refuse of a choice, where it stands', () => {
   const branch = (index: number) => ({ step: 'branch', index });
-  const one = (...of: Shape[]): Shape => ({ kind: 'one', of });
+  const one = (...of: AtLeastOne<Shape>): Shape => ({ kind: 'one', of });
   const closed = (key: string): Shape => object({ fields: fields({ [key]: STRING }), rest: NONE });
   const unstated = object({ fields: fields({ a: STRING }) });
   const { root } = compileSchemas({ x: { type: 'string' } });
@@ -147,7 +147,6 @@ describe('what both writers refuse of a choice, where it stands', () => {
     ['the first of several', { kind: 'first', of: [STRING] }, []],
     ['a negation', { kind: 'not', of: STRING }, []],
     ['a condition', { kind: 'when', test: STRING }, []],
-    ['no branches', one(), []],
     ['a branch that leaves its keys unstated', one(closed('a'), unstated), [branch(1)]],
     [
       'an annotated branch that leaves its keys unstated',

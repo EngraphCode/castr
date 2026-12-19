@@ -6,17 +6,24 @@ import type { Keywords } from './keywords.js';
 
 type Fields = ReadonlyMap<string, Field>;
 
-/** The keys that must be present. Each must have a schema of its own. */
+/**
+ * The keys that must be present. Each must have a schema of its own, and is stated once:
+ * "Elements of this array, if any, MUST be strings, and MUST be unique" (JSON Schema
+ * Validation, section 6.5.3).
+ */
 function readRequired(schema: Keywords, properties: ReadonlyMap<string, unknown>): Set<string> {
   const required = new Set<string>();
   for (const node of schema.takeOf('required', 'array')?.items ?? []) {
     const key = schema.expect(node, 'string');
-    if (key !== undefined && !properties.has(key.value)) {
+    if (key === undefined) {
+      continue;
+    }
+    if (required.has(key.value)) {
+      schema.invalid(key, 'a key is required that is required before it');
+    } else if (!properties.has(key.value)) {
       schema.unbuilt(key, 'required keys with no schema', 'no property has this name');
     }
-    if (key !== undefined) {
-      required.add(key.value);
-    }
+    required.add(key.value);
   }
   return required;
 }

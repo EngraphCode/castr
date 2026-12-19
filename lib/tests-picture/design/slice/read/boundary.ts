@@ -6,7 +6,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Method, Shape, TemplatePart } from '../../model.js';
-import type { Root, RootApi, UseOf } from '../../root.js';
+import type { RootPath, UseOf } from '../../root.js';
 
 import { readApi, readDocumentFields, readSecurity, readTagUsed } from './boundary-api.js';
 import { kindOfPathsKey } from '../grammar/path-template.js';
@@ -15,7 +15,7 @@ import { VERSIONS_3_1 } from '../openapi-versions.js';
 import { readBody, readParameters, readResponses } from './boundary-operation.js';
 import type { Parameters } from './boundary-operation.js';
 import { NO_EXTENSIONS, Reading, membersOf } from './reading.js';
-import type { Place } from './reading.js';
+import type { DocumentRoot, Place } from './reading.js';
 import { notRead, notYetBuilt } from './source.js';
 import type { Read, SourceNode } from './source.js';
 
@@ -73,10 +73,7 @@ function nameOf({ node }: AtMethod): string | undefined {
   return id?.kind === 'string' ? id.value : undefined;
 }
 
-function readPath(
-  reading: Reading,
-  { address, item, operations }: AtPath,
-): RootApi['paths'][number] | undefined {
+function readPath(reading: Reading, { address, item, operations }: AtPath): RootPath | undefined {
   const kind = kindOfPathsKey(address);
   if (kind === 'extension') {
     reading.owed(item, 'a field of the paths', address);
@@ -144,6 +141,7 @@ function readOperationAt(
   const name = members.get('operationId');
   const body = members.get('requestBody');
   const security = readSecurity(reading, members.get('security'));
+  const responses = members.get('responses');
   const own = readParameters(reading, members.get('parameters'), place);
   refuseOthers(reading, own, variables);
   // One that was not read may be the one that is missing.
@@ -158,7 +156,7 @@ function readOperationAt(
     tags: reading.items(members.get('tags')).map((tag) => readTagUsed(reading, tag)),
     parameters: own.uses,
     ...(body === undefined ? {} : { body: readBody(reading, body, place) }),
-    responses: readResponses(reading, members.get('responses'), place),
+    ...(responses === undefined ? {} : { responses: readResponses(reading, responses, place) }),
     callbacks: new Map(),
     deprecated: false,
     ...(security === undefined ? {} : { security }),
@@ -171,10 +169,13 @@ function refuseSameNames(reading: Reading, paths: readonly AtPath[]): void {
   const names = new Set<string>();
   for (const operation of paths.flatMap((one) => one.operations)) {
     const name = nameOf(operation);
-    if (name !== undefined && names.has(name)) {
+    if (name === undefined) {
+      continue;
+    }
+    if (names.has(name)) {
       reading.invalid(operation.node, 'an operation has the name of another');
     }
-    names.add(name ?? '');
+    names.add(name);
   }
 }
 
@@ -184,7 +185,11 @@ function hierarchyOf(path: readonly TemplatePart[]): readonly (string | null)[] 
 }
 
 /** Refuses each path that differs from one before it only in what its variables are called. */
-function refuseSamePaths(reading: Reading, paths: readonly AtPath[], read: RootApi['paths']): void {
+function refuseSamePaths(
+  reading: Reading,
+  paths: readonly AtPath[],
+  read: readonly RootPath[],
+): void {
   for (const [index, { path, template }] of read.entries()) {
     const same = read.findIndex((one) =>
       isDeepStrictEqual(hierarchyOf(one.path), hierarchyOf(path)),
@@ -217,20 +222,24 @@ function readPaths(
   document: SourceNode,
   readShape: ReadShape,
   paths: readonly AtPath[],
-): Read<Root> {
+): Read<DocumentRoot> {
   const version = versionOf(document);
   if (!version.ok) {
     return version;
   }
   const reading = new Reading(readShape);
   const fields = readDocumentFields(reading, document);
+  const stated = fields.members.get('paths');
   // Refuses paths that are not an object: `paths` holds none of them.
-  reading.members(fields.members.get('paths'));
+  reading.members(stated);
   const said = readApi(reading, fields);
   refuseSameNames(reading, paths);
   const read = paths.flatMap((one) => readPath(reading, one) ?? []);
   refuseSamePaths(reading, paths, read);
-  return reading.result({ entry: 'api', api: { ...said, paths: read } }, version.value);
+  return reading.result(
+    { entry: 'api', api: { ...said, ...(stated && { paths: read }) } },
+    version.value,
+  );
 }
 
 /**
@@ -239,7 +248,7 @@ function readPaths(
  * one is defined under its name in the document, where a reference to it points: `faultsIn`
  * finds one that points nowhere, and a caller asks it.
  */
-export function readDocument(document: SourceNode, readShape: ReadShape): Read<Root> {
+export function readDocument(document: SourceNode, readShape: ReadShape): Read<DocumentRoot> {
   return readPaths(document, readShape, pathsIn(membersOf(document).get('paths')));
 }
 
@@ -251,7 +260,7 @@ export function readOperation(
   document: SourceNode,
   name: string,
   readShape: ReadShape,
-): Read<Root> {
+): Read<DocumentRoot> {
   const paths = membersOf(document).get('paths');
   const found = pathsIn(paths).flatMap((path) => {
     const operations = path.operations.filter((one) => nameOf(one) === name);

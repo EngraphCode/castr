@@ -5,38 +5,38 @@
  * produced, which keys and items are accounted for at each place, and whether an object
  * part that describes a value accepted it. The rules do not claim that any two shapes
  * accepting the same values become one value.
+ *
+ * A key that must be present is said once: by its field where it has one.
  */
 
 import { isDeepStrictEqual } from 'node:util';
 
+import { EVERY, NONE, ANY } from './build.js';
 import type { ArrayPart, ByKind, ObjectPart, RestShape, Shape } from './model.js';
 
-const EVERY: Shape = { kind: 'every' };
-const NONE: Shape = { kind: 'none' };
-const ANY: ByKind = {
-  null: 'any',
-  boolean: 'any',
-  number: 'any',
-  string: 'any',
-  array: 'any',
-  object: 'any',
-};
+import { atLeastOne, defaulting, eachOf, ofKinds, saying } from './shapes.js';
+
 const KINDS = ['null', 'boolean', 'number', 'string', 'array', 'object'] as const;
 
 function rest(shape: RestShape | 'unstated'): RestShape | 'unstated' {
   return shape === 'dropped' || shape === 'unstated' ? shape : canonical(shape);
 }
 
-function objectPart(part: ObjectPart): ObjectPart {
+function objectPart({ required, ...part }: ObjectPart): ObjectPart {
+  const apart = new Set([...(required ?? [])].filter((key) => part.fields?.has(key) !== true));
   return {
     ...part,
+    ...(apart.size === 0 ? {} : { required: apart }),
     ...(part.fields === undefined
       ? {}
       : {
           fields: new Map(
             [...part.fields].map(([name, field]) => [
               name,
-              { ...field, shape: canonical(field.shape) },
+              {
+                presence: required?.has(name) === true ? 'required' : field.presence,
+                shape: canonical(field.shape),
+              },
             ]),
           ),
         }),
@@ -79,7 +79,7 @@ function byKind(kinds: ByKind): Shape {
       ? {}
       : { object: objectPart(kinds.object) }),
   };
-  return KINDS.every((kind) => made[kind] === 'any') ? EVERY : { kind: 'by-kind', kinds: made };
+  return KINDS.every((kind) => made[kind] === 'any') ? EVERY : ofKinds(made);
 }
 
 function all(shape: Extract<Shape, { kind: 'all' }>): Shape {
@@ -89,11 +89,11 @@ function all(shape: Extract<Shape, { kind: 'all' }>): Shape {
       branch.kind === 'all' && branch.unknownKeys === shape.unknownKeys ? branch.of : [branch],
     )
     .filter((branch) => branch.kind !== 'every');
-  const [only] = branches;
-  if (only === undefined) {
+  const of = atLeastOne(branches);
+  if (of === undefined) {
     return EVERY;
   }
-  return branches.length === 1 ? only : { ...shape, of: branches };
+  return of.length === 1 ? of[0] : { ...shape, of };
 }
 
 function disjointKinds(branches: readonly Shape[]): ByKind | undefined {
@@ -111,10 +111,9 @@ function disjointKinds(branches: readonly Shape[]): ByKind | undefined {
 }
 
 function choice(shape: Extract<Shape, { kind: 'some' | 'one' | 'first' }>): Shape {
-  const branches = shape.of.map((branch) => canonical(branch));
-  const [only] = branches;
-  if (only !== undefined && branches.length === 1) {
-    return only;
+  const branches = eachOf(shape.of, canonical);
+  if (branches.length === 1) {
+    return branches[0];
   }
   const merged = shape.kind === 'first' ? undefined : disjointKinds(branches);
   return merged === undefined ? { ...shape, of: branches } : byKind(merged);
@@ -220,8 +219,9 @@ export function canonical(shape: Shape): Shape {
     case 'rest-of':
       return restOf(shape);
     case 'absent-becomes':
+      return defaulting(shape, canonical(shape.of));
     case 'said':
-      return { ...shape, of: canonical(shape.of) };
+      return saying(shape.said, canonical(shape.of));
     case 'every':
     case 'none':
     case 'values':

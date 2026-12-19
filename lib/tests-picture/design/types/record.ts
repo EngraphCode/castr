@@ -2,6 +2,8 @@
  * What was read beside the meaning.
  */
 
+import type { Place } from '../slice/read/source.js';
+
 import type { DefinitionId } from './identity.js';
 
 /** How a source spelt one reference: in which definition, to which, and in what words. */
@@ -28,4 +30,13 @@ export interface Unsaid {
     | 'reserved'
     | 'media-ranges';
   readonly from: 'the text' | 'another fact of the part' | 'the shape it applies to';
+}
+
+/** A definition its format has a reader ignore: its name, and where its source has it. */
+export interface Ignored {
+  readonly name: string;
+  readonly place: Place;
+  readonly why:
+    | 'a parameter of a header that other fields describe'
+    | 'a header of a response that its content describes';
 }

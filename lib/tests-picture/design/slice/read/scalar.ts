@@ -4,6 +4,7 @@
  */
 
 import type { ByKind, Constant, NumberPart, Shape, StringPart } from '../../model.js';
+import { ofKinds, ofValues } from '../../shapes.js';
 import type { Keywords } from './keywords.js';
 import type { SourceNode } from './source.js';
 
@@ -100,10 +101,8 @@ export function readScalar(schema: Keywords): Shape | undefined {
         );
   }
   if (schema.peek('const') === undefined && schema.peek('enum') === undefined) {
-    return { kind: 'by-kind', kinds: readKinds(schema, types) };
+    return ofKinds(readKinds(schema, types));
   }
   const listed = listedIn(schema);
-  return (
-    listed && { kind: 'values', values: listed.flatMap((node) => textIn(schema, types, node)) }
-  );
+  return listed && ofValues(listed.flatMap((node) => textIn(schema, types, node)));
 }

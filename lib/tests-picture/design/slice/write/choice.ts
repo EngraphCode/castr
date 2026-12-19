@@ -67,9 +67,6 @@ function writeBranches<T>(
   at: ModelPlace,
   write: WriteBranch<T>,
 ): Written<WrittenChoice<T>> {
-  if (of.length === 0) {
-    return notYetBuilt(at, 'choices', 'there is no branch to choose');
-  }
   const written = of.map((branch, index) => {
     const place = within(at, { step: 'branch', index });
     return leavesKeysUnstated(branch)

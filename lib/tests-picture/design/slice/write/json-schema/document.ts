@@ -6,8 +6,8 @@
  * gives several with one set of definitions, for a caller's own root.
  */
 
-import { definitionAt } from '../../../root.js';
 import type { Root } from '../../../root.js';
+import { lookIn } from '../../look.js';
 import type { Result } from '../../read/source.js';
 import { mapped } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -73,7 +73,7 @@ class SchemaFormat implements Format<Node> {
     const uses = new Set<string>();
     const schema = writeSchema(shape, at, {
       target: 'json-schema',
-      look: (to) => definitionAt(this.#root, 'shape', to)?.is,
+      look: lookIn(this.#root),
       refer: (to, from) =>
         mapped(
           writeReference(this.#root, to, from, (name) => ['$defs', name]),
@@ -126,16 +126,20 @@ function definitionsOf(
   schemas: readonly Referring[],
 ): Readonly<Record<string, JsonSchema>> {
   const used = new Map<string, JsonSchema>();
-  const follow = ({ uses }: Referring): void => {
-    for (const name of uses) {
-      const definition = definitions.get(name);
-      if (definition !== undefined && !used.has(name)) {
-        used.set(name, definition.schema);
-        follow(definition);
-      }
+  // The names still to follow, of each schema on the way here: one may be very far down.
+  const open = [...schemas].reverse().map(({ uses }) => uses.values());
+  for (let names = open.at(-1); names !== undefined; names = open.at(-1)) {
+    const { value: name } = names.next();
+    if (name === undefined) {
+      open.pop();
+      continue;
     }
-  };
-  schemas.forEach(follow);
+    const definition = definitions.get(name);
+    if (definition !== undefined && !used.has(name)) {
+      used.set(name, definition.schema);
+      open.push(definition.uses.values());
+    }
+  }
   return Object.fromEntries(used);
 }
 
