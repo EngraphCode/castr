@@ -6,11 +6,7 @@ const NODE = '/versions/node/bin/node';
 const HOME = '/account';
 
 function resolveAmong(present: readonly string[]): string {
-  return resolveTrustedPnpm({
-    exists: (candidate) => present.includes(candidate),
-    nodePath: NODE,
-    homeDirectory: HOME,
-  });
+  return resolveTrustedPnpm((candidate) => present.includes(candidate), NODE, HOME);
 }
 
 describe('resolveTrustedPnpm', () => {

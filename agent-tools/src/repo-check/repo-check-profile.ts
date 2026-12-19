@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { writeErrorLine } from '../core/terminal-output.js';
+import { resolveTrustedGit } from '../core/trusted-git.js';
+import { resolveTrustedPnpm } from '../core/trusted-pnpm.js';
 
 export type {
   RepoCheckCommandResult,
@@ -15,6 +17,7 @@ export type {
 } from './repo-check-types.js';
 
 import type {
+  RepoCheckCommand,
   RepoCheckRuntime,
   CheckProfileFailurePhase,
   PostTurboGateStatus,
@@ -22,9 +25,18 @@ import type {
   CheckProfileArtifact,
 } from './repo-check-types.js';
 
-export function runInheritedProcess(command: string, args: readonly string[]): Promise<number> {
+const trustedPaths: Readonly<Record<RepoCheckCommand, () => string>> = {
+  git: () => resolveTrustedGit(),
+  pnpm: () => resolveTrustedPnpm(),
+};
+
+export async function runInheritedProcess(
+  command: RepoCheckCommand,
+  args: readonly string[],
+): Promise<number> {
+  const binary = trustedPaths[command]();
   return new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'inherit' });
+    const child = spawn(binary, args, { stdio: 'inherit' });
     child.on('close', (code) => resolve(code ?? 1));
     child.on('error', (error) => {
       writeErrorLine(`${command}: ${error.message}`);
@@ -34,10 +46,13 @@ export function runInheritedProcess(command: string, args: readonly string[]): P
 }
 
 export function runCapturedProcess(
-  command: string,
+  command: RepoCheckCommand,
   args: readonly string[],
 ): SpawnSyncReturns<string> {
-  return spawnSync(command, args, { encoding: 'utf8', maxBuffer: 1024 * 1024 * 50 });
+  return spawnSync(trustedPaths[command](), args, {
+    encoding: 'utf8',
+    maxBuffer: 1024 * 1024 * 50,
+  });
 }
 
 export const defaultRuntime: RepoCheckRuntime = {

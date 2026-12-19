@@ -4,9 +4,12 @@ export interface RepoCheckCommandResult {
   readonly stderr: string;
 }
 
+/** The commands repo-check starts, by name; the runtime finds each one's trusted absolute path. */
+export type RepoCheckCommand = 'git' | 'pnpm';
+
 export interface RepoCheckRuntime {
-  runInherited(command: string, args: readonly string[]): Promise<number>;
-  runCaptured(command: string, args: readonly string[]): RepoCheckCommandResult;
+  runInherited(command: RepoCheckCommand, args: readonly string[]): Promise<number>;
+  runCaptured(command: RepoCheckCommand, args: readonly string[]): RepoCheckCommandResult;
 }
 
 export type CheckProfileFailurePhase =

@@ -49,6 +49,7 @@
 import { fileURLToPath } from 'node:url';
 
 import { runInheritedProcess } from '../commit-queue/process.js';
+import { resolveTrustedPnpm } from '../core/trusted-pnpm.js';
 
 const ADVISORY_BANNER = '[ADVISORY ONLY — NOT A COMMIT GATE]';
 
@@ -141,22 +142,23 @@ async function main(forwardedArgs: readonly string[]): Promise<number> {
     'A non-zero exit is information for the agent to read and route. It is NEVER a commit verdict, NEVER licence to propose --no-verify, and NEVER licence to construct a doctrinal-collision framing. See PDR-053 and ADR-176.\n\n',
   );
 
+  const pnpm = resolveTrustedPnpm();
   const result = await runCommitSkillAdvisories({
     fitnessCheck: async () =>
       runInheritedProcess({
-        command: 'pnpm',
+        command: pnpm,
         args: ['practice:fitness:strict-hard'],
         cwd: repoRoot,
       }),
     vocabularyCheck: async () =>
       runInheritedProcess({
-        command: 'pnpm',
+        command: pnpm,
         args: ['practice:vocabulary'],
         cwd: repoRoot,
       }),
     messageCheck: async () =>
       runInheritedProcess({
-        command: 'pnpm',
+        command: pnpm,
         args: ['agent-tools:check-commit-message', ...forwardedArgs],
         cwd: repoRoot,
       }),

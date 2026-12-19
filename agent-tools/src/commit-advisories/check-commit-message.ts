@@ -17,8 +17,10 @@
  *
  * Exit codes:
  *   0  message conforms to the active commitlint config
- *   1  message violates the active commitlint config
- *   2  invalid usage / unreadable input / commitlint could not be run
+ *   1  message violates the active commitlint config (one with no rules
+ *      refuses every message)
+ *   2  no verdict: invalid usage, unreadable input, or commitlint could not be
+ *      run or could not load its config
  *
  * The TypeScript port of the former `scripts/check-commit-message.sh`,
  * promoted to `src/` under ADR-168 §3 (workspace scripts are TypeScript) and
@@ -34,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 
 import { resolveTrustedGit } from '../core/trusted-git.js';
 
-import { commitlintCommand } from './commitlint-command.js';
+import { commitlintCommand, exitCodeForCommitlintStatus } from './commitlint-command.js';
 
 const USAGE = `Usage: pnpm agent-tools:check-commit-message [-m <msg>]... [-F <file>]
 
@@ -50,7 +52,8 @@ Message intake (mirrors \`git commit\`):
 \`-m\` and \`-F\` are mutually exclusive (matches \`git commit\`).
 
 Exit codes:
-  0  conforms; 1  violates; 2  invalid usage, or commitlint could not be run.`;
+  0  conforms; 1  violates; 2  no verdict: invalid usage, or commitlint could
+  not be run or could not load its config.`;
 
 /** Parsed command-line intent, or a usage error to report on stderr. */
 export type ParsedArgs =
@@ -188,7 +191,7 @@ function runCommitlint(message: string): number {
       env: { ...process.env, PATH: searchPath },
       stdio: 'inherit',
     });
-    return result.status ?? 2;
+    return exitCodeForCommitlintStatus(result.status);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

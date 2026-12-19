@@ -26,41 +26,28 @@ const SYSTEM_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'] as const
 /** pnpm's standard homes on macOS and Linux, relative to the account's home directory. */
 const PNPM_HOMES = ['Library/pnpm', '.local/share/pnpm'] as const;
 
-/** Seams of {@link resolveTrustedPnpm}, injectable so each place is provable on any host. */
-export interface TrustedPnpmOptions {
-  /** Existence probe. */
-  readonly exists: PathExists;
-  /** Absolute path of the running node. */
-  readonly nodePath: string;
-  /** The account's home directory. */
-  readonly homeDirectory: string;
-}
-
 /**
  * Resolve the absolute path to `pnpm` from the fixed places its installers use.
  *
- * @param options - Existence probe, node path and home directory; defaults to this process's own.
+ * @param exists - Existence probe; defaults to `node:fs` `existsSync`.
+ * @param nodePath - Absolute path of the node to look beside; defaults to the running one.
+ * @param homeDirectory - The account's home directory; defaults to the account database's.
  * @returns The absolute path to a trusted `pnpm` binary.
  * @throws when no `pnpm` exists in any of them, naming the places searched and the remedy.
  */
 export function resolveTrustedPnpm(
-  options: TrustedPnpmOptions = {
-    exists: existsSync,
-    nodePath: execPath,
-    homeDirectory: userInfo().homedir,
-  },
+  exists: PathExists = existsSync,
+  nodePath: string = execPath,
+  homeDirectory: string = userInfo().homedir,
 ): string {
   const directories = [
-    dirname(options.nodePath),
+    dirname(nodePath),
     ...SYSTEM_DIRS,
-    ...PNPM_HOMES.flatMap((home) => [
-      join(options.homeDirectory, home, 'bin'),
-      join(options.homeDirectory, home),
-    ]),
+    ...PNPM_HOMES.flatMap((home) => [join(homeDirectory, home, 'bin'), join(homeDirectory, home)]),
   ];
   const found = directories
     .map((directory) => join(directory, 'pnpm'))
-    .find((candidate) => options.exists(candidate));
+    .find((candidate) => exists(candidate));
   if (found === undefined) {
     throw new Error(
       `No trusted pnpm binary found. Searched: ${directories.join(', ')}. ` +
