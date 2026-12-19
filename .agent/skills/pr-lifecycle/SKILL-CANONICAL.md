@@ -131,8 +131,9 @@ surfaces. Partial reads produce false "no problems" verdicts:
    20-second `install` failure cascades into skipped builds — fix the root,
    not the echoes.
 4. **Server-side ruleset findings** — castr's branch ruleset enforces
-   `code_scanning` (CodeQL default setup), `code_quality`, and
-   `code_coverage` beyond the required check. When one blocks, pull the ACTUAL
+   `code_scanning` (CodeQL default setup) beyond the required check. Coverage
+   is inside that check: `pnpm test:coverage` fails below the thresholds in
+   each workspace's `vitest.config.ts`. When scanning blocks, pull the ACTUAL
    findings (`gh api` code-scanning alerts for the PR) and read each flagged
    site; the gate summary names conditions, only the finding list names the
    work.
