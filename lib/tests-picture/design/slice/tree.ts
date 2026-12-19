@@ -16,12 +16,16 @@ import {
   createScanner,
   createSourceFile,
   factory,
+  forEachChild,
+  isIdentifier,
   type Expression,
   type Identifier,
   type InterfaceDeclaration,
   type ImportDeclaration,
+  type Node,
   type PropertyName,
   type PropertySignature,
+  type SourceFile,
   type Statement,
   type StringLiteral,
   type TypeElement,
@@ -41,14 +45,18 @@ function nameKind(text: string): SyntaxKind | undefined {
   return isName && scanner.getTokenValue() === text ? kind : undefined;
 }
 
+/** Identifiers that a module, being strict code, may not declare. */
+const UNDECLARABLE: ReadonlySet<string> = new Set(['arguments', 'eval']);
+
 /**
  * A name the writer itself chose, such as `z`. The factory prints any text it is given as
- * an identifier, so text that is not one is refused here, and so is every keyword.
+ * an identifier, so text that is not one is refused here, and so is every keyword and every
+ * name a module may not declare.
  *
  * @throws TypeError when the text is not an identifier
  */
 export function identifier(text: string): Identifier {
-  if (nameKind(text) !== SyntaxKind.Identifier) {
+  if (nameKind(text) !== SyntaxKind.Identifier || UNDECLARABLE.has(text)) {
     throw new TypeError('not an identifier', { cause: text });
   }
   return factory.createIdentifier(text);
@@ -188,13 +196,39 @@ export function exportedInterface(
   );
 }
 
+/** Every name that stands in these statements. */
+function namesIn(statements: readonly Statement[]): ReadonlySet<string> {
+  const names = new Set<string>();
+  const visit = (node: Node): void => {
+    if (isIdentifier(node)) {
+      names.add(node.text);
+    }
+    forEachChild(node, visit);
+  };
+  statements.forEach(visit);
+  return names;
+}
+
+function printed(file: SourceFile, statements: readonly Statement[]): string {
+  return createPrinter({ newLine: NewLineKind.LineFeed }).printFile(
+    factory.updateSourceFile(file, statements),
+  );
+}
+
 /**
- * The text of a whole module. The statements go into a parsed empty file because the
- * printer needs a parsed file's table of names to resolve generated ones.
+ * The text of a whole module.
+ *
+ * The printer makes each generated name unlike every name in the parsed file it prints
+ * for, and does not look at the statements themselves. So the names that stand in them are
+ * printed first, as the keys of an object, and parsed: that file is the one printed for.
  */
 export function print(statements: readonly Statement[]): string {
-  const empty = createSourceFile('module.ts', '', ScriptTarget.ESNext);
-  return createPrinter({ newLine: NewLineKind.LineFeed }).printFile(
-    factory.updateSourceFile(empty, statements),
+  const empty = createSourceFile('names.ts', '', ScriptTarget.ESNext);
+  const keys = [...namesIn(statements)].map((name) =>
+    factory.createPropertyAssignment(factory.createIdentifier(name), factory.createNull()),
   );
+  const names = printed(empty, [
+    constant(identifier('names'), factory.createObjectLiteralExpression(keys), 'internal'),
+  ]);
+  return printed(createSourceFile('module.ts', names, ScriptTarget.ESNext), statements);
 }

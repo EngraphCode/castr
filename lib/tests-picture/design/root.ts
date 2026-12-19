@@ -23,7 +23,17 @@ import type {
   Security,
   Use,
 } from './boundary.js';
-import type { DefinitionId, Edge, MediaRange, Model, Resource, Shape } from './model.js';
+import type {
+  DefinitionId,
+  Edge,
+  MediaRange,
+  Model,
+  Resource,
+  ResourceId,
+  Shape,
+  TemplatePart,
+} from './model.js';
+import { readTemplate } from './slice/read/path-template.js';
 
 /** The kinds of thing a document defines: a shape, or one of the kinds of part. */
 export type Kind = 'shape' | Part['part'];
@@ -279,4 +289,100 @@ export function danglingEdges(root: Root): readonly Dangling[] {
   return [...entered, ...targetsIn(definitions)].filter(
     ({ kind, to }) => definitionAt(root, kind, to) === undefined,
   );
+}
+
+/** A way in which a document does not hold together, which its type cannot refuse. */
+type Fault =
+  | (Dangling & { readonly fault: 'dangling' })
+  | { readonly fault: 'defined twice'; readonly kind: Kind; readonly id: DefinitionId }
+  | {
+      readonly fault: 'anchor of nothing';
+      readonly resource: ResourceId;
+      readonly anchor: string;
+      readonly to: DefinitionId;
+    }
+  | { readonly fault: 'resource not held'; readonly resource: ResourceId }
+  | {
+      readonly fault: 'template of another path';
+      readonly template: string;
+      readonly path: readonly TemplatePart[];
+    };
+
+/** The members of a list that are equal to an earlier one, each said once. */
+function repeated<T>(list: readonly T[]): readonly T[] {
+  return distinct(
+    list.filter((one, index) => list.findIndex((other) => isDeepStrictEqual(one, other)) < index),
+  );
+}
+
+function distinct<T>(list: readonly T[]): readonly T[] {
+  return list.filter(
+    (one, index) => list.findIndex((other) => isDeepStrictEqual(one, other)) === index,
+  );
+}
+
+/** Every kind. One that is missing here does not compile. */
+const KINDS: { readonly [K in Kind]: K } = {
+  shape: 'shape',
+  'path-item': 'path-item',
+  operation: 'operation',
+  parameter: 'parameter',
+  header: 'header',
+  body: 'body',
+  media: 'media',
+  response: 'response',
+  example: 'example',
+  follow: 'follow',
+  callback: 'callback',
+  scheme: 'scheme',
+  tag: 'tag',
+};
+
+/** Every definition's kind and identity. */
+function identities(root: Root): readonly { readonly kind: Kind; readonly id: DefinitionId }[] {
+  const { definitions } = root;
+  return Object.values(KINDS).flatMap((kind) => definitions[kind].map(({ id }) => ({ kind, id })));
+}
+
+function anchorsOfNothing(root: Root): readonly Fault[] {
+  return root.resources.flatMap(({ id, dynamicAnchors }) =>
+    [...dynamicAnchors].flatMap(([anchor, to]) =>
+      definitionAt(root, 'shape', to) === undefined
+        ? [{ fault: 'anchor of nothing' as const, resource: id, anchor, to }]
+        : [],
+    ),
+  );
+}
+
+function resourcesNotHeld(root: Root): readonly Fault[] {
+  const used = distinct(identities(root).map(({ id }) => id.resource));
+  return used
+    .filter((resource) => !root.resources.some(({ id }) => isDeepStrictEqual(id, resource)))
+    .map((resource) => ({ fault: 'resource not held', resource }));
+}
+
+/** The paths whose own text does not read as their parts. */
+function templatesOfOthers({ entry }: Root): readonly Fault[] {
+  const paths = entry.entry === 'api' ? entry.api.paths : [];
+  return paths.flatMap(({ template, path }) => {
+    const read = readTemplate(template);
+    return read.ok && isDeepStrictEqual(read.value.path, path)
+      ? []
+      : [{ fault: 'template of another path' as const, template, path }];
+  });
+}
+
+/**
+ * Every way in which a document does not hold together. A reader's caller asks this before
+ * it relies on the document. One way is not looked for: a content entry's
+ * text that is not its range, because nothing here reads the grammar of a media type.
+ */
+export function faultsIn(root: Root): readonly Fault[] {
+  return [
+    ...danglingEdges(root).map((edge) => ({ fault: 'dangling' as const, ...edge })),
+    ...repeated(identities(root)).map((one) => ({ fault: 'defined twice' as const, ...one })),
+    ...anchorsOfNothing(root),
+    ...resourcesNotHeld(root),
+    ...templatesOfOthers(root),
+  ];
 }

@@ -590,7 +590,11 @@ function absentBecomes(
   if (given.present) {
     return apply(shape.of, given, context);
   }
-  const filled: Given = { present: true, value: jsonOf(shape.value) };
+  const value = jsonOf(shape.value);
+  if (!value.ok) {
+    throw new Error('a default holds a number that no JavaScript number stands for');
+  }
+  const filled: Given = { present: true, value: value.value };
   return shape.checked ? apply(shape.of, filled, context) : accept(filled);
 }
 

@@ -5,10 +5,21 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { EVERY, STRING, at, fields, named, object, ref } from './build.js';
+import {
+  DOCUMENT,
+  EVERY,
+  NUMBER,
+  STRING,
+  at,
+  fields,
+  inResource,
+  named,
+  object,
+  ref,
+} from './build.js';
 import { NOTHING, address, method, on, range } from './build-boundary.js';
 import type { DefinitionId, Edge, Shape } from './model.js';
-import { danglingEdges, definitionAt } from './root.js';
+import { danglingEdges, definitionAt, faultsIn } from './root.js';
 import type {
   Defined,
   Definitions,
@@ -114,6 +125,8 @@ const OPERATION: RootOperation = {
   deprecated: false,
   extensions: NOTHING,
 };
+
+const ITEM: Defined<'path-item'>['is'] = { parameters: [], operations: [], extensions: NOTHING };
 
 describe('a document with one named schema', () => {
   const SUBJECT = at(named('Subject'));
@@ -383,6 +396,95 @@ describe('an edge of a shape that reaches nothing is found', () => {
     const shape = one<'shape'>({ kind: 'all', of: [undeclared, ambiguous] });
 
     expect(danglingEdges(root({ shape }))).toEqual([]);
+  });
+});
+
+describe('a document that does not hold together says each way it does not', () => {
+  const A = at(named('A'));
+  const whole: Root = {
+    ...root(
+      { shape: one<'shape'>(STRING, A), 'path-item': one<'path-item'>(ITEM, at(named('item'))) },
+      {
+        paths: [
+          {
+            template: '/a/{b}',
+            path: address('/a/', { variable: 'b' }),
+            item: use('path-item', 'item'),
+          },
+        ],
+      },
+    ),
+    resources: [{ id: DOCUMENT, dynamicAnchors: new Map([['node', A]]) }],
+  };
+  const withShapes = (...shape: Definitions['shape']): Root => ({
+    ...whole,
+    definitions: { ...whole.definitions, shape },
+  });
+  const [held] = whole.definitions.shape;
+
+  it('and one that does has no fault', () => {
+    expect(faultsIn(whole)).toEqual([]);
+  });
+
+  it('an edge that reaches nothing', () => {
+    const lost = ref(at(named('lost')));
+
+    expect(faultsIn(withShapes(...one<'shape'>(lost, A)))).toEqual([
+      { fault: 'dangling', kind: 'shape', to: at(named('lost')) },
+    ]);
+  });
+
+  it('two definitions of one kind at one place, however alike, said once', () => {
+    const [other] = one<'shape'>(NUMBER, at(named('A')));
+
+    expect(held).toBeDefined();
+    expect(other).toBeDefined();
+    const shapes = [held, other, held].flatMap((shape) => (shape === undefined ? [] : [shape]));
+    expect(faultsIn(withShapes(...shapes))).toEqual([
+      { fault: 'defined twice', kind: 'shape', id: A },
+    ]);
+  });
+
+  it('but not two of different kinds at one place', () => {
+    const tag = one<'tag'>({ name: 'A', extensions: NOTHING }, A);
+
+    expect(faultsIn({ ...whole, definitions: { ...whole.definitions, tag } })).toEqual([]);
+  });
+
+  it('a dynamic anchor at a shape that is not held', () => {
+    const to = at(named('lost'));
+    const resources = [{ id: DOCUMENT, dynamicAnchors: new Map([['node', to]]) }];
+
+    expect(faultsIn({ ...whole, resources })).toEqual([
+      { fault: 'anchor of nothing', resource: DOCUMENT, anchor: 'node', to },
+    ]);
+  });
+
+  it('a resource that a definition is in and the document does not hold, said once', () => {
+    const shapes = ['a', 'b'].flatMap((name) =>
+      one<'shape'>(STRING, inResource('elsewhere', named(name))),
+    );
+
+    expect(faultsIn(withShapes(...one<'shape'>(STRING, A), ...shapes))).toEqual([
+      { fault: 'resource not held', resource: { resource: 'elsewhere' } },
+    ]);
+  });
+
+  it.each([
+    ['other text', '/b/{b}'],
+    ['another variable', '/a/{c}'],
+    ['text where its part is a variable', '/a/b'],
+    ['a variable not closed', '/a/{b'],
+  ])('a path whose own text has %s than its parts', (_name, template) => {
+    const path = address('/a/', { variable: 'b' });
+    const api = {
+      ...API,
+      paths: [{ template, path, item: use('path-item', 'item') }],
+    };
+
+    expect(faultsIn({ ...whole, entry: { entry: 'api', api } })).toEqual([
+      { fault: 'template of another path', template, path },
+    ]);
   });
 });
 

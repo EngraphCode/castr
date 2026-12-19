@@ -1,0 +1,27 @@
+/**
+ * The array family.
+ */
+
+import { factory } from 'typescript';
+import type { TypeNode } from 'typescript';
+
+import type { ArrayPart } from '../../../model.js';
+import { allOf, mapped, notYetBuilt, refuseOthers, within } from '../refusal.js';
+import type { ModelPlace, Written } from '../refusal.js';
+
+import type { Scope } from './scope.js';
+
+export function writeArray(
+  part: 'any' | ArrayPart,
+  at: ModelPlace,
+  scope: Scope,
+): Written<TypeNode> {
+  if (part === 'any' || part.after === 'unstated') {
+    return notYetBuilt(at, 'arrays', 'nothing is said of the items');
+  }
+  const { after, ...others } = part;
+  const item = scope.write(after, within(at, { step: 'after' }));
+  const type = mapped(item, (items) => factory.createArrayTypeNode(items));
+  const written = allOf<TypeNode>([type, ...refuseOthers(at, 'arrays', others)]);
+  return written.ok ? type : written;
+}

@@ -25,7 +25,7 @@ function placed(line: number, column: number, steps: Steps = []): Place {
 }
 
 function placeIn(text: string, steps: Steps): Place | undefined {
-  return nodeAt(valueOf(readText(text)), steps)?.place;
+  return nodeAt(valueOf(readText(text, 'yaml')), steps)?.place;
 }
 
 /** The node as `JSON.parse` gives it. */
@@ -63,7 +63,7 @@ describe('a rejection says where', () => {
   const text = '{\n  "paths": {\n    "/a/{b}": { "get": 7 }\n  }\n}';
 
   it('gives the line, the column and the pointer steps of a bad value', () => {
-    const bad = nodeAt(valueOf(readText(text)), ['paths', '/a/{b}', 'get']);
+    const bad = nodeAt(valueOf(readText(text, 'json')), ['paths', '/a/{b}', 'get']);
     if (bad === undefined) {
       throw new Error('the value was not read');
     }
@@ -102,7 +102,7 @@ describe('what is read', () => {
       ),
       'utf8',
     );
-    const root = valueOf(readText(oak));
+    const root = valueOf(readText(oak, 'json'));
     expect(plain(root)).toStrictEqual(JSON.parse(oak));
     const nodes = withDescendants(root);
     expect(nodes.length).toBeGreaterThan(5000);
@@ -124,18 +124,23 @@ describe('what is read', () => {
     '{"__proto__": 1, "": [], "a b": {}}',
     '[0, -0, 1E5, 1e-7, -2.50, true, false, null, "true", "1", ""]',
     `{"${'k'.repeat(1100)}":\t1}`,
+    ' \n{"a"\n:\n1\n,"b":[\n]}\r\n ',
+    '{"a": "# no comment", "b": "---", "<<": {"c": 1}, "\\u0000": "\\ud800"}',
+    '"\u007f"',
   ])('reads %s as JSON.parse does', (text) => {
-    expect(plain(valueOf(readText(text)))).toStrictEqual(JSON.parse(text));
+    expect(plain(valueOf(readText(text, 'json')))).toStrictEqual(JSON.parse(text));
   });
 
   it('keeps a number as it is written', () => {
-    const root = valueOf(readText('[1.50, 12345678901234567890]'));
+    const root = valueOf(readText('[1.50, 12345678901234567890]', 'json'));
     expect(nodeAt(root, ['0'])).toMatchObject({ kind: 'number', text: '1.50', value: 1.5 });
     expect(nodeAt(root, ['1'])).toMatchObject({ kind: 'number', text: '12345678901234567890' });
   });
 
   it('reads YAML, a plain key as its text', () => {
-    const root = valueOf(readText("200: ok\n'on': no\nlong: |\n  two\n  lines\nword: Infinity\n"));
+    const root = valueOf(
+      readText("200: ok\n'on': no\nlong: |\n  two\n  lines\nword: Infinity\n", 'yaml'),
+    );
     expect(plain(root)).toEqual({ '200': 'ok', on: 'no', long: 'two\nlines\n', word: 'Infinity' });
   });
 });
@@ -145,13 +150,53 @@ describe('what is refused', () => {
     ['text that stops being well formed', '{"a": 1,\n "b" 2}', 2, 6],
     ['text that ends early', '{"a": 1', 1, 8],
   ])('refuses %s, at its place', (_name, text, line, column) => {
-    expect(refusalsOf(readText(text))).toMatchObject([
+    expect(refusalsOf(readText(text, 'yaml'))).toMatchObject([
       { kind: 'NOT-READ', case: 'not well formed', place: placed(line, column) },
     ]);
   });
 
+  it.each([
+    ['a missing comma', '{"a":1 "b":2}', placed(1, 6, ['a'])],
+    ['a key alone', '{"a"}', placed(1, 2, ['a'])],
+    ['a key with no value', '{"a":}', placed(1, 2, ['a'])],
+    ['a leading zero', '{"a":\n 01}', placed(2, 2, ['a'])],
+    ['a plain key', '{a: 1}', placed(1, 2, ['a'])],
+    ['a word', '[true, yes]', placed(1, 8, ['1'])],
+    ['an anchor', '[1, &x 1]', placed(1, 8, ['1'])],
+    ['a single quote', "[1, 'a']", placed(1, 5, ['1'])],
+    ['a block', '- 1', placed(1, 1)],
+    ['a missing bracket', '[1,\n2', placed(2, 2)],
+    ['a trailing comma', '[1,]', placed(1, 1)],
+    ['a comment', '[1] # one', placed(1, 1)],
+    ['an escape only YAML has', '["\\x41"]', placed(1, 1)],
+    ['empty text', '', placed(1, 1)],
+    ['two documents', '1\n---\n2', placed(1, 1)],
+  ])('does not read %s as JSON', (_name, text, place) => {
+    expect(() => JSON.parse(text)).toThrow(SyntaxError);
+    expect(refusalsOf(readText(text, 'json'))).toMatchObject([
+      { kind: 'NOT-READ', case: 'not well formed', place },
+    ]);
+  });
+
+  it('reads every character JSON takes as it stands', () => {
+    const refused = Array.from({ length: 0x10000 }, (_, unit) => String.fromCharCode(unit))
+      .filter((character) => character >= ' ' && character !== '"' && character !== '\\')
+      .filter((character) => {
+        const read = readText(`"${character}"`, 'json');
+        return !(read.ok && read.value.kind === 'string' && read.value.value === character);
+      });
+    expect(refused).toEqual([]);
+  });
+
+  it.each(['1.1', '1.3', '1.0', '2.0'])('leaves YAML %s unbuilt, and reads YAML 1.2', (version) => {
+    expect(refusalsOf(readText(`%YAML ${version}\n---\na: yes`, 'yaml'))).toMatchObject([
+      { kind: 'NOT-YET-BUILT', capability: 'YAML versions other than 1.2', place: placed(1, 1) },
+    ]);
+    expect(readText('%YAML 1.2\n---\na: yes', 'yaml').ok).toBe(true);
+  });
+
   it('refuses a duplicate key at the second one, however it is written', () => {
-    expect(refusalsOf(readText('{"x": {"a": 1,\n  "\\u0061": 2}}'))).toMatchObject([
+    expect(refusalsOf(readText('{"x": {"a": 1,\n  "\\u0061": 2}}', 'json'))).toMatchObject([
       { kind: 'NOT-READ', case: 'not well formed', place: placed(2, 3, ['x', 'a']) },
     ]);
   });
@@ -167,18 +212,20 @@ describe('what is refused', () => {
     ['empty text', '', placed(1, 1)],
     ['a second document', '1\n---\n2', placed(3, 1)],
   ])('leaves %s unbuilt, at its place', (_name, text, place) => {
-    expect(refusalsOf(readText(text))).toMatchObject([{ kind: 'NOT-YET-BUILT', place }]);
+    expect(refusalsOf(readText(text, 'yaml'))).toMatchObject([{ kind: 'NOT-YET-BUILT', place }]);
   });
 
   it('reads 512 levels, the document and the scalar among them, and leaves the next unbuilt', () => {
-    expect(readText(nested(510)).ok).toBe(true);
-    expect(refusalsOf(readText(nested(511)))).toMatchObject([
+    expect(readText(nested(510), 'json').ok).toBe(true);
+    expect(refusalsOf(readText(nested(511), 'json'))).toMatchObject([
       { kind: 'NOT-YET-BUILT', place: placed(1, 512) },
     ]);
   });
 
   it('says every failure, and NOT-READ before what is unbuilt', () => {
-    expect(refusalsOf(readText('[.inf, .nan]'))).toHaveLength(2);
-    expect(refusalsOf(readText('[.inf, {"a": 1, "a": 2}]'))).toMatchObject([{ kind: 'NOT-READ' }]);
+    expect(refusalsOf(readText('[.inf, .nan]', 'yaml'))).toHaveLength(2);
+    expect(refusalsOf(readText('[.inf, {"a": 1, "a": 2}]', 'yaml'))).toMatchObject([
+      { kind: 'NOT-READ' },
+    ]);
   });
 });

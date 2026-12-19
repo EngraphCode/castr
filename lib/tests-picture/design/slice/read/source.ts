@@ -8,6 +8,7 @@
 
 import {
   boolCoreTag,
+  COLLECTION_STYLE,
   EVENT_ID,
   floatCoreTag,
   getScalarValue,
@@ -188,9 +189,56 @@ function numberIn(text: string): number | undefined {
   return beyond ? Infinity : undefined;
 }
 
+/** The grammar a text is to be read by. */
+type Format = 'json' | 'yaml';
+
+/** Why a text is not JSON, in the words of the language's own reader of it. */
+function notJson(text: string): string | undefined {
+  try {
+    JSON.parse(text);
+    return undefined;
+  } catch (thrown: unknown) {
+    if (!(thrown instanceof SyntaxError)) {
+      throw thrown;
+    }
+    return thrown.message;
+  }
+}
+
+/** Whether JSON writes a value as an event has it. */
+function isJson(event: Event | undefined, text: string): boolean {
+  switch (event?.type) {
+    case EVENT_ID.MAPPING:
+    case EVENT_ID.SEQUENCE:
+      return event.style === COLLECTION_STYLE.FLOW && event.anchorStart < 0 && event.tagStart < 0;
+    case EVENT_ID.SCALAR: {
+      const bare = event.anchorStart < 0 && event.tagStart < 0;
+      return (
+        bare &&
+        (isQuoted(event) || (isPlain(event) && notJson(getScalarValue(text, event)) === undefined))
+      );
+    }
+    default:
+      return false;
+  }
+}
+
+function isPlain(event: ScalarEvent): boolean {
+  return event.style === SCALAR_STYLE.PLAIN;
+}
+
+function isQuoted(event: ScalarEvent): boolean {
+  return event.style === SCALAR_STYLE.DOUBLE_QUOTED;
+}
+
+const YAML_VERSION = '1.2';
+const OTHER_YAML = 'YAML versions other than 1.2';
+
 /** Builds nodes from parser events, keeping every failure it meets. */
 class NodeReader {
   readonly #text: string;
+  /** Whether to refuse what JSON does not write. */
+  readonly #json: boolean;
   readonly #placeAt: PlaceAt;
   readonly #events: readonly Event[];
   readonly #failures: Rejection[] = [];
@@ -198,8 +246,9 @@ class NodeReader {
   /** Where the last thing read starts: the place of a value that is not written. */
   #last = 0;
 
-  constructor(text: string, placeAt: PlaceAt, events: readonly Event[]) {
+  constructor(text: string, json: boolean, placeAt: PlaceAt, events: readonly Event[]) {
     this.#text = text;
+    this.#json = json;
     this.#placeAt = placeAt;
     this.#events = events;
   }
@@ -216,14 +265,31 @@ class NodeReader {
   }
 
   #document(): SourceNode {
-    if (this.#take() === undefined) {
-      const place = this.#placeAt(0, []);
+    const start = this.#take();
+    const place = this.#placeAt(0, []);
+    if (start === undefined) {
       this.#failures.push(unbuilt(place, 'empty text', 'the text holds no document'));
       return { kind: 'null', place };
     }
+    this.#refuseVersion(start, place);
     const node = this.#node([]);
     this.#take();
     return node;
+  }
+
+  #refuseVersion(start: Event, place: Place): void {
+    const directives = start.type === EVENT_ID.DOCUMENT ? start.directives : [];
+    for (const directive of directives) {
+      if (directive.kind === 'yaml' && directive.version !== YAML_VERSION) {
+        this.#failures.push(unbuilt(place, OTHER_YAML, directive.version));
+      }
+    }
+  }
+
+  #refuseUnlessJson(writes: boolean, place: Place): void {
+    if (this.#json && !writes) {
+      this.#failures.push(unread(place, 'not well formed', 'JSON does not write this'));
+    }
   }
 
   #take(): Event | undefined {
@@ -247,6 +313,7 @@ class NodeReader {
     this.#last = (event && startOf(event)) ?? this.#last;
     const place = this.#placeAt(this.#last, steps);
     this.#refuseProperties(event, place);
+    this.#refuseUnlessJson(isJson(event, this.#text), place);
     switch (event?.type) {
       case EVENT_ID.MAPPING:
         return { kind: 'object', place, members: this.#members(steps) };
@@ -309,6 +376,7 @@ class NodeReader {
     const name = getScalarValue(this.#text, event);
     const place = this.#placeAt(this.#last, [...steps, name]);
     this.#refuseProperties(event, place);
+    this.#refuseUnlessJson(isQuoted(event), place);
     return { name, place };
   }
 
@@ -338,21 +406,50 @@ class NodeReader {
 /** The levels read, as the parser counts them: the document, each collection, a scalar. */
 const DEEPEST = 512;
 const TOO_DEEP = `nesting exceeded maxDepth (${String(DEEPEST)})`;
+const TOO_NEW = 'unacceptable YAML version of the document';
 
-/** Reads JSON or YAML text. Where any failure is `NOT-READ`, only those are given. */
-export function readText(text: string): Read<SourceNode> {
-  const placeAt = placesIn(text);
+function refusedByParser({ reason, mark }: YAMLException, placeAt: PlaceAt): Rejection {
+  const place = placeAt(mark?.position ?? 0, []);
+  if (reason === TOO_DEEP) {
+    return unbuilt(place, 'deeper nesting', reason);
+  }
+  if (reason === TOO_NEW) {
+    return unbuilt(placeAt(0, []), OTHER_YAML, reason);
+  }
+  return unread(place, 'not well formed', reason);
+}
+
+function readEvents(text: string, json: boolean, placeAt: PlaceAt): Read<SourceNode> {
   try {
-    return new NodeReader(text, placeAt, parseEvents(text, { maxDepth: DEEPEST })).document();
+    const events = parseEvents(text, { maxDepth: DEEPEST });
+    return new NodeReader(text, json, placeAt, events).document();
   } catch (thrown: unknown) {
     if (!(thrown instanceof YAMLException)) {
       throw thrown;
     }
-    const place = placeAt(thrown.mark?.position ?? 0, []);
-    const failure =
-      thrown.reason === TOO_DEEP
-        ? unbuilt(place, 'deeper nesting', thrown.reason)
-        : unread(place, 'not well formed', thrown.reason);
-    return { ok: false, error: [failure] };
+    return { ok: false, error: [refusedByParser(thrown, placeAt)] };
   }
+}
+
+/**
+ * The refusal of a text that is not JSON. Its place is the first thing there that JSON does
+ * not write, as the parser of YAML sees it. Where YAML writes the same thing as JSON and
+ * only the marks between differ, such as a comma too many, it is the start of the text.
+ */
+function refuseJson(text: string, why: string, placeAt: PlaceAt): Rejection {
+  const read = readEvents(text, true, placeAt);
+  const found = read.ok ? undefined : read.error.find(({ kind }) => kind === 'NOT-READ');
+  return unread(found?.place ?? placeAt(0, []), 'not well formed', why);
+}
+
+/**
+ * Reads a text in one format. JSON is what `JSON.parse` takes and nothing more. Where any
+ * failure is `NOT-READ`, only those are given.
+ */
+export function readText(text: string, format: Format): Read<SourceNode> {
+  const placeAt = placesIn(text);
+  const why = format === 'json' ? notJson(text) : undefined;
+  return why === undefined
+    ? readEvents(text, false, placeAt)
+    : { ok: false, error: [refuseJson(text, why, placeAt)] };
 }

@@ -5,7 +5,7 @@ import { readText } from './source.js';
 import type { SourceNode, TextNode } from './source.js';
 
 function rootOf(text: string): SourceNode {
-  const read = readText(text);
+  const read = readText(text, 'json');
   if (!read.ok) {
     throw new Error(JSON.stringify(read.error));
   }

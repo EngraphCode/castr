@@ -78,6 +78,37 @@ describe('closing an object that states no policy', () => {
     expect(schema).toEqual(before);
   });
 
+  // A stated value already says which keys it has, at every depth.
+  it.each([
+    ['`const`', { const: { a: 1 } }],
+    ['`enum`', { enum: [{ a: 1 }, {}] }],
+  ])('accepts the object a schema states whole by %s, and no other', (_name, stated) => {
+    const whole = { type: 'object', ...stated };
+    const components = { whole };
+    const reference = { $ref: '#/components/schemas/whole' };
+    const unstated = { type: 'object', properties: { b: TEXT }, required: ['b'] };
+
+    for (const schema of [
+      whole,
+      reference,
+      { type: 'object', oneOf: [whole, unstated] },
+      { anyOf: [reference, unstated] },
+    ]) {
+      const { accepts } = judge(schema, components);
+      expect([{ a: 1 }, { a: 1, c: 1 }, { c: 1 }].map(accepts)).toEqual([true, false, false]);
+    }
+  });
+
+  it('does not close a place inside a value the schema states whole', () => {
+    const inner = { type: 'object', properties: {} };
+    const value = { a: { b: 1 } };
+    const object = { type: 'object', properties: { a: inner }, const: value };
+    const array = { type: 'array', items: inner, const: [{ b: 1 }] };
+
+    expect(judge(object, {}).accepts(value)).toBe(true);
+    expect(judge(array, {}).accepts([{ b: 1 }])).toBe(true);
+  });
+
   it('closes the component a reference names', () => {
     const components = { 'error.A/b': { type: 'object', properties: { a: TEXT } } };
     const { accepts } = judge({ $ref: '#/components/schemas/error.A~1b' }, components);

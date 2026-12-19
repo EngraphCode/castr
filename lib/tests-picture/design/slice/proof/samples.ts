@@ -195,6 +195,15 @@ function targetIn(components: JsonObject): Target {
 //#endregion
 //#region closing
 
+/** Whether a schema's own `const` or `enum` names the whole value, every key included. */
+function statesWhole(schema: JsonObject): boolean {
+  return 'const' in schema || 'enum' in schema;
+}
+
+function statesPolicy(schema: JsonObject): boolean {
+  return POLICIES.some((policy) => policy in schema);
+}
+
 /** Whether a schema, or a branch of it, describes an object and states no policy for it. */
 function leavesKeysUnstated(value: Json, target: Target, inChoice: boolean): boolean {
   const form = formOf(value);
@@ -211,7 +220,9 @@ function leavesKeysUnstated(value: Json, target: Target, inChoice: boolean): boo
       return described && !('unevaluatedProperties' in form.schema);
     }
     case 'typed':
-      return form.types.includes('object') && !POLICIES.some((policy) => policy in form.schema);
+      return (
+        form.types.includes('object') && !statesPolicy(form.schema) && !statesWhole(form.schema)
+      );
   }
 }
 
@@ -224,6 +235,13 @@ function closeInside(value: Json, target: Target): JsonObject {
   if (form.kind === 'choice') {
     const branches = form.branches.map((branch) => closeInside(branch, target));
     return { ...form.schema, [form.word]: branches };
+  }
+  if (statesWhole(form.schema)) {
+    // The stated value decides every key. `additionalProperties: true` refuses nothing, and
+    // tells a closure around a choice that this branch has accounted for the keys.
+    return statesPolicy(form.schema) || !form.types.includes('object')
+      ? form.schema
+      : { ...form.schema, additionalProperties: true };
   }
   const { properties } = form.schema;
   const closed = Object.entries(form.schema).filter(
@@ -252,7 +270,8 @@ function closeAt(value: Json, target: Target): JsonObject {
  *
  * Closing adds "no key that nothing names" to what the schema already decides, once, at
  * the outermost schema for each place in a value. The branches of a choice are not closed
- * themselves: the schema that holds the choice is.
+ * themselves: the schema that holds the choice is. A schema whose own `const` or `enum`
+ * states the whole value already names every key, so nothing in it is closed.
  */
 export function closeUnstated(schema: unknown, components: unknown): JsonObject {
   return closeAt(json(schema), targetIn(object(json(components), '`components`')));
@@ -396,7 +415,7 @@ function joined(several: readonly Values[]): Values {
 }
 
 function typedValues(sampler: Sampler, types: readonly Json[], schema: JsonObject): Values {
-  if ('const' in schema || 'enum' in schema) {
+  if (statesWhole(schema)) {
     const stated = 'const' in schema ? [schema['const'] ?? null] : list(schema['enum'], '`enum`');
     return joined(stated.map((good) => ({ good, others: [] })));
   }

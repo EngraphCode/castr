@@ -74,12 +74,20 @@ describe('a value printed into a module', () => {
 });
 
 describe('a name in a module', () => {
-  it.each(['error.BAD_REQUEST', 'x = 1; y', ' x', 'x/**/', '\\u0061', '1x', '', 'class'])(
-    'is refused as an identifier when it is %j',
-    (text) => {
-      expect(() => identifier(text)).toThrow(TypeError);
-    },
-  );
+  it.each([
+    'error.BAD_REQUEST',
+    'x = 1; y',
+    ' x',
+    'x/**/',
+    '\\u0061',
+    '1x',
+    '',
+    'class',
+    'eval',
+    'arguments',
+  ])('is refused as an identifier when it is %j', (text) => {
+    expect(() => identifier(text)).toThrow(TypeError);
+  });
 
   it('is generated for each source name, which appears only as a key', async () => {
     const [first, second] = [generatedName(), generatedName()];
@@ -98,6 +106,29 @@ describe('a name in a module', () => {
         ),
       ]),
     ).toStrictEqual({ 'error.BAD_REQUEST': 'one', 'error-BAD_REQUEST': 'two' });
+  });
+
+  it('is generated unlike every name the module already has, wherever that stands', async () => {
+    const generated = generatedName();
+    const fixed = [identifier('schema_1'), identifier('schema_3')] as const;
+
+    expect(
+      await load([
+        constant(generated, stringNode('generated'), 'internal'),
+        constant(fixed[0], stringNode('first'), 'internal'),
+        constant(fixed[1], callMethod(stringNode('x'), 'concat', [fixed[0]]), 'internal'),
+        constant(generatedName(), stringNode('another'), 'internal'),
+        constant(
+          identifier('result'),
+          objectNode([
+            ['generated', generated],
+            ['first', fixed[0]],
+            ['second', fixed[1]],
+          ]),
+          'exported',
+        ),
+      ]),
+    ).toStrictEqual({ generated: 'generated', first: 'first', second: 'xfirst' });
   });
 
   it('can be imported and have its methods called, a reserved word among them', async () => {
