@@ -56,6 +56,7 @@
     "test:picture": "vitest run --config vitest.picture.config.ts",
     "picture": "tsx tests-picture/print-rows.ts",
     "picture:check-texts": "tsx tests-picture/check-texts.ts",
+    "strings": "tsx tests-picture/strings/print-string-use.ts",
     "doctor:profile": "pnpm exec tsx ./scripts/profile-doctor-runtime.mts",
     "madge:circular": "node ./scripts/run-madge.mjs circular",
     "madge:orphans": "node ./scripts/run-madge.mjs orphans",

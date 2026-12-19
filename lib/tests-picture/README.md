@@ -210,8 +210,13 @@ example library, which the specification's check also runs.
 
 ```bash
 pnpm picture        # print what Castr does today, and the rows with their proposed outcomes
-pnpm test:picture   # check the rows are whole, the bars hold, and the cells that are right stay right
+pnpm test:picture   # check the rows are whole, the bars hold, and every cell is as recorded
 ```
+
+A second instrument stands beside the picture. `pnpm strings --all src`, run from `lib/`,
+counts where the source works on text and not on a syntax tree, by kind; without `--all`
+it leaves out what the first count of Castr did not hold. What it counts, and what it does
+not see, is in [`strings/string-use.ts`](strings/string-use.ts). No test pins the count.
 
 ## Where the rows come from
 
