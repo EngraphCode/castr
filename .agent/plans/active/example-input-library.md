@@ -25,7 +25,7 @@ todos:
     depends_on: [EC-1]
   - id: EC-3
     content: readmeio/oas examples pinned under the provenance rules, JSON serialisation only (MIT and Apache 2.0 notices; train-travel and the third-party-owned documents left out)
-    status: pending
+    status: completed
     depends_on: [EC-1]
   - id: C2-GATE
     content: "Work on SPEC-C-2 begins: the course plan names its legs. The library's JSON Schema tranches wait for this (owner's decision card, 18 November 2026: 'The JSON Schema documents wait for the second capability')"
@@ -118,7 +118,12 @@ licence text and gotchas, is the evidence base:
   and both `schema-encoding-style` documents are Initiative-derived by readmeio's own
   `.licenses/openapi-specification.md` and are pinned under Apache 2.0 from that statement;
   readmeio's `train-travel.json` names a non-commercial licence in its API metadata and
-  readmeio states no origin for it, so it is left out; every other readmeio document,
+  readmeio states no origin for it, so it is left out; eight more, found at pickup on
+  19 December 2026, show another origin and are left out (3.0 `link-example`, the same value as
+  the Initiative's; 3.0 `callbacks` and 3.1 `webhooks`, the Initiative's examples changed; the
+  three `petstore-simple` documents, cut down from the Swagger Petstore; 3.0 `star-trek`,
+  another project's API; and 3.0 `http-status-codes`, whose text it says is MDN's); every
+  other readmeio document,
   the ten `openapi-workshop` documents included (their `info.license` says ISC, as API
   metadata), is readmeio's own and pinned under MIT.
 - **Named exclusion.** hey-api's `3.0.x/sdk-method-class-conflict.yaml` ("Internal API")

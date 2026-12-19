@@ -42,6 +42,12 @@ The files under `lib/tests-transforms/__fixtures__/library/hey-api/` are example
 written by Hey API and the contributors to
 [hey-api/openapi-ts](https://github.com/hey-api/openapi-ts), reproduced under the MIT licence.
 
+## ReadMe
+
+The files under `lib/tests-transforms/__fixtures__/library/readmeio/` are example documents
+written by ReadMe and the contributors to [readmeio/oas](https://github.com/readmeio/oas),
+reproduced under the MIT licence, with three under the Apache License 2.0.
+
 ## The publishers of the formats' definitions
 
 The files under `lib/tests-picture/__fixtures__/definitions/` are the published

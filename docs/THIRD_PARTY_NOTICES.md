@@ -133,6 +133,36 @@ recorded for them.
   `opencode.yaml`, `vercel-v0.json` and `zoom-video-sdk.json` of 3.1). The tenth,
   `sdk-method-class-conflict.yaml` of 3.0, names no owner.
 
+## ReadMe examples
+
+- **Files:** 47 of the 50 files pinned in `lib/tests-transforms/__fixtures__/library/readmeio/`,
+  unchanged, copied on 19 December 2026. That directory's `provenance.json` records each
+  file's path in the source, byte count and SHA-256, and the heading its licence is under.
+- **Source:** [readmeio/oas](https://github.com/readmeio/oas), directories
+  `packages/oas-examples/3.0/json/` and `packages/oas-examples/3.1/json/`, at commit
+  `6344460da0304a888b73a64b618dd78da5c78466`.
+- **Licence:** MIT. "Copyright © 2025 ReadMe". The whole notice, copied from
+  `packages/oas-examples/LICENSE.md` at that commit, is in
+  [third-party-licences/readmeio-oas-examples-LICENSE.txt](third-party-licences/readmeio-oas-examples-LICENSE.txt).
+- **A licence inside a document:** the ten files of `3.0/json/openapi-workshop/` say ISC in
+  their `info.license` field. That field describes the API, not the file.
+- **Left out:** thirteen files that show another origin. Those derived from the Swagger Petstore
+  or from the OpenAPI Initiative's examples are `petstore.json` and `petstore-simple.json` of
+  both versions; `petstore-simple-no-tags.json`, `petstore-expanded.json`, `uspto.json`,
+  `callbacks.json` and `link-example.json` of 3.0; and `webhooks.json` of 3.1. `star-trek.json`
+  of 3.0 describes another project's API, `http-status-codes.json` of 3.0 says its text was
+  taken from MDN, and `train-travel.json` of 3.1 states a non-commercial licence.
+
+### ReadMe examples under the Apache License
+
+- **Files:** `3.0/json/response-http-behavior.json`, `3.0/json/schema-encoding-style.json` and
+  `3.1/json/schema-encoding-style.json` of the same directory, unchanged. Each says Apache 2.0
+  in its `info.license` field, and the source keeps that licence's text, "Copyright The Linux
+  Foundation", beside its examples in `.licenses/openapi-specification.md` without naming the
+  files it covers.
+- **Licence:** Apache License 2.0, in
+  [third-party-licences/Apache-2.0.txt](third-party-licences/Apache-2.0.txt).
+
 ## Published definitions of the formats
 
 - **Files:** the twenty files pinned in `lib/tests-picture/__fixtures__/definitions/`,
