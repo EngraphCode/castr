@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { resolveRepoRoot } from '../core/repo-root.js';
 import { writeLine } from '../core/terminal-output.js';
+import { resolveTrustedGit } from '../core/trusted-git.js';
 
 import {
   ARC_ACTIVE_WINDOW_SECONDS,
@@ -41,7 +42,7 @@ const CHANNELS_DIR = '.agent/collaboration/rapid-comms';
 function resolvePrimaryRoot(): string {
   const fromHere = resolveRepoRoot(import.meta.url);
   const commonDir = execFileSync(
-    'git',
+    resolveTrustedGit(),
     ['rev-parse', '--path-format=absolute', '--git-common-dir'],
     { cwd: fromHere, encoding: 'utf8' },
   ).trim();
