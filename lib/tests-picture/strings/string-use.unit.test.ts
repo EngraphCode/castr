@@ -6,7 +6,13 @@
 import { createProgram, createSourceFile, ScriptTarget, type CompilerHost } from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { isCountedFile, stringUsesIn, totalsOf, type StringUse } from './string-use.js';
+import {
+  isCountedFile,
+  isTypeScriptSource,
+  stringUsesIn,
+  totalsOf,
+  type StringUse,
+} from './string-use.js';
 
 /** The few globals the fixtures need, so that no library file is read. */
 const GLOBALS = `
@@ -210,5 +216,26 @@ describe('a counted file', () => {
     'scalar-guard.ts',
   ])('is not %s', (path) => {
     expect(isCountedFile(path)).toBe(false);
+  });
+});
+
+describe('a file of the whole count', () => {
+  it.each([
+    'index.ts',
+    'view.tsx',
+    'module.mts',
+    'script.cts',
+    'scalar-guard.ts',
+    'test-helpers/a.ts',
+    'a/characterisation/b.ts',
+    'a/fixtures/b.ts',
+    'a/__fixtures__/b.ts',
+    'a-fixtures.ts',
+  ])('is source, whatever it is named: %s', (path) => {
+    expect(isTypeScriptSource(path)).toBe(true);
+  });
+
+  it.each(['a.unit.test.ts', 'a.test.ts', 'a.json', 'a.js'])('is not %s', (path) => {
+    expect(isTypeScriptSource(path)).toBe(false);
   });
 });

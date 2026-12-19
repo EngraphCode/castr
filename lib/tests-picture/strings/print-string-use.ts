@@ -5,8 +5,8 @@
  *
  * Without `--all` it counts what the first count of Castr held, so that the two can be
  * compared, and prints apart the uses that are named as if they word a diagnostic. With
- * `--all` it counts every use it can see and prints one total, which is the one to hold
- * at zero.
+ * `--all` it counts every use it can see, in every TypeScript file but a `.test.ts` one,
+ * and prints one total, which is the one to hold at zero.
  *
  * The compiler options are the project's own: those of the nearest `tsconfig.json`. The
  * whole of that project is loaded, since its other files bring in types that the counted
@@ -30,12 +30,18 @@ import {
   type Program,
 } from 'typescript';
 
-import { isCountedFile, stringUsesIn, totalsOf, type StringUse } from './string-use.js';
+import {
+  isCountedFile,
+  isTypeScriptSource,
+  stringUsesIn,
+  totalsOf,
+  type StringUse,
+} from './string-use.js';
 
-function countedFilesIn(directory: string): string[] {
+function countedFilesIn(directory: string, all: boolean): string[] {
   return readdirSync(directory, { recursive: true, encoding: 'utf8' })
     .map((path) => path.split(sep).join('/'))
-    .filter(isCountedFile)
+    .filter(all ? isTypeScriptSource : isCountedFile)
     .sort((left, right) => left.localeCompare(right))
     .map((path) => join(directory, path));
 }
@@ -81,7 +87,7 @@ function kindsOf(uses: readonly StringUse[]): string {
 }
 
 function report(directory: string, all: boolean): string {
-  const paths = countedFilesIn(directory);
+  const paths = countedFilesIn(directory, all);
   if (paths.length === 0) {
     throw new Error(`no source to count in ${directory}`);
   }

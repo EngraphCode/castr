@@ -165,12 +165,17 @@ const NOT_COUNTED =
   /\.test\.ts$|test-helpers|\/characterisation\/|-fixtures\.ts$|\/fixtures\/|__fixtures__|scalar-guard/;
 
 /**
- * Whether a file is source to count: TypeScript, and neither a test nor what a test uses.
- * The path is relative to the directory counted, with `/` between its parts, so that
- * where a checkout lies does not change the count.
+ * Whether the first count made of Castr held a file: TypeScript, and neither a test nor
+ * named as what a test uses. The path is relative to the directory counted, with `/`
+ * between its parts, so that where a checkout lies does not change the count.
  */
 export function isCountedFile(relativePath: string): boolean {
   return relativePath.endsWith('.ts') && !NOT_COUNTED.test(`/${relativePath}`);
+}
+
+/** Whether a file is TypeScript source: any but a `.test.ts` file, whatever its name. */
+export function isTypeScriptSource(path: string): boolean {
+  return /\.(?:tsx?|[cm]ts)$/.test(path) && !path.endsWith('.test.ts');
 }
 
 /** How much of a type is text: every value of it, some, or none. */

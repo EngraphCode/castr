@@ -70,6 +70,14 @@ describe('the count of string use', () => {
     expect(stdout).toBe('5 uses of strings in 2 of 3 files: S2 I0 J0 R0 T3 C0 W0 M0 G0 Y0\n');
   });
 
+  it('counts every source file but a test when asked for all', async () => {
+    await writeFile(join(project, 'source', 'scalar-guard.ts'), SOURCE);
+    await writeFile(join(project, 'source', 'module.mts'), SOURCE);
+
+    expect((await count('source')).stdout).toContain('2 uses of strings in 1 of 2 files');
+    expect((await count('source', '--all')).stdout).toContain('9 uses of strings in 3 of 4 files');
+  });
+
   it('refuses an option it does not have', async () => {
     await expect(count('source', '--al')).rejects.toMatchObject({ code: 1 });
   });
