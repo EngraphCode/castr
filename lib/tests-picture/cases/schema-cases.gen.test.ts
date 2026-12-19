@@ -4,8 +4,7 @@
  *
  * This test runs Castr in this process, writes the module it generates and loads it, as
  * the generated-code suite does (`tests-generated/*.gen.test.ts`), and takes that suite's
- * name. It holds the record of the rows that are right today to exactly the
- * rows that are right.
+ * name. It holds each generator's record to exactly what the generator does.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -16,8 +15,9 @@ import { pictureRows } from '../rows/picture-rows.js';
 import { coverageOf } from './coverage.js';
 import { casesTheirKeywordDoesNotDecide } from './control.js';
 import { inertCases } from './inert.js';
-import { RIGHT_TODAY, RIGHT_TODAY_TYPESCRIPT } from './right-today.js';
-import { rowsWith, runSchemaCases, runTypeScriptCases } from './run-schema-cases.js';
+import { recordedCells } from './right/expectations.js';
+import { JUDGED_GENERATORS } from './right/judged-generators.js';
+import { runSchemaCases, runTypeScriptCases } from './run-schema-cases.js';
 import { SCHEMA_CASES } from './schema-cases.js';
 
 describe('the cases for the rows of a schema', () => {
@@ -41,34 +41,26 @@ describe('the cases for the rows of a schema', () => {
       'text:format: double',
     ]);
   });
+});
 
-  // One test runs Castr once and holds both facts about its cells, so no result is
-  // shared between tests.
-  it('is right on exactly the rows recorded as right, and judges every case it can', async () => {
-    const cells = await runSchemaCases(SCHEMA_CASES);
-
-    expect(rowsWith(cells, 'right')).toEqual(RIGHT_TODAY);
-    expect(rowsWith(cells, 'not judged')).toEqual([
-      'text:format: idn-email',
-      'text:format: idn-hostname',
-      'text:format: iri',
-      'text:format: iri-reference',
-    ]);
-  });
-
-  // The compiler checks every sample against the type Castr generated. Every case has a
-  // row with a reading for a type, so every case has a cell.
-  it('generates a type that is right on exactly the rows recorded as right', async () => {
-    const { rows } = pictureRows(loadDefinition);
-
-    const cells = await runTypeScriptCases(SCHEMA_CASES, rows);
+// One test for each output runs the generator once and holds every one of its cells to
+// the record.
+describe.each(JUDGED_GENERATORS)('$name, on the rows of a schema', ({ generator, record }) => {
+  it('generates validators that decide every row as recorded', async () => {
+    const cells = await runSchemaCases(SCHEMA_CASES, generator);
 
     expect(cells.size).toBe(SCHEMA_CASES.length);
-    expect(rowsWith(cells, 'right')).toEqual(RIGHT_TODAY_TYPESCRIPT);
-    expect(rowsWith(cells, 'wrong')).toEqual([
-      'keyword:prefixItems',
-      'keyword:allOf',
-      'text:format: int64',
-    ]);
+    expect(recordedCells(cells)).toEqual(record.cells['Zod validators decide']);
+  }, 60_000);
+
+  // The compiler checks every sample against the type generated. Every case has a row
+  // with a reading for a type, so every case has a cell.
+  it('generates types that decide every row as recorded', async () => {
+    const { rows } = pictureRows(loadDefinition);
+
+    const cells = await runTypeScriptCases(SCHEMA_CASES, rows, generator);
+
+    expect(cells.size).toBe(SCHEMA_CASES.length);
+    expect(recordedCells(cells)).toEqual(record.cells['TypeScript types decide']);
   }, 60_000);
 });

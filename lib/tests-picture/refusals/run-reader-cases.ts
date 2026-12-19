@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { Generator } from '../cases/generator.js';
 import type { DocumentCell } from '../documents/document-cell.js';
 import { runDocuments, type DocumentLine } from '../documents/run-documents.js';
 
@@ -47,7 +48,10 @@ export function castrDid(line: Pick<DocumentLine, 'zod' | 'typescript' | 'endpoi
 /**
  * Writes each input to a file, runs Castr on it and decides its case.
  */
-export async function runReaderCases(cases: readonly ReaderCase[]): Promise<readonly ReaderLine[]> {
+export async function runReaderCases(
+  cases: readonly ReaderCase[],
+  generator: Generator,
+): Promise<readonly ReaderLine[]> {
   await mkdir(TEMP_ROOT, { recursive: true });
   const directory = await mkdtemp(join(TEMP_ROOT, 'reader-'));
   try {
@@ -64,6 +68,7 @@ export async function runReaderCases(cases: readonly ReaderCase[]): Promise<read
         name: readerCase.name,
         file: relative(PACKAGE, join(directory, names[index] ?? '')),
       })),
+      generator,
     );
     return await Promise.all(
       cases.map(async (readerCase, index) => {
