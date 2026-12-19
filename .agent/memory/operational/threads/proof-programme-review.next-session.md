@@ -4,8 +4,8 @@ Owner-commissioned review of the proof-programme autonomous loop (ADR-051):
 the parent plan and its queue, the queued decisions and ballot, the routine
 definition (file AND live trigger), the incident and loop-test records, and
 the skills the loop routes through. Plan:
-[`.agent/plans/active/proof-programme-loop-review.md`](../../../plans/active/proof-programme-loop-review.md)
-(status active — promoted current/ → active/ 2026-08-24 as the review
+[`.agent/plans/archive/proof-programme-loop-review.md`](../../../plans/archive/proof-programme-loop-review.md)
+(archived 18 December 2026; promoted current/ → active/ 2026-08-24 as the review
 session's first act; legs R1–R6; scope guard inside). Distinct from the
 `proof-programme` thread itself — that thread RUNS the loop; this one
 reviews it. Do not execute queue items from this seat.
@@ -47,7 +47,7 @@ addendum's "Second decision card" section. Main was merged forward
   tacit fixes → the state-file seed-shape correction and ceremony
   deviations are napkin-captured; index of homes → report at
   `.agent/analysis-and-reports/proof-programme-loop-review-2026-08-24.md`,
-  plan at `.agent/plans/active/proof-programme-loop-review.md` (R1–R6
+  plan at `.agent/plans/archive/proof-programme-loop-review.md` (R1–R6
   completed), lessons in `.agent/memory/active/napkin.md` (three dated
   2026-08-24 entries), OCE retrospective read from the OCE `engraph`
   branch (scratchpad copy is deliberately ephemeral).

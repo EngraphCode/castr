@@ -9,7 +9,7 @@ Where Castr is going is stated once, in
 [the destination specification](./docs/SPECIFICATION.md); where any other
 document in this repository disagrees with it, the specification governs. The
 course from the present code to that destination is
-[the course plan](./.agent/plans/active/castr-course.md).
+[the plan for an AST-only Castr](./.agent/plans/active/ast-only-castr.md).
 
 Castr's first consumer is the Engraph Open Curriculum Ecosystem, which the
 specification names. The current work ratifies the specification and measures
