@@ -3,13 +3,14 @@
 Castr's own code is under the MIT licence in [LICENSE](../LICENSE). The files below, but
 for the three named in "Files that are not the OpenAPI Initiative's", were written by
 others and are reproduced under their own licences. Their authors are named in
-[ATTRIBUTION.md](../ATTRIBUTION.md). Every comparison below was made on 19 November 2026
-against the source repository at the commit named.
+[ATTRIBUTION.md](../ATTRIBUTION.md). Every comparison below was made against the source
+repository at the commit named, on 19 November 2026 unless another date is given.
 
 ## OpenAPI Initiative examples
 
 - **Files:** `lib/examples/openapi/`, except the three files listed at the end of this
-  section.
+  section; and the two OpenAPI 3.2 examples pinned in
+  `lib/tests-transforms/__fixtures__/library/learn-openapis/`.
 - **Source:** OAI/learn.openapis.org, directory
   [`examples/`](https://github.com/OAI/learn.openapis.org/tree/bbb743ed3b7c5ed76b6e6ba9b302af38f3956c44/examples).
   The source's own notice at that commit reads "© 2025 OpenAPI Initiative."
@@ -35,6 +36,10 @@ These files are byte for byte the source's files at commit
 - `v3.1/non-oauth-scopes.json`, `v3.1/non-oauth-scopes.md`, `v3.1/non-oauth-scopes.yaml`
 - `v3.1/tictactoe.json`, `v3.1/tictactoe.md`
 - `v3.1/webhook-example.json`, `v3.1/webhook-example.md`, `v3.1/webhook-example.yaml`
+
+The two files in the library directory, `v3.2/3.2-query-example.yaml` and
+`v3.2/3.2-tags-example.yaml`, are also byte for byte the source's files at that commit, copied
+on 19 December 2026. Their `provenance.json` records the path, byte count and SHA-256 of each.
 
 `v3.1/tictactoe.yaml` is byte for byte the source's file at an earlier commit,
 `dad69824774ee992cc4894b8d5fbd683ae9ccbfb`.
@@ -102,7 +107,8 @@ recorded for them.
 ## openapi-typescript fixtures
 
 - **Files:** the 14 files pinned in
-  `lib/tests-transforms/__fixtures__/library/openapi-typescript/`, unchanged. That directory's
+  `lib/tests-transforms/__fixtures__/library/openapi-typescript/`, unchanged, copied on
+  19 December 2026. That directory's
   `provenance.json` records each file's path in the source, byte count and SHA-256.
 - **Source:** [openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript),
   directory `packages/openapi-typescript/test/fixtures/`, at commit

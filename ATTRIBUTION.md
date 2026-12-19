@@ -12,6 +12,9 @@ site, [OAI/learn.openapis.org](https://github.com/OAI/learn.openapis.org), repro
 the Creative Commons Attribution 4.0 International licence. The notices file lists the
 three that are not.
 
+The files under `lib/tests-transforms/__fixtures__/library/learn-openapis/` are its OpenAPI 3.2
+examples, from the same site and under the same licence.
+
 ## The Swagger Petstore authors
 
 `lib/examples/swagger/petstore.yaml` is derived from the Swagger Petstore OpenAPI 3.0

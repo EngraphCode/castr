@@ -41,7 +41,7 @@ todos:
     depends_on: [EC-1, C2-GATE]
   - id: EC-6
     content: learn.openapis.org's two OpenAPI 3.2 examples pinned, YAML as the source (CC BY 4.0)
-    status: pending
+    status: completed
     depends_on: [EC-1]
   - id: EC-7
     content: The OpenAPI Initiative 3.1 and 3.2 meta-schemas, every schema document in src/schemas/validation at each branch commit (four on the day, schema, schema-base, dialect and meta), pinned with the json-schema kind (Apache 2.0); waits for SPEC-C-2 with EC-5
