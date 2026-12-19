@@ -5,6 +5,9 @@
 
 import { named } from '../../build.js';
 import type { Root, RootOperation, UseOf } from '../../root.js';
+import { atLeastOne } from '../../shapes.js';
+
+import { schemeName } from '../grammar/scheme-name.js';
 
 import { NO_EXTENSIONS, membersOf, part } from './reading.js';
 import type { Fields, Reading } from './reading.js';
@@ -71,7 +74,6 @@ function readServers(reading: Reading, node: SourceNode | undefined): Api['serve
     reading.leftUnsaid([], 'servers', 'the text');
     return [
       {
-        template: '/',
         address: [{ part: 'text', text: '/' }],
         variables: new Map(),
         extensions: NO_EXTENSIONS,
@@ -81,8 +83,8 @@ function readServers(reading: Reading, node: SourceNode | undefined): Api['serve
   return reading.items(node).flatMap((item) => {
     const fields = reading.fields(item, 'a server', ['url', 'description', 'variables']);
     const url = reading.required(fields, 'url');
-    const read = reading.template(url, reading.text(url));
-    if (read === undefined) {
+    const address = reading.template(url, reading.text(url));
+    if (address === undefined) {
       return [];
     }
     const variables = new Map(
@@ -90,15 +92,14 @@ function readServers(reading: Reading, node: SourceNode | undefined): Api['serve
         .members(fields.members.get('variables'))
         .map(([name, variable]) => [name, readVariable(reading, variable)]),
     );
-    for (const one of read.path) {
+    for (const one of address) {
       if (one.part === 'variable' && !variables.has(one.name)) {
         reading.owed(url, 'a variable of a server that is not described', one.name);
       }
     }
     return [
       {
-        template: read.template,
-        address: read.path,
+        address,
         ...reading.description(fields),
         variables,
         extensions: NO_EXTENSIONS,
@@ -109,12 +110,14 @@ function readServers(reading: Reading, node: SourceNode | undefined): Api['serve
 
 function readVariable(reading: Reading, node: SourceNode): Variable {
   const fields = reading.fields(node, 'a variable of a server', ['default', 'enum', 'description']);
-  const allowed = fields.members.get('enum');
+  const stated = fields.members.get('enum');
+  const allowed = atLeastOne(reading.items(stated).map((value) => reading.text(value)));
+  if (stated?.kind === 'array' && allowed === undefined) {
+    reading.invalid(stated, 'a variable of a server may take no value');
+  }
   return {
     default: reading.text(reading.required(fields, 'default')),
-    ...(allowed === undefined
-      ? {}
-      : { allowed: reading.items(allowed).map((value) => reading.text(value)) }),
+    ...(allowed === undefined ? {} : { allowed }),
     ...reading.description(fields),
     extensions: NO_EXTENSIONS,
   };
@@ -168,7 +171,7 @@ function readScheme(reading: Reading, name: string, node: SourceNode): void {
     deprecated: false,
     by: {
       scheme: 'http',
-      name: reading.text(reading.required(fields, 'scheme')),
+      name: schemeName(reading.text(reading.required(fields, 'scheme'))),
       ...(bearerFormat === undefined ? {} : { bearerFormat: reading.text(bearerFormat) }),
     },
     extensions: NO_EXTENSIONS,
@@ -198,5 +201,5 @@ export function readTagUsed(reading: Reading, node: SourceNode): RootOperation['
   const name = reading.text(node);
   return reading.holds('tag', name)
     ? reading.edge('tag', [part('tag', name)])
-    : { kind: 'tag', target: { state: 'undeclared', name } };
+    : { kind: 'tag', target: { state: 'undeclared', called: { by: 'name', name } } };
 }

@@ -13,6 +13,7 @@ import {
   STRING,
   array,
   at,
+  identified,
   fields,
   inResource,
   named,
@@ -20,7 +21,7 @@ import {
   ref,
 } from './build.js';
 import { NOTHING, address, method, on, range } from './build-boundary.js';
-import type { Bare, DefinitionId, Edge, MediaRange, Shape } from './model.js';
+import type { Bare, DefinitionId, Edge, MediaRange, ResourceId, Shape } from './model.js';
 import { danglingEdges, definitionAt, faultsIn } from './root.js';
 import type {
   Defined,
@@ -56,7 +57,7 @@ const NO_DEFINITIONS: Definitions = {
 const API: RootApi = {
   title: 'An API',
   version: '1',
-  servers: [{ template: '/', address: address('/'), variables: NOTHING, extensions: NOTHING }],
+  servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
   security: [],
   tags: [],
   paths: [],
@@ -241,7 +242,6 @@ describe('an edge of a part that reaches nothing is found', () => {
 
   it('in a media type: its shapes, its examples and its encodings, one within another', () => {
     const encoding = (name: string) => ({
-      as: { mode: 'media' as const, ranges: [] },
       headers: uses('header', name),
       extensions: NOTHING,
     });
@@ -303,7 +303,7 @@ describe('an edge of a part that reaches nothing is found', () => {
       {
         security: [[{ scheme: edge('scheme', 'key'), asks: [] }]],
         tags: [use('tag', 'shown')],
-        paths: [{ template: '/a', path: address('/a'), item: use('path-item', 'at') }],
+        paths: [{ path: address('/a'), item: use('path-item', 'at') }],
         webhooks: uses('path-item', 'sent'),
       },
     );
@@ -340,6 +340,7 @@ describe('an edge of a shape that reaches nothing is found', () => {
     },
     field: object({ fields: fields({ a: lost }) }),
     'keys by pattern': object({ patterns: [{ pattern, shape: lost }] }),
+    'keys by shape': object({ patterns: [{ keys: lost, shape: EVERY }] }),
     names: object({ names: lost }),
     'other keys': object({ rest: lost }),
     position: { kind: 'by-kind', kinds: { array: { positions: [lost], after: 'unstated' } } },
@@ -395,7 +396,10 @@ describe('an edge of a shape that reaches nothing is found', () => {
   it('in a fact the model may come to have: beside an edge, inside one, and in a set', () => {
     const more = {
       kind: 'reference',
-      edge: { target: { state: 'undeclared', name: 'a' }, also: edge('tag', 'inside') },
+      edge: {
+        target: { state: 'undeclared', called: { by: 'reference', reference: 'a' } },
+        also: edge('tag', 'inside'),
+      },
       beside: new Set([edge('tag', 'beside')]),
     } as const;
 
@@ -408,7 +412,7 @@ describe('an edge of a shape that reaches nothing is found', () => {
   it('but an edge that says it is undeclared or ambiguous is not dangling', () => {
     const undeclared: Shape = {
       kind: 'reference',
-      edge: { target: { state: 'undeclared', name: 'a' } },
+      edge: { target: { state: 'undeclared', called: { by: 'reference', reference: 'a' } } },
     };
     const ambiguous: Shape = {
       kind: 'reference',
@@ -428,7 +432,6 @@ describe('a document that does not hold together says each way it does not', () 
       {
         paths: [
           {
-            template: '/a/{b}',
             path: address('/a/', { variable: 'b' }),
             item: use('path-item', 'item'),
           },
@@ -487,24 +490,24 @@ describe('a document that does not hold together says each way it does not', () 
     );
 
     expect(faultsIn(withShapes(...one<'shape'>(STRING, A), ...shapes))).toEqual([
-      { fault: 'resource not held', resource: { resource: 'elsewhere' } },
+      { fault: 'resource not held', resource: identified('elsewhere') },
     ]);
   });
 
   it.each([
-    ['other text', '/b/{b}'],
-    ['another variable', '/a/{c}'],
-    ['text where its part is a variable', '/a/b'],
-    ['a variable not closed', '/a/{b'],
-  ])('a path whose own text has %s than its parts', (_name, template) => {
-    const path = address('/a/', { variable: 'b' });
+    ['text in two parts', address('/a', '/b')],
+    ['a part of no text', address('/a', '')],
+    ['a variable with no name', address('/a/', { variable: '' })],
+    ['a variable written as text', address('/a/{b}')],
+    ['a variable whose name closes it', address('/a/', { variable: 'b}' })],
+  ])('a path that no text reads as, for it has %s', (_name, path) => {
     const api = {
       ...API,
-      paths: [{ template, path, item: use('path-item', 'item') }],
+      paths: [{ path, item: use('path-item', 'item') }],
     };
 
     expect(faultsIn({ ...whole, entry: { entry: 'api', api } })).toEqual([
-      { fault: 'template of another path', template, path },
+      { fault: 'no path', path },
     ]);
   });
 });
@@ -631,24 +634,80 @@ describe('what is said under a name that has a place of its own', () => {
   });
 });
 
-describe('a server whose own text is not its parts', () => {
+describe('the versions the record says its documents are in', () => {
+  const is = { major: 3n, minor: 1n, patch: 0n };
+  const later = { major: 3n, minor: 2n, patch: 0n };
+  const other: ResourceId = identified('other');
+  const saying = (...versions: NonNullable<Root['record']['versions']>): Root => ({
+    ...root({}),
+    resources: [DOCUMENT, other].map((id) => ({ id, dynamicAnchors: NOTHING })),
+    record: { ...root({}).record, versions },
+  });
+
+  it('are one for each document, which may differ', () => {
+    expect(faultsIn(saying({ of: DOCUMENT, is }, { of: other, is: later }))).toEqual([]);
+  });
+
+  it('are at fault where one document has two, or one is of no document held', () => {
+    const lost: ResourceId = identified('lost');
+
+    expect(faultsIn(saying({ of: other, is }, { of: other, is: later }))).toEqual([
+      { fault: 'two versions', resource: other },
+    ]);
+    expect(faultsIn(saying({ of: lost, is }))).toEqual([
+      { fault: 'resource not held', resource: lost },
+    ]);
+  });
+});
+
+describe('a keyword JSON Schema defines, held among those no format does', () => {
+  const resources = [{ id: DOCUMENT, dynamicAnchors: NOTHING }];
+  const faultsOf = (name: string): ReturnType<typeof faultsIn> => {
+    const extensions = new Map([[name, { kind: 'null' } as const]]);
+    const shape = one<'shape'>({
+      kind: 'not',
+      of: { kind: 'said', said: { extensions }, of: NUMBER },
+    });
+    return faultsIn({ ...root({ shape }), resources });
+  };
+
+  // As `z.number().meta({ minimum: 5 })` gives, which takes 1: written, it would decide.
+  it.each(['minimum', 'title', '$ref', 'unevaluatedProperties'])('is a fault: %s', (name) => {
+    expect(faultsOf(name)).toEqual([
+      { fault: 'keyword only said', kind: 'shape', id: at(named('held')), name },
+    ]);
+  });
+
+  it.each(['x-minimum', 'dependencies', 'nullable', 'constructor'])('is none: %s', (name) => {
+    expect(faultsOf(name)).toEqual([]);
+  });
+});
+
+describe('a server whose address no text reads as', () => {
   const other = {
-    template: 'https://a',
-    address: address('https://b'),
+    address: address('https://', 'b'),
     variables: NOTHING,
     extensions: NOTHING,
   };
-  const fault = {
-    fault: 'template of another server',
-    template: other.template,
-    address: other.address,
-  };
+  const fault = { fault: 'no address', address: other.address };
   const resources = [{ id: DOCUMENT, dynamicAnchors: NOTHING }];
 
   it.each<[string, Root]>([
     ['the API', root({}, { servers: [other] })],
     ['a path', root({ 'path-item': one<'path-item'>({ ...ITEM, servers: [other] }) })],
     ['an operation', root({ operation: one<'operation'>({ ...OPERATION, servers: [other] }) })],
+    [
+      'a link',
+      root({
+        operation: one<'operation'>(OPERATION),
+        follow: one<'follow'>({
+          operation: edge('operation', 'held'),
+          parameters: [],
+          server: other,
+          extensions: NOTHING,
+        }),
+      }),
+    ],
   ])('is a fault in %s', (_name, value) => {
     expect(faultsIn({ ...value, resources })).toEqual([fault]);
   });

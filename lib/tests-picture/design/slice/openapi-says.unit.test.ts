@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { STRING, at, named } from '../build.js';
 import type { Shape } from '../model.js';
+import { partsOf } from '../root.js';
 import type { Defined, Definitions, Kind, Root } from '../root.js';
 
 import { closeObjects } from './close.js';
@@ -17,7 +18,7 @@ import type { Read } from './read/source.js';
 import type { Result } from './result.js';
 import type { DocumentRoot } from './read/reading.js';
 import { endpointsOf } from './write/endpoints/module.js';
-import type { Endpoint } from './write/endpoints/module.js';
+import type { Endpoint } from './write/endpoints/endpoint.js';
 import { alone, writeJsonSchemas } from './write/json-schema/document.js';
 import { writeDocument } from './write/openapi/document.js';
 import { schemasOf } from './write/openapi/schema.js';
@@ -80,7 +81,7 @@ function changed<K extends Kind>(
   kind: K,
   change: (is: Defined<K>['is']) => Defined<K>['is'],
 ): Root {
-  const all: readonly Defined<K>[] = root.definitions[kind];
+  const all: readonly Defined<K>[] = partsOf<K>(root.definitions[kind]);
   const held = all.map((one) => ({ ...one, is: change(one.is) }));
   return { ...root, definitions: { ...root.definitions, [kind]: held } };
 }
@@ -291,7 +292,6 @@ describe('where an API is served is in the definition of each endpoint', () => {
     given(endpointsOf(from))[0]?.servers;
   const other = (address: string): NonNullable<Defined<'operation'>['is']['servers']> => [
     {
-      template: address,
       address: [{ part: 'text', text: address }],
       variables: new Map(),
       extensions: new Map(),
@@ -431,11 +431,10 @@ describe('JSON Schema Validation, section 9.5, `examples`', () => {
 });
 
 describe('an operation’s responses', () => {
-  it('that are not stated are not in its endpoint, which then does not say there are none', () => {
-    const [endpoint] = given(endpointsOf(given(read(documentOf({ responses: undefined })))));
+  it('that are not stated are none in its endpoint, which always has the list', () => {
+    const root = given(read(documentOf({ responses: undefined })));
 
-    expect(endpoint).toBeDefined();
-    expect(endpoint).not.toHaveProperty('responses');
+    expect(given(endpointsOf(root))).toMatchObject([{ responses: [] }]);
   });
 
   it('of which there are none are not read', () => {

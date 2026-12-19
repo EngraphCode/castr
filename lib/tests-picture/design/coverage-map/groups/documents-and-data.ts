@@ -11,7 +11,7 @@ export const DOCUMENTS_AND_DATA: Group = {
         held: ['DefinitionId.resource', 'Documents[of several]', 'OtherDocument.says'],
       },
       // Which of the two kinds each address is, its place says: `addresses.ts`.
-      'OT-017': { held: ['ResourceId.resource', 'SourceDocument.is', 'SourceDocument.from'] },
+      'OT-017': { held: ['ResourceId[identified].as', 'SourceDocument.is', 'SourceDocument.from'] },
       // True of every parameter in a path, so the location says it: `neverUnescaped`.
       'OT-034': { held: ['ParameterLocation', 'Parameter.location'] },
       // The media type says that each is an event once parsed: `events.ts`.

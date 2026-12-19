@@ -32,7 +32,7 @@ import { NONE, STRING, array, at, fields, named, object, ref } from '../../../bu
 import { NOTHING, address, method, on, range } from '../../../build-boundary.js';
 import { constantOf } from '../../../exact.js';
 import type { DefinitionId, ParameterLocation, Shape, Status } from '../../../model.js';
-import { faultsIn } from '../../../root.js';
+import { faultsIn, partsOf } from '../../../root.js';
 import type {
   Defined,
   Definitions,
@@ -80,8 +80,9 @@ function closed(shapes: Record<string, Shape>, required: readonly string[]): Sha
   return object({ fields: fields(shapes, required), rest: NONE });
 }
 
-function byShape(shape: Shape): RootCarried {
-  return { by: 'shape', shape, styled: { style: 'simple', explode: false, reserved: false } };
+function byShape(shape: Shape, location: ParameterLocation = 'header'): RootCarried {
+  const style = location === 'query' || location === 'cookie' ? 'form' : 'simple';
+  return { by: 'shape', shape, styled: { style, explode: false, reserved: false } };
 }
 
 const CARRIER = { deprecated: false, examples: NOTHING, extensions: NOTHING };
@@ -92,7 +93,8 @@ function parameter(
   required: boolean,
   shape: Shape = STRING,
 ): Is<'parameter'> {
-  return { ...CARRIER, name, location, required, mayBeEmpty: false, carried: byShape(shape) };
+  const carried = byShape(shape, location);
+  return { ...CARRIER, name, location, required, mayBeEmpty: false, carried };
 }
 
 function header(required: boolean): Is<'header'> {
@@ -157,12 +159,10 @@ const API: RootApi = {
   tags: [],
   paths: [
     {
-      template: '/things/{id}',
       path: address('/things/', { variable: 'id' }),
       item: useOf('path-item', inPlace('one thing')),
     },
     {
-      template: '/things',
       path: address('/things'),
       item: useOf('path-item', inPlace('things')),
     },
@@ -566,7 +566,7 @@ function instead<K extends Kind>(
   name: string,
   change: (is: Is<K>) => Is<K>,
 ): Partial<Definitions> {
-  const all: readonly Defined<K>[] = DEFINITIONS[kind];
+  const all: readonly Defined<K>[] = partsOf<K>(DEFINITIONS[kind]);
   const changed = all.map((one) =>
     one.id.place.some((step) => step.step === 'data' && step.path.includes(name))
       ? { ...one, is: change(one.is) }

@@ -17,15 +17,25 @@ import type {
   Shape,
   Step,
 } from './model.js';
+import type { Alias } from './types/alias.js';
 
-export const DOCUMENT: ResourceId = { resource: 'the document' };
+export const DOCUMENT: ResourceId = { resource: 'of no known address' };
 
 export function at(...place: Step[]): DefinitionId {
   return { resource: DOCUMENT, place };
 }
 
-export function inResource(resource: string, ...place: Step[]): DefinitionId {
-  return { resource: { resource }, place };
+export function identified(as: string): ResourceId {
+  return { resource: 'identified', as };
+}
+
+export function inResource(uri: string, ...place: Step[]): DefinitionId {
+  return { resource: identified(uri), place };
+}
+
+/** The name a document files a thing under, which is at another place. */
+export function filedAs(name: string, where: ResourceId = DOCUMENT): Alias {
+  return { kind: 'component', name, in: where };
 }
 
 export function named(name: string): Step {
@@ -97,7 +107,7 @@ export function pattern(source: string): Pattern {
 
 export function model(
   root: Shape,
-  others: readonly (readonly [DefinitionId, Shape, ...string[]])[] = [],
+  others: readonly (readonly [DefinitionId, Shape, ...Alias[]])[] = [],
   resources: readonly Resource[] = [],
 ): Model {
   return {

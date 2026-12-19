@@ -16,7 +16,14 @@ export const ZOD_ONLY: Group = {
       $ZodNumber: { held: ['ByKind.number'] },
       $ZodReadonly: { held: ['Said.frozen'] },
       $ZodRecord: {
-        held: ['ObjectPart.fields', 'ObjectPart.patterns', 'ObjectPart.names', 'ObjectPart.rest'],
+        held: [
+          'ObjectPart.fields',
+          'ObjectPart.patterns',
+          'KeysByPattern',
+          'KeysByShape',
+          'ObjectPart.names',
+          'ObjectPart.rest',
+        ],
         refused:
           'SPEC-P-2: a key schema of numbers renames the keys it takes, as `01` to `1`; Appendix A has no row for it, and is owed one',
       },

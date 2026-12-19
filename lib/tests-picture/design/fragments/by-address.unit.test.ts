@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { at, named } from '../build.js';
-import { definitionAt, faultsIn } from '../root.js';
+import { definitionAt, faultsIn, partsOf } from '../root.js';
 import type { Root } from '../root.js';
 
 import { A1, A10, A12, A13, A2, A3 } from './by-address.js';
@@ -55,7 +55,7 @@ describe('a reference by address', () => {
 
   it('A12 replaces the words of a parameter for one use, and adds to those of a schema', () => {
     const [operation] = A12.definitions.operation;
-    const [parameter] = A12.definitions.parameter;
+    const [parameter] = partsOf(A12.definitions.parameter);
     const [media] = A12.definitions.media;
 
     expect(operation?.is.parameters[0]?.instead).toEqual({
@@ -69,7 +69,7 @@ describe('a reference by address', () => {
   });
 
   it('A13 has the link at a response lead back to the operation it answers', () => {
-    const [follow] = A13.definitions.follow;
+    const [follow] = partsOf(A13.definitions.follow);
 
     expect(follow?.is.operation.target).toEqual({
       state: 'resolved',

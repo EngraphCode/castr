@@ -5,7 +5,7 @@ import { STRING, at, model, named } from '../../build.js';
 import { canonical } from '../../canonical.js';
 import { asStated } from '../../evaluate.js';
 import type { Bare, Constant, Shape } from '../../model.js';
-import { faultsIn } from '../../root.js';
+import { faultsIn, partsOf } from '../../root.js';
 import type { Defined, Root } from '../../root.js';
 import { readDocument } from '../../slice/read/boundary.js';
 import { readSchema } from '../../slice/read/schema.js';
@@ -80,7 +80,7 @@ function withEach<K extends 'operation' | 'parameter' | 'header' | 'media' | 'sh
   kind: K,
   change: (is: Defined<K>['is']) => Defined<K>['is'],
 ): Root {
-  const held: readonly Defined<K>[] = READ.definitions[kind];
+  const held: readonly Defined<K>[] = partsOf<K>(READ.definitions[kind]);
   const changed = held.map((one) => ({ ...one, is: change(one.is) }));
   return { ...READ, definitions: { ...READ.definitions, [kind]: changed } };
 }
@@ -197,7 +197,15 @@ describe('a field no format defines, and an example with no name', () => {
       ...is,
       example: EXAMPLE,
       examples: new Map([
-        ['basic', { edge: { kind: 'example', target: { state: 'undeclared', name: 'basic' } } }],
+        [
+          'basic',
+          {
+            edge: {
+              kind: 'example',
+              target: { state: 'undeclared', called: { by: 'name', name: 'basic' } },
+            },
+          },
+        ],
       ]),
     }));
 

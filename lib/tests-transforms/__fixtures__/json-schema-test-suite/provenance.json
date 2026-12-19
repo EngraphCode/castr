@@ -1,0 +1,1194 @@
+{
+  "documents": [
+    {
+      "file": "tests/additionalProperties.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 8492,
+      "sha256": "779b60476175d8c1677088f5c160e56c4a3992c877d58d133640af68581d8ff3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/additionalProperties.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/allOf.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 9470,
+      "sha256": "bcd9bac0a64f9fccae9d3d738b764cd4939b4fcf7d860b64b1a35a13ebffde27",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/allOf.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/anchor.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 8766,
+      "sha256": "d3ef889c08822600ebfc387fef1e5a7f8d1f8e39163a9543178cccd292f84c32",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/anchor.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/anyOf.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 5768,
+      "sha256": "25ad8964557ccd7968eef36984c97f70974a76e860a4f04de5a9e7174b21853c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/anyOf.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/boolean_schema.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 3416,
+      "sha256": "7c0b7fafcfd360ee6ac9d23bf81ae5616726b5489cabea0427c05e5abd434c64",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/boolean_schema.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/const.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 13259,
+      "sha256": "101260a1a2adfbe7e334ec634a49235ddf8345040ea5a715a8a99127aff3cccd",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/const.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/contains.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 18073,
+      "sha256": "266e35f580b3c71f76928c19e396cd2fbf0ad2613cd375b4639d625fe4d88f4f",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/contains.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/content.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4936,
+      "sha256": "a13bc641727282f08fe70dd522b15aaa2eaa01c250235317be650f7675be2130",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/content.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/default.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 2654,
+      "sha256": "6d74d9429e7f280131acdecd0eaf7cf0bf68e897c5d3f060e15ada79881e4396",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/default.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/dependentRequired.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 13811,
+      "sha256": "438534bac74347bc469f64a35a818d585fb26a2d3329621c288c71fc603b33ae",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/dependentRequired.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/dependentSchemas.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 10774,
+      "sha256": "35436b0297026925a197c26f9917647b37bbedff0f02c9e73c896c1115e95dc5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/dependentSchemas.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/dynamicRef.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 60195,
+      "sha256": "3b5049c7b0776e8b918bbf4e0f5b8ee04f65d13b9b0c8151757cea28cfb461f7",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/dynamicRef.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/enum.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 15435,
+      "sha256": "2f4ce53a34fe3b734a9c6c78d7d907756b9936789a3b4b99589aed4f5ba34a52",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/enum.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-date-time.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 19972,
+      "sha256": "190819d27e7a1985564399d21d3ea206d7eedcff6fa65ead0299c7bb54b72765",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-date-time.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-date.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 17990,
+      "sha256": "91c580eedd88a2391e8c364e337011267cf0492231a8d0d70d60b45b1f1b861e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-date.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-duration.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 10564,
+      "sha256": "e5975ff0b772da3a154c06a11af692ca942695b919b7bb34fb36df5356838514",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-duration.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-email.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 15895,
+      "sha256": "65eb3f2e24e180e42f994f7b3150029e8d5770ca75eebf9ff00a324aa410e6c6",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-email.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-hostname.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 19713,
+      "sha256": "7a192ddf3da5c56b61225ee635de8ed4925a728c5c9654bd4768879aa0f344c0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-hostname.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-idn-email.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 14936,
+      "sha256": "e1ed95ffc2f10cbbabda457bad06bcd2983e3278e03b1a56e9067a01c857bad5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-idn-email.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-idn-hostname.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 30765,
+      "sha256": "765cc55d0cd028deb2308841bd96a82f829a790fc3a0ac84f51e1f92e27a9d63",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-idn-hostname.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-ipv4.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 8993,
+      "sha256": "69ce0befba1e3f8d3885bca970455800ff94b7ce4a1e82a6ba33be0345cf97b0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-ipv4.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-ipv6.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 10763,
+      "sha256": "75ff1e1a78b3e5e21e35b6db58c2cb2545e1079015204e27ac83cab08159039a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-ipv6.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-iri-reference.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 6115,
+      "sha256": "7384ce685ac37c2f9b67f12592f21c76ebca820f47675dc9db79ef4e8931741b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-iri-reference.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-iri.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 8897,
+      "sha256": "4067b978d918a7814e60db33e7e1f09202c4e9cd86931a9d9d1abdaab87cc8c8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-iri.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-json-pointer.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 8877,
+      "sha256": "08ae52e8388d96cf51ff52dacd8b15da401aeff9669dd39f48391e71ec390216",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-json-pointer.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-regex.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4700,
+      "sha256": "3ae1595552dd845843b4c3160f7ec81f27fcf44039473f3440ba6ad773e7450c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-regex.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-relative-json-pointer.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 6998,
+      "sha256": "fab5324f147b1ad1d907c8626fe43d6460246df431aceb9a1e23bada0d38b686",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-relative-json-pointer.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-time.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 13982,
+      "sha256": "2b5b94f3ec0d9582df7323b7c9edfc84c309903eb73f8b4ad9b3d97b92996259",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-time.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-unknown.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 1552,
+      "sha256": "a6b54492729e7a71cea3526906cde164a088d75cd924d3c1cdcaea7dfeafe3e0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-unknown.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-uri-reference.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 9359,
+      "sha256": "6f46316c05b5de0f547760ea57588dec5311a6881c8287ce2dedac7ff0fd7182",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-uri-reference.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-uri-template.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 11956,
+      "sha256": "826ba50749ffdeb98853f17901296b9f9719420b41f3369d954018c76944d420",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-uri-template.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-uri.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 11855,
+      "sha256": "07b3e6741a724d174700c65d57a600dae490d85da6fd5792175b1fa0634f6ded",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-uri.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/format-uuid.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 6823,
+      "sha256": "3478ea11706f24c39ca2ec6ed9fde49b512427a0a78a5a9efecc611a15918340",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/format-uuid.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/id.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 33245,
+      "sha256": "79feb31a8fec3a5062b4f4a0116e4a619ec15836fa6d13c33a1e9e760b037e89",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/id.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/if-then-else.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 9106,
+      "sha256": "f4eeac98803b521e1a9687f961e29180c85976bbb439cf7ea59a47a1d828f9c9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/if-then-else.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/infinite-loop-detection.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 1080,
+      "sha256": "a702e3671aebbeb085913bd9fd470d697f5d7e58e22e8ae488582eba242337f9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/infinite-loop-detection.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/items.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 27911,
+      "sha256": "c1a810f014fe0588ad66fb5787bc99f18d004b7d53f928030bf5f5ee10603308",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/items.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/maxItems.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 1451,
+      "sha256": "780b833a4480ffa248a1555d50d75dd548f2d23c773feddf0cd80bb3397db0ec",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/maxItems.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/maxLength.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 1636,
+      "sha256": "b602881bddad4c171b0ca5608adac89cd36a6b7cf43c05ac1363fd0790ec6e16",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/maxLength.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/maxProperties.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 2468,
+      "sha256": "a93b05171dcb7d5865c10d7ed9f402d6ac8838012cc6900bec0dd2f2131e3b05",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/maxProperties.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/maximum.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4879,
+      "sha256": "390706d98d39d14ebf14650a9ba1812398ddcc3bdbc6486c232bb081ad61d358",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/maximum.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/minItems.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 1434,
+      "sha256": "d9fc806a70d7b657d2e96bb4b335c5f48ba9cb459bcfba37e50f5f8aa27864b7",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/minItems.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/minLength.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 1626,
+      "sha256": "3ee7e049576b9f7506761b150400635562fbab2508e483ad0ddad7aecadb63c1",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/minLength.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/minProperties.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 2170,
+      "sha256": "d38d5fbac99bd916ee5dd2b78e4412e48d043e77fd8a6c946f994c06e4f011d4",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/minProperties.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/minimum.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4738,
+      "sha256": "d1d3c9c4428aac3431df4c53c542f5aff064bf03c8291a6f8004cbc5e643f74a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/minimum.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/multipleOf.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 10203,
+      "sha256": "9e025e92ffc38be62891186e68f1e2f0889bea0e4ae3658089b529be8139fb47",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/multipleOf.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/not.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 9276,
+      "sha256": "3add0a74c149ca8f2054372575b1a99a4a1ae5d47d0661a62212966a6e8ff71d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/not.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/oneOf.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 8677,
+      "sha256": "2d1a726aa8e30247a3db1cb7c263b0128e0e576680d240630df461292055f80d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/oneOf.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/pattern.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 3524,
+      "sha256": "d43609a225fb92117d649ad02d7104b35b60cc1e0adc37e1079c3b5573d3b345",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/pattern.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/patternProperties.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 7129,
+      "sha256": "5121fc800a808898bb8e425424ecaed94f8c62c98870fb08a4dff6fb9ae5a51c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/patternProperties.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/properties.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 8436,
+      "sha256": "65d22eba201bf311aa8d95682d858795389eca1a109ba6972f7bd2cda3a9c563",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/properties.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/propertyNames.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 5438,
+      "sha256": "4f00f77771fdeea66f15d54e59b763d7176a0eb2c2ae11984b0e95a1407c0c12",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/propertyNames.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/ref.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 21496,
+      "sha256": "767059bc5d2f3c3b82c44e25979f581baab14ca2379765445e71e346bb36cd93",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/ref.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/required.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 6620,
+      "sha256": "8741afa4d6ba986c0ff72f20ccffd0d1213445e88f784cfd9025ee766f426c1e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/required.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/type.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 20428,
+      "sha256": "ba9818a7b63bba299573c9c5bc7b4c9d97298a9539d84a2377800b0947ad4ecd",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/type.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/unevaluatedItems.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 43213,
+      "sha256": "f2c32c81fe7904d84b54d1e20b5aa17acf0dc7719e9052fa39b6644e43449eb2",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/unevaluatedItems.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/unevaluatedProperties.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 55436,
+      "sha256": "b49a5645dd9de2e66a9f94aeb3208725ad32bda8fb3fe942d6bc116cd3554545",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/unevaluatedProperties.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/uniqueItems.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 22455,
+      "sha256": "9575cb933ca13a19006f0bfa0e360383670841bbda5e85a96e819c073368e4af",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/uniqueItems.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/vocabulary.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 7189,
+      "sha256": "7f3ee14dfa40857b985853dea3310d80b1aafd621f4a69e6331dc66d00c2bf25",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/vocabulary.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/bignum.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 11587,
+      "sha256": "1adb38b16cc2d826c1949aa9bd747b7fa59bcfa793578a8104f217830fc1b826",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/bignum.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/cross-draft.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4840,
+      "sha256": "858740270947d0083be7b86d6a78f2964a5687dad2aadbb7eb47e07b0c9b9141",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/cross-draft.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/dependencies-compatibility.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 9077,
+      "sha256": "914303bfd9d4949223b8a1b180f28ac7f9e51290f05fbcaa4b2a83961f29506d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/dependencies-compatibility.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/dynamicRef.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4521,
+      "sha256": "1712f7b7bb13b1262f69bf7a5358a29f0c2e55fbe85356e70d84d16d31137c60",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/dynamicRef.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/ecmascript-regex.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 22425,
+      "sha256": "8e3c9cd8061a19dddc21d372ec6498eafd66a05e9d0908086a38d4d37e7bec19",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/ecmascript-regex.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/float-overflow.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 742,
+      "sha256": "ec04bc2435eadb75ca323a22edf0054a518de67c0d94b5fb5647acb94006a89a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/float-overflow.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/format-assertion.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4027,
+      "sha256": "b552971907e9a12beec993aae07d63d9dfd6d366fb3ee0697d9505330a0e3639",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/format-assertion.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/format-regex.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 4362,
+      "sha256": "262d16f0686af523ac9e29e5c233fc0657ddce8a3654b6b98b1f669aeaa51f8a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/format-regex.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/format-time.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 3528,
+      "sha256": "08ade5c398e302ef0c4ce8ba3a5b61b9b911bfc8696034afe52b1dc66cd39ca8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/format-time.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/non-bmp-regex.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 2976,
+      "sha256": "2c7a540d783b91ab9c6acec589d8165c748342f4cc18dc8f59a0bed42f234576",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/non-bmp-regex.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    },
+    {
+      "file": "tests/optional/non-schemas.json",
+      "kind": "tests",
+      "format": "json",
+      "bytes": 21031,
+      "sha256": "9b5ed89a8ea1fb1c3eb71581506c76e21aa1ab4cb85c0c1675431651e232d3f6",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "c03f61e290a7f2d36f31ec16d2570c391c594797",
+        "path": "validation/tests/optional/non-schemas.json"
+      },
+      "notice": {
+        "section": "JSON Schema Test Suite",
+        "attribution": "The JSON Schema Test Suite authors"
+      }
+    }
+  ]
+}

@@ -22,12 +22,13 @@ import type {
   Server,
   Use,
 } from './boundary.js';
+import { at as inDocument } from './build.js';
 import type { DefinitionId, TemplatePart } from './model.js';
 
 const NOTHING = new Map<string, never>();
 
 function at(name: string): DefinitionId {
-  return { resource: { resource: 'the description' }, place: [{ step: 'named', name }] };
+  return inDocument({ step: 'named', name });
 }
 
 function use(name: string): Use {
@@ -36,7 +37,6 @@ function use(name: string): Use {
 
 function server(text: string): Server {
   return {
-    template: text,
     address: [{ part: 'text', text }],
     variables: NOTHING,
     extensions: NOTHING,
@@ -119,7 +119,7 @@ function description(
       extensions: NOTHING,
       ...api,
     },
-    parts: Object.entries(parts).map(([name, part]) => ({ id: at(name), aliases: [name], part })),
+    parts: Object.entries(parts).map(([name, part]) => ({ id: at(name), aliases: [], part })),
     record: { unsaid: [] },
   };
 }

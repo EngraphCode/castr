@@ -11,9 +11,9 @@ import type { DefinitionId, Shape, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
 import type { Nothing } from '../../../nothing-else.js';
-import { definitionAt } from '../../../root.js';
-import type { Defined, Kind, Root, UseOf } from '../../../root.js';
-import { refusedDocuments } from '../documents.js';
+import { definitionAt, isPart, partsOf } from '../../../root.js';
+import type { Defined, Filed, Kind, Reused, Root, UseOf } from '../../../root.js';
+import { refusedOfAny } from '../documents.js';
 import { notYetBuilt, refuseOthers, unexpressible } from '../refusal.js';
 import type { ModelPlace, Written, WriterRefusal } from '../refusal.js';
 
@@ -93,9 +93,9 @@ export class Writing {
     const { kind: _kind, target, ...left } = edge;
     nothingElse(left);
     const to = resolvedIn(target);
-    const found = to && definitionAt(this.root, kind, to);
+    const found: Defined<K> | Reused<K> | undefined = to && definitionAt(this.root, kind, to);
     const here = { ...holder, place: [...holder.place, ...steps] };
-    if (found === undefined || !isDeepStrictEqual(found.id, here)) {
+    if (found === undefined || !isPart(found) || !isDeepStrictEqual(found.id, here)) {
       this.owed(at, 'a part that stands elsewhere', kind);
       return undefined;
     }
@@ -110,17 +110,18 @@ export class Writing {
     this.others(placeOf(id), 'a definition', { aliases }, left);
   }
 
-  /** Refuses what is said of the documents the description is made of. */
-  refuseDocuments(): void {
-    refusedDocuments(this.root).forEach((refused) => {
+  /** Refuses what no writer says yet of a description as a whole. */
+  refuseTheWhole(): void {
+    refusedOfAny(this.root).forEach((refused) => {
       this.#refuse(refused);
     });
   }
 
   /** Refuses each definition that nothing written has used, so that none is dropped. */
   refuseUnwritten(): void {
-    const all: readonly Defined<Kind>[] = Object.values(this.root.definitions).flat();
-    for (const definition of all) {
+    const all: readonly Filed<Kind>[] = Object.values(this.root.definitions).flat();
+    // A use filed as a part is, is refused already.
+    for (const definition of partsOf(all)) {
       if (!this.#written.has(definition)) {
         this.owed(placeOf(definition.id), 'a definition', 'nothing written uses it');
       }

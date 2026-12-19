@@ -67,6 +67,10 @@ type PlainFormat =
  */
 type Precision = 'minute' | bigint;
 
+/** The formats of Zod that may be tested by a regular expression given in place of Zod's own. */
+export type PatternedFormat =
+  'cuid' | 'cuid2' | 'duration' | 'e164' | 'email' | 'emoji' | 'ksuid' | 'ulid' | 'xid';
+
 /**
  * What a text is. The plain meaning of a name is that of JSON Schema Draft 2020-12 where
  * that defines it, then that of OpenAPI's registry of formats, then Zod's.
@@ -77,6 +81,11 @@ export type StringFormat =
   | { readonly name: 'email' | 'hostname'; readonly whose: 'draft-07' }
   /** Stricter than the plain meaning, or looser, or both. */
   | { readonly name: 'email' | 'duration' | 'base64url'; readonly whose: 'zod' }
+  /**
+   * The name with a regular expression that alone decides, as `z.email({ pattern })`. The name
+   * refuses nothing. It is kept because what Zod writes of the schema states both.
+   */
+  | { readonly name: PatternedFormat; readonly whose: 'zod'; readonly pattern: Pattern }
   | {
       readonly name: 'date-time';
       readonly whose: 'zod';

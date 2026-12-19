@@ -29,7 +29,7 @@ import type { Node, Type, TypeChecker } from 'typescript';
 import * as z from 'zod';
 
 import { isJsonObject, membersOf } from '../../../rows/json.js';
-import type { Endpoint } from '../write/endpoints/module.js';
+import type { Endpoint, EndpointBody } from '../write/endpoints/endpoint.js';
 
 /** How a value is written as text, with whether it must be there. */
 interface Carried {
@@ -56,8 +56,6 @@ export interface Stated {
   /** By where they are, and there by name. */
   readonly parameters: ReadonlyMap<string, ReadonlyMap<string, Carried>>;
   readonly body: { readonly required: boolean; readonly content: Content } | undefined;
-  /** Whether it states its responses at all. One that does not has no statuses. */
-  readonly statesResponses: boolean;
   readonly statuses: ReadonlyMap<string, Answer>;
   /** Any one of these, and all the schemes of that one. */
   readonly security: readonly ReadonlyMap<string, unknown>[];
@@ -250,7 +248,6 @@ export function walk(document: unknown): readonly Stated[] {
         : textAt(operation, 'operationId'),
     parameters: parametersOf(at(operation, 'parameters'), at(item, 'parameters')),
     body: bodyOf(at(operation, 'requestBody'), named),
-    statesResponses: at(operation, 'responses') !== undefined,
     statuses: new Map(
       entriesOf(at(operation, 'responses')).map(([key, one]) => [key, answerOf(one, named)]),
     ),
@@ -275,14 +272,13 @@ export function inEndpoints(endpoints: readonly Endpoint[]): Output {
       name: one.name ?? unnamed(one.method, one.path),
       facts: factsOf(one),
     })),
-    expected: ({ path, method, parameters, body, statesResponses, statuses, security }) => ({
+    expected: ({ path, method, parameters, body, statuses, security }) => ({
       path,
       method,
       parameters,
       security,
       variables: new Set(parameters.get('path')?.keys()),
       body: body && { required: body.required, content: new Set(body.content.keys()) },
-      statesResponses,
       statuses: mapped(statuses, ({ content, headers }) => ({
         content: new Set(content.keys()),
         headers,
@@ -293,6 +289,11 @@ export function inEndpoints(endpoints: readonly Endpoint[]): Output {
 
 function carriedOf({ required, style, explode, reserved }: Carried): Carried {
   return { required, style, explode, reserved };
+}
+
+/** The media types of a content. */
+function typesIn(content: EndpointBody['content']): ReadonlySet<string> {
+  return new Set(content.map(({ mediaType }) => mediaType));
 }
 
 function factsOf({
@@ -318,13 +319,12 @@ function factsOf({
         ),
       ]),
     ),
-    body: body && { required: body.required, content: new Set(body.content) },
-    statesResponses: responses !== undefined,
+    body: body && { required: body.required, content: typesIn(body.content) },
     statuses: mapOf(
-      (responses ?? []).map(({ status, content, headers }) => [
+      responses.map(({ status, content, headers }) => [
         status,
         {
-          content: new Set(content),
+          content: typesIn(content),
           headers: mapOf(headers.map((one) => [one.name, carriedOf(one)])),
         },
       ]),

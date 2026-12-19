@@ -13,7 +13,7 @@
  *
  * A key that must be present is said once: by its field where it has one. So is a bound that
  * a number's format says: by the format. A value is listed once, a number is of one form, and
- * a list, a map or a count that says nothing is absent. The least of `contains` is stated even
+ * a list, a map or a count that says nothing is absent. A regular expression's flags have no order. The least of `contains` is stated even
  * at 0, where it still accounts for items.
  *
  * A composition of one shape is that shape only where the two answer alike wherever they stand:
@@ -27,7 +27,8 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import { EVERY, NONE, ANY } from './build.js';
+import { ANY, EVERY, NONE, STRING } from './build.js';
+import { formatInOneForm, patternInOneForm } from './canonical-pattern.js';
 import { compare, constantOfOneForm, ofOneForm } from './exact.js';
 import type {
   ArrayPart,
@@ -37,8 +38,10 @@ import type {
   ByKind,
   Constant,
   Field,
+  MatchedKeys,
   NumberPart,
   ObjectPart,
+  Pattern,
   Piece,
   RestShape,
   Shape,
@@ -103,6 +106,45 @@ function some<Entry>(stated: Iterable<Entry> | undefined): readonly Entry[] | un
   return entries.length === 0 ? undefined : entries;
 }
 
+/** A shape of keys. A key is a string, so what is said of any other kind of value is of none. */
+function ofKeys(shape: Shape): Shape {
+  const made = canonical(shape);
+  if (made.kind === 'every') {
+    return STRING;
+  }
+  if (made.kind !== 'by-kind') {
+    return made;
+  }
+  const { string } = made.kinds;
+  return ofKinds(string === undefined ? {} : { string });
+}
+
+/** The one regular expression that a shape of keys states, where it states no more. */
+function onlyPattern(keys: Shape): Pattern | undefined {
+  const part = keys.kind === 'by-kind' ? keys.kinds.string : undefined;
+  if (part === undefined || part === 'any') {
+    return undefined;
+  }
+  const { patterns, length, format, ...left } = part;
+  nothingElse(left);
+  const isAlone = patterns?.length === 1 && length === undefined && format === undefined;
+  return isAlone ? patterns[0] : undefined;
+}
+
+/** A shape of keys that states one regular expression and no more is that expression. */
+function matchedKeys(one: MatchedKeys): MatchedKeys {
+  if ('pattern' in one) {
+    const { pattern, shape, ...left } = one;
+    nothingElse(left);
+    return { pattern: patternInOneForm(pattern), shape: canonical(shape) };
+  }
+  const { keys: stated, shape: held, ...left } = one;
+  nothingElse(left);
+  const [keys, shape] = [ofKeys(stated), canonical(held)];
+  const pattern = onlyPattern(keys);
+  return pattern === undefined ? { keys, shape } : { pattern, shape };
+}
+
 function objectPart(part: ObjectPart): ObjectPart {
   const { fields, patterns, required, names, rest: others, count: stated, ...left } = part;
   nothingElse(left);
@@ -123,10 +165,7 @@ function objectPart(part: ObjectPart): ObjectPart {
     ...(matched === undefined
       ? {}
       : {
-          patterns: matched.map(({ pattern, shape, ...others }) => {
-            nothingElse(others);
-            return { pattern, shape: canonical(shape) };
-          }),
+          patterns: matched.map(matchedKeys),
         }),
     ...(names === undefined ? {} : { names: canonical(names) }),
     rest: others === 'unstated' ? others : leftOver(others),
@@ -178,9 +217,9 @@ function stringPart(part: StringPart): StringPart {
   const length = range(stated);
   const matched = some(patterns);
   return {
-    ...(format === undefined ? {} : { format }),
+    ...(format === undefined ? {} : { format: formatInOneForm(format) }),
     ...(length === undefined ? {} : { length }),
-    ...(matched === undefined ? {} : { patterns: matched }),
+    ...(matched === undefined ? {} : { patterns: matched.map(patternInOneForm) }),
   };
 }
 
@@ -243,15 +282,16 @@ function all(shape: Extract<Shape, { kind: 'all' }>): Shape {
   const branches = stated
     .map((branch) => canonical(branch))
     .flatMap((branch) =>
-      branch.kind === 'all' &&
-      branch.unknownKeys === unknownKeys &&
-      (unknownKeys === undefined || branch.of.every(answersAsOneOfOne))
-        ? branch.of
-        : [branch],
+      branch.kind === 'all' && branch.unknownKeys === unknownKeys ? branch.of : [branch],
     );
   const others = branches.filter((branch) => branch.kind !== 'every');
-  const isPutBack = others.length < branches.length && others.some(mayProduceAnother);
-  const of = atLeastOne(inOneOrder(isPutBack ? [EVERY, ...others] : others));
+  // A side of a Zod intersection that takes anything takes the keys that another does not know.
+  const isFelt =
+    others.some(mayProduceAnother) ||
+    (unknownKeys === 'together' && !others.every(answersAsOneOfOne));
+  const of = atLeastOne(
+    inOneOrder(isFelt && others.length < branches.length ? [EVERY, ...others] : others),
+  );
   if (of === undefined) {
     return EVERY;
   }

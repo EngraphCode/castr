@@ -46,6 +46,11 @@ function readToken(cursor: Cursor): string {
   }
 }
 
+/** Whether a text is one token of HTTP, whole. */
+export function isToken(text: string): boolean {
+  return text !== '' && [...text].every((character) => TOKEN.has(character));
+}
+
 /** A token whose letters have no case. */
 function readName(cursor: Cursor): string {
   let name = '';
@@ -146,7 +151,7 @@ export function readMediaType(text: string): Result<MediaRange, MediaTypeFault> 
 }
 
 function printValue(value: string): string {
-  if (value !== '' && [...value].every((character) => TOKEN.has(character))) {
+  if (isToken(value)) {
     return value;
   }
   let text = QUOTE;

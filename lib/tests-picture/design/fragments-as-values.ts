@@ -295,7 +295,7 @@ export const F8: Boundaries = described(
             [
               'meta',
               {
-                as: { mode: 'media', ranges: [JSON_MEDIA] },
+                ranges: [JSON_MEDIA],
                 headers: NOTHING,
                 extensions: NOTHING,
               },

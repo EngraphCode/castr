@@ -41,7 +41,14 @@ function partAt(model: Boundaries, id: DefinitionId): Part {
   if (found === undefined) {
     throw new Error(`no part at ${JSON.stringify(id)}`);
   }
-  return found.part;
+  return found.part.part === 'used'
+    ? inTheseWords(partAt(model, targetOf(found.part.use)), found.part.use.instead)
+    : found.part;
+}
+
+/** A part by the words of a use, each of which is in place of the part's own. */
+function inTheseWords<P extends Part>(part: P, instead: Use['instead']): P {
+  return { ...part, is: { ...part.is, ...instead } };
 }
 
 /** A field that an item and the one it takes in both give. Each method is a field of its own. */

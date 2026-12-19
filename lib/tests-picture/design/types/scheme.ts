@@ -19,6 +19,7 @@ export interface Scheme {
         readonly name: string;
         readonly location: 'query' | 'header' | 'cookie';
       }
+    /** The name of the scheme is in small letters, for HTTP gives its letters no case. */
     | { readonly scheme: 'http'; readonly name: string; readonly bearerFormat?: string }
     | { readonly scheme: 'mutual-tls' }
     | { readonly scheme: 'open-id'; readonly discovery: string }

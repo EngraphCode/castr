@@ -19,7 +19,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as z from 'zod';
 
-import { NONE, array, at, fields, named, object, ref } from '../../../build.js';
+import { DOCUMENT, NONE, array, at, fields, filedAs, named, object, ref } from '../../../build.js';
 import { NOTHING, method, on, range } from '../../../build-boundary.js';
 import { constantOf } from '../../../exact.js';
 import type { DefinitionId, Method, ParameterLocation, Shape, Status } from '../../../model.js';
@@ -81,7 +81,7 @@ const REST: Status = { status: 'rest' };
 
 const DEFINITIONS = {
   shape: [
-    { ...held<'shape'>('a.B', own('a.B')), aliases: ['A b', 'a.B'] },
+    { ...held<'shape'>('a.B', own('a.B')), aliases: [filedAs('A b')] },
     held<'shape'>('only a.B', ref(at(named('a.B')))),
     held<'shape'>(
       'both',
@@ -102,18 +102,15 @@ const DEFINITIONS = {
     }),
   ],
   operation: [
-    {
-      ...operation('list', {
-        parameters: [use('parameter', 'own limit'), use('parameter', 'limit header')],
-        responses: [
-          { on: on(200), response: use('response', 'listed') },
-          { on: on(302), response: use('response', 'moved') },
-          { on: CLIENT_FAULT, response: use('response', 'fault') },
-          { on: REST, response: use('response', 'fault') },
-        ],
-      }),
-      aliases: ['old list'],
-    },
+    operation('list', {
+      parameters: [use('parameter', 'own limit'), use('parameter', 'limit header')],
+      responses: [
+        { on: on(200), response: use('response', 'listed') },
+        { on: on(302), response: use('response', 'moved') },
+        { on: CLIENT_FAULT, response: use('response', 'fault') },
+        { on: REST, response: use('response', 'fault') },
+      ],
+    }),
     operation('add', {
       body: use('body', 'sent'),
       responses: [{ on: on(200), response: use('response', 'added') }],
@@ -229,7 +226,7 @@ const optional = components.both.shape.two.unwrap().options;
 export const ofOptional: Same<typeof optional, ('a.B' | 'other')[]> = true;
 const reference = components['only a.B'].options;
 export const ofReference: Same<typeof reference, ('a.B' | 'other')[]> = true;
-const shared = operations['old list'].parameters.path.subject.options;
+const shared = operations.list.parameters.path.subject.options;
 export const ofShared: Same<typeof shared, ('shared subject' | 'other')[]> = true;
 const sent = bodies['/items'].post['application/json'].options;
 export const ofSent: Same<typeof sent, ('new' | 'other')[]> = true;
@@ -286,7 +283,6 @@ describe('the addresses of a printed module', () => {
         ['components > both', undefined],
         ...OF_LIST(byPlace('get')),
         ...OF_LIST(byName('list')),
-        ...OF_LIST(byName('old list')),
         ...OF_ADD(byPlace('post')),
         ...OF_ADD(byName('add')),
       ]),
@@ -309,9 +305,7 @@ describe('the addresses of a printed module', () => {
     const schema = ['200', 'application/json'];
     const first = schemaAt(loaded, 'responses', '/items', 'get', ...schema);
 
-    for (const name of ['list', 'old list']) {
-      expect(schemaAt(loaded, 'operations', name, 'responses', ...schema)).toBe(first);
-    }
+    expect(schemaAt(loaded, 'operations', 'list', 'responses', ...schema)).toBe(first);
   });
 
   it('have types that go as deep as the schemas do', () => {
@@ -345,13 +339,16 @@ describe('a schema with no address is refused, with its place in the model', () 
   });
 
   it('where the part it is in has names of its own', () => {
-    const body = DEFINITIONS.body.map((one) => ({ ...one, aliases: ['Sent'] }));
+    const body = DEFINITIONS.body.map((one) => ({
+      ...one,
+      aliases: [{ kind: 'component' as const, name: 'Sent', in: DOCUMENT }],
+    }));
 
     expect(refusals({ body })).toEqual([['the other names of a part', [named('sent')]]]);
   });
 
   it('where another definition has its name, or one of its other names', () => {
-    const again = { ...held<'shape'>('again', own('again')), aliases: ['A b'] };
+    const again = { ...held<'shape'>('again', own('again')), aliases: [filedAs('A b')] };
     const twice = { ...operation('list', {}), id: at(named('list again')) };
     const item = held<'path-item'>('/again', {
       parameters: [],

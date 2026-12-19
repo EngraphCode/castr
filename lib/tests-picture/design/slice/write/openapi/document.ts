@@ -11,6 +11,8 @@ import type { JsonValue } from '../../../../refusals/judge.js';
 import { DOCUMENT } from '../../../build.js';
 import type { DefinitionId } from '../../../model.js';
 import type { Root } from '../../../root.js';
+import { printTemplate } from '../../grammar/path-template.js';
+import { printVersion } from '../../grammar/version.js';
 import { VERSIONS_3_1 } from '../../openapi-versions.js';
 import { notYetBuilt } from '../refusal.js';
 import type { Written } from '../refusal.js';
@@ -25,6 +27,11 @@ const VERSION = '3.1.0';
 
 const API: DefinitionId = { resource: DOCUMENT, place: [] };
 
+function versionIn({ record }: Root): string | undefined {
+  const stated = record.versions?.find(({ of }) => isDeepStrictEqual(of, DOCUMENT));
+  return stated && printVersion(stated.is);
+}
+
 /** The document, its schemas written by the function given. */
 export function writeDocument(root: Root, writeShape: WriteShape): Written<JsonValue> {
   if (root.entry.entry === 'shape') {
@@ -33,18 +40,22 @@ export function writeDocument(root: Root, writeShape: WriteShape): Written<JsonV
   const writing = new Writing(root, writeShape);
   for (const { id, dynamicAnchors } of root.resources) {
     if (!isDeepStrictEqual(id, DOCUMENT) || dynamicAnchors.size > 0) {
-      writing.owed(placeOf({ resource: id, place: [] }), 'resources', id.resource);
+      writing.owed(
+        placeOf({ resource: id, place: [] }),
+        'resources',
+        id.resource === 'identified' ? id.as : 'dynamic anchors',
+      );
     }
   }
-  writing.refuseDocuments();
-  const { version } = root.record;
+  writing.refuseTheWhole();
+  const version = versionIn(root);
   const { paths, ...api } = root.entry.api;
   const value = object({
     openapi: version !== undefined && VERSIONS_3_1.has(version) ? version : VERSION,
     ...writeApi(writing, api, API),
     paths:
       paths &&
-      objectOf(paths.map(({ template, ...path }) => [template, writePath(writing, path, API)])),
+      objectOf(paths.map((one) => [printTemplate(one.path), writePath(writing, one, API)])),
     components: writeComponents(writing),
   });
   writing.refuseUnwritten();

@@ -11,10 +11,11 @@ import { describe, expect, it } from 'vitest';
 import { STRING, at, named } from '../../build.js';
 import { address, method, on, range } from '../../build-boundary.js';
 import type { Shape, Step } from '../../model.js';
-import { definitionAt, faultsIn } from '../../root.js';
+import { definitionAt, faultsIn, partAt, partsOf } from '../../root.js';
 import type { Defined, Kind, Root, RootOperation, UseOf } from '../../root.js';
 
 import { printMediaType } from '../grammar/media-type.js';
+import { printTemplate } from '../grammar/path-template.js';
 
 import { readDocument, readOperation } from './boundary.js';
 import type { ReadShape } from './keywords.js';
@@ -144,11 +145,11 @@ describe('one operation is read', () => {
   const root = rootOf(described());
   const operation = definitionAt(root, 'operation', at(...AT_OPERATION))?.is;
 
-  it('at its address, with the address’s own text, by its method', () => {
+  it('at its address, with the address as its text gives it, by its method', () => {
     const [path] = (root.entry.entry === 'api' ? root.entry.api.paths : undefined) ?? [];
     const item = definitionAt(root, 'path-item', at(AT_PATH))?.is;
 
-    expect(path?.template).toBe(PATH);
+    expect(printTemplate(path?.path ?? [])).toBe(PATH);
     expect(path?.path).toEqual(address('/subjects/', { variable: 'subject' }, '/key-stages'));
     expect(item?.operations.map((one) => one.method)).toEqual([{ method: 'get' }]);
   });
@@ -167,14 +168,22 @@ describe('one operation is read', () => {
     expect(operation?.security).toEqual([
       [{ scheme: { kind: 'scheme', target: { state: 'resolved', to } }, asks: [] }],
     ]);
-    expect(definitionAt(root, 'scheme', to)?.is.by).toEqual({ scheme: 'http', name: 'bearer' });
+    expect(partAt(root, 'scheme', to)?.is.by).toEqual({ scheme: 'http', name: 'bearer' });
+  });
+
+  it('and one name of a security scheme, whatever the case its source writes it in', () => {
+    const { definitions } = rootOf(described({}, schemeOf({ type: 'http', scheme: 'BEARER' })));
+
+    expect(partsOf<'scheme'>(definitions.scheme).map(({ is }) => is.by)).toEqual([
+      { scheme: 'http', name: 'bearer' },
+    ]);
   });
 
   it('with its parameter, and the style its place gives one that states none', () => {
     const id = at(...AT_OPERATION, { step: 'parameter', name: 'subject', location: 'path' });
 
     expect(operation?.parameters).toHaveLength(1);
-    expect(definitionAt(root, 'parameter', id)?.is).toEqual({
+    expect(partAt(root, 'parameter', id)?.is).toEqual({
       name: 'subject',
       location: 'path',
       description: 'Subject slug',
@@ -204,7 +213,7 @@ describe('one operation is read', () => {
 
     const shapes = ([200, 400, 401, 404] as const).map((code) => {
       const place = [...AT_OPERATION, { step: 'response', on: on(code) } as const];
-      const response = definitionAt(root, 'response', at(...place))?.is;
+      const response = partAt(root, 'response', at(...place))?.is;
       expect(response?.content.map((one) => [printMediaType(one.range), one.range])).toEqual([
         ['application/json', JSON_MEDIA],
       ]);
@@ -316,7 +325,7 @@ function saidByTheDocument({ paths }: RawDocument): readonly Said[] {
 
 function held<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defined<K>['is'] {
   const { target } = edge;
-  const found = target.state === 'resolved' ? definitionAt(root, kind, target.to) : undefined;
+  const found = target.state === 'resolved' ? partAt(root, kind, target.to) : undefined;
   if (found === undefined) {
     throw new Error(`the root holds no such ${kind}`);
   }
@@ -366,9 +375,9 @@ function heldAt(root: Root, path: string, method_: string, stated: RootOperation
 
 function saidByTheModel(root: Root): readonly Said[] {
   const paths = root.entry.entry === 'api' ? root.entry.api.paths : undefined;
-  return (paths ?? []).flatMap(({ template, item }) =>
+  return (paths ?? []).flatMap(({ path, item }) =>
     held(root, 'path-item', item).operations.map(({ method: at_, operation }) =>
-      heldAt(root, template, at_.method, held(root, 'operation', operation)),
+      heldAt(root, printTemplate(path), at_.method, held(root, 'operation', operation)),
     ),
   );
 }
@@ -395,8 +404,8 @@ describe('every operation of Oak’s document is read', () => {
   });
 
   it('with the one body, the one header and the one response that has no content', () => {
-    expect(root.definitions.body.map((one) => one.is.required)).toEqual([true]);
-    expect(root.definitions.header.map((one) => [one.id.place.at(-1), one.is])).toEqual([
+    expect(partsOf(root.definitions.body).map((one) => one.is.required)).toEqual([true]);
+    expect(partsOf(root.definitions.header).map((one) => [one.id.place.at(-1), one.is])).toEqual([
       [
         { step: 'header', name: 'Location' },
         {
@@ -413,7 +422,7 @@ describe('every operation of Oak’s document is read', () => {
         },
       ],
     ]);
-    const empty = root.definitions.response.filter((one) => one.is.content.length === 0);
+    const empty = partsOf(root.definitions.response).filter((one) => one.is.content.length === 0);
     expect(empty.map((one) => one.id.place.at(-1))).toEqual([{ step: 'response', on: on(302) }]);
   });
 
@@ -451,7 +460,10 @@ describe('a document is read whole', () => {
         to: at(AT_PATH, { step: 'parameter', name: 'subject', location: 'path' }),
       },
     ]);
-    expect(root.definitions.parameter.map((one) => one.is.name)).toEqual(['subject', 'limit']);
+    expect(partsOf(root.definitions.parameter).map((one) => one.is.name)).toEqual([
+      'subject',
+      'limit',
+    ]);
     expect(faultsIn(root)).toEqual([]);
   });
 
@@ -466,7 +478,7 @@ describe('a document is read whole', () => {
     const root = given(whole(described({ parameters: [SUBJECT_PARAMETER, QUERY] })));
     const id = at(...AT_OPERATION, { step: 'parameter', name: 'limit', location: 'query' });
 
-    expect(definitionAt(root, 'parameter', id)?.is).toMatchObject({
+    expect(partAt(root, 'parameter', id)?.is).toMatchObject({
       required: false,
       carried: { styled: { style: 'form', explode: true, reserved: false } },
     });
@@ -494,11 +506,11 @@ describe('a document is read whole', () => {
     const root = given(whole(described({ requestBody })));
     const id = at(...AT_OPERATION, { step: 'body' });
 
-    expect(definitionAt(root, 'body', id)?.is.required).toBe(false);
+    expect(partAt(root, 'body', id)?.is.required).toBe(false);
     expect(root.record.unsaid).toContainEqual({ of: id, fact: 'required', from: 'the text' });
   });
 
-  it('with a server’s own text beside its parts, and its variables', () => {
+  it('with a server’s address as its parts, and its variables', () => {
     const region = { default: 'eu', enum: ['eu', 'us'], description: 'Where' };
     const servers = [
       { url: 'https://{region}.a/{base}', variables: { region, base: { default: '' } } },
@@ -509,7 +521,6 @@ describe('a document is read whole', () => {
       api: {
         servers: [
           {
-            template: 'https://{region}.a/{base}',
             address: address('https://', { variable: 'region' }, '.a/', { variable: 'base' }),
             variables: new Map([
               ['region', { default: 'eu', allowed: ['eu', 'us'], description: 'Where' }],
@@ -527,7 +538,10 @@ describe('a document is read whole', () => {
       given(whole(described({}, { openapi }))),
     );
 
-    expect([one?.record.version, other?.record.version]).toEqual(['3.1.0', '3.1.1']);
+    expect([one?.record.versions, other?.record.versions]).toEqual([
+      [{ of: at().resource, is: { major: 3n, minor: 1n, patch: 0n } }],
+      [{ of: at().resource, is: { major: 3n, minor: 1n, patch: 1n } }],
+    ]);
     expect({ ...one, record: undefined }).toEqual({ ...other, record: undefined });
   });
 
@@ -536,7 +550,7 @@ describe('a document is read whole', () => {
 
     expect(root.definitions.operation[0]?.is.tags.map((one) => one.target)).toEqual([
       { state: 'resolved', to: at({ step: 'part', kind: 'tag', name: 'lists' }) },
-      { state: 'undeclared', name: 'lost' },
+      { state: 'undeclared', called: { by: 'name', name: 'lost' } },
     ]);
     expect(faultsIn(root)).toEqual([]);
   });
@@ -801,6 +815,12 @@ describe('a document that is not valid is not read', () => {
       parameters({ ...SUBJECT_PARAMETER, required: undefined }),
       'validity',
       [...IN_PARAMETERS, '0'],
+    ],
+    [
+      'whose server has a variable that may take no value',
+      described({}, { servers: [{ url: '/{a}', variables: { a: { default: '', enum: [] } } }] }),
+      'validity',
+      ['servers', '0', 'variables', 'a', 'enum'],
     ],
     [
       'with two operations of one name',

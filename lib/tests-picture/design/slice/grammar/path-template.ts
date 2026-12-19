@@ -1,19 +1,15 @@
 /**
- * The grammar of a templated address: text, with variables written `{name}`; and of the
- * keys of a document's paths, each of which is one or names an extension.
+ * The grammar of a templated address, and its reverse: text, with variables written `{name}`.
+ * And the grammar of the keys of a document's paths, each of which is one or names an
+ * extension.
  */
 
 import type { TemplatePart } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 
 import type { Result } from '../result.js';
 
 import { Cursor } from './cursor.js';
-
-/** An address with its own text beside its parts, so that no writer puts it together again. */
-export interface Template {
-  readonly template: string;
-  readonly path: readonly TemplatePart[];
-}
 
 /** What stops a text being a templated address, and the offset it stops at. */
 interface TemplateFault {
@@ -29,13 +25,13 @@ function fault(at: number, why: string): { readonly ok: false; readonly error: T
 }
 
 /** Reads a templated address to its end. */
-export function readTemplate(template: string): Result<Template, TemplateFault> {
+export function readTemplate(template: string): Result<readonly TemplatePart[], TemplateFault> {
   const cursor = new Cursor(template);
-  const path: TemplatePart[] = [];
+  const parts: TemplatePart[] = [];
   while (!cursor.ended) {
     const text = cursor.until(OPENS, CLOSES);
     if (text !== '') {
-      path.push({ part: 'text', text });
+      parts.push({ part: 'text', text });
     }
     if (cursor.ended) {
       break;
@@ -51,9 +47,36 @@ export function readTemplate(template: string): Result<Template, TemplateFault> 
     if (name === '') {
       return fault(opened, 'a variable has no name');
     }
-    path.push({ part: 'variable', name });
+    parts.push({ part: 'variable', name });
   }
-  return { ok: true, value: { template, path } };
+  return { ok: true, value: parts };
+}
+
+function printPart(one: TemplatePart): string {
+  switch (one.part) {
+    case 'text': {
+      const { part: _part, text, ...left } = one;
+      nothingElse(left);
+      return text;
+    }
+    case 'variable': {
+      const { part: _part, name, ...left } = one;
+      nothingElse(left);
+      return `${OPENS}${name}${CLOSES}`;
+    }
+  }
+}
+
+/**
+ * The text of a templated address, which reads as the same parts. Parts that no text reads
+ * as, which only an edit can make, are found by `faultsIn`.
+ */
+export function printTemplate(parts: readonly TemplatePart[]): string {
+  let text = '';
+  for (const one of parts) {
+    text += printPart(one);
+  }
+  return text;
 }
 
 /** What a key of a document's paths is, by how it starts: neither is no key of them. */

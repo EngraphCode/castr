@@ -15,9 +15,10 @@ import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootApi, RootPath } from '../../../root.js';
 import { exportedInterface, identifier, print } from '../../tree.js';
-import { refusedDocuments } from '../documents.js';
+import { refusedOfAny } from '../documents.js';
 import { THE_DOCUMENT, allOf, mapped, notYetBuilt } from '../refusal.js';
 import { printMethod } from '../../grammar/method.js';
+import { printTemplate } from '../../grammar/path-template.js';
 import type { Written } from '../refusal.js';
 
 import { withNoType } from './cycle.js';
@@ -91,15 +92,14 @@ class ModuleWriter {
   write(api: RootApi): Written<string> {
     const operations: Written<Member>[] = [];
     const paths = (api.paths ?? []).map((stated) => {
-      // Its text is written, and `faultsIn` finds one that is not its parts.
-      const { template, path: _parts, item, ...left } = stated;
+      const { path, item, ...left } = stated;
       nothingElse(left);
-      return mapped(this.#path(item, operations), (type) => required(template, type));
+      return mapped(this.#path(item, operations), (type) => required(printTemplate(path), type));
     });
     const exported = (name: string, members: readonly Written<Member>[]): Written<Statement> =>
       mapped(distinct(members, THE_DOCUMENT), (all) => exportedType(name, all));
     const statements = allOf([
-      ...refusedDocuments(this.#root),
+      ...refusedOfAny(this.#root),
       ...refusedOfApi(api, THE_DOCUMENT),
       ...refusedNamedParts(this.#root),
       exported('paths', paths),
@@ -118,6 +118,9 @@ class ModuleWriter {
       const name = nameOf(definition);
       if (name === undefined) {
         return notYetBuilt(at, 'schemas', 'a schema with no name of its own');
+      }
+      if (definition.aliases.length > 0) {
+        return notYetBuilt(at, 'schemas', 'the other names of a schema');
       }
       const why = untyped.get(definition);
       if (why !== undefined) {

@@ -9,8 +9,19 @@ import { isDeepStrictEqual } from 'node:util';
 import type { DefinitionId, Method } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
 import { resolvedIn } from '../../shapes.js';
-import { danglingEdges, definitionAt, faultsIn } from '../../root.js';
-import type { Dangling, Defined, Definitions, EdgeTo, Kind, Root, UseOf } from '../../root.js';
+import { danglingEdges, definitionAt, faultsIn, isPart } from '../../root.js';
+import type {
+  Dangling,
+  Defined,
+  Definitions,
+  EdgeTo,
+  Filed,
+  Kind,
+  Reused,
+  Root,
+  UseOf,
+} from '../../root.js';
+import { printTemplate } from '../grammar/path-template.js';
 import { THE_DOCUMENT } from '../write/refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
 
@@ -33,25 +44,39 @@ export function targetOf<K extends Kind>(root: Root, use: UseOf<K>): Defined<K> 
   nothingElse(unused);
   nothingElse(left);
   const to = resolvedIn(target);
-  return to && definitionAt(root, kind, to);
+  return to && partFrom(root, kind, to);
+}
+
+/** The part at a place, or the one that a use filed there is of, by way of any others. */
+function partFrom<K extends Kind>(root: Root, kind: K, id: DefinitionId): Defined<K> | undefined {
+  const met = new Set<object>();
+  let found: Defined<K> | Reused<K> | undefined = definitionAt(root, kind, id);
+  while (found !== undefined && !isPart(found) && !met.has(found)) {
+    met.add(found);
+    const { uses, id: _id, aliases: _aliases, ...left } = found;
+    nothingElse(left);
+    const to = resolvedIn(uses.edge.target);
+    found = to && definitionAt(root, kind, to);
+  }
+  return found !== undefined && isPart(found) ? found : undefined;
 }
 
 export function operationsOf(root: Root): readonly AtPath[] {
   const paths = root.entry.entry === 'api' ? root.entry.api.paths : undefined;
-  return (paths ?? []).flatMap(({ template, item: use }) => {
+  return (paths ?? []).flatMap(({ path, item: use }) => {
     const item = targetOf(root, use);
     return (item?.is.operations ?? []).flatMap(({ method, operation: used }) => {
       const operation = targetOf(root, used);
       return item === undefined || operation === undefined
         ? []
-        : [{ path: template, item, method, operation }];
+        : [{ path: printTemplate(path), item, method, operation }];
     });
   });
 }
 
 export function isAddressed(at: AtPath, address: OperationAddress): boolean {
   return address.by === 'name'
-    ? at.operation.is.name === address.name || at.operation.aliases.includes(address.name)
+    ? at.operation.is.name === address.name
     : at.path === address.path && isDeepStrictEqual(at.method, address.method);
 }
 
@@ -90,8 +115,11 @@ const KINDS = [
 /** Every definition of every kind, with the kind it is. */
 export function everyDefinition(
   root: Root,
-): readonly { readonly kind: Kind; readonly one: Defined<Kind> }[] {
-  return KINDS.flatMap((kind) => root.definitions[kind].map((one) => ({ kind, one })));
+): readonly { readonly kind: Kind; readonly one: Filed<Kind> }[] {
+  return KINDS.flatMap((kind) => {
+    const held: readonly Filed<Kind>[] = root.definitions[kind];
+    return held.map((one) => ({ kind, one }));
+  });
 }
 
 /** Every edge of the API itself: in a document that holds nothing, each of them dangles. */
@@ -103,7 +131,7 @@ export function edgesOfEntry(root: Root): readonly Dangling[] {
 export function edgesOf<K extends Kind>(
   root: Root,
   kind: K,
-  definition: Defined<K>,
+  definition: Filed<K>,
 ): readonly Dangling[] {
   const alone: Definitions = { ...NO_DEFINITIONS, [kind]: [definition] };
   const entry: Root['entry'] = { entry: 'shape', at: definition.id };
@@ -115,8 +143,8 @@ export function edgesOf<K extends Kind>(
 }
 
 /** Every definition these edges lead to, and those that those lead to, and so on. */
-export function reachedFrom(root: Root, edges: readonly Dangling[]): ReadonlySet<Defined<Kind>> {
-  const reached = new Set<Defined<Kind>>();
+export function reachedFrom(root: Root, edges: readonly Dangling[]): ReadonlySet<Filed<Kind>> {
+  const reached = new Set<Filed<Kind>>();
   const waiting = [...edges];
   for (let edge = waiting.pop(); edge !== undefined; edge = waiting.pop()) {
     const found = definitionAt(root, edge.kind, edge.to);
@@ -158,9 +186,9 @@ export function placeOf({ id }: { readonly id: DefinitionId }): ModelPlace {
 export function withEach<K extends Kind>(
   root: Root,
   kind: K,
-  change: (definition: Defined<K>) => Defined<K>,
+  change: (definition: Filed<K>) => Filed<K>,
 ): Root {
-  const held: readonly Defined<K>[] = root.definitions[kind];
+  const held: readonly Filed<K>[] = root.definitions[kind];
   return { ...root, definitions: { ...root.definitions, [kind]: held.map(change) } };
 }
 

@@ -53,8 +53,6 @@ type Why =
   | 'changes no answer'
   /** It reads such a value by a function others use too, and that does not compile. */
   | 'through one door'
-  /** It writes the text such a value was read from, and `faultsIn` finds one its text is not. */
-  | 'found as a fault'
   /** By its own type, it is no part of what a document means. */
   | 'beside the meaning'
   /** Only a yes is relied on, and it never says yes of such a value. */
@@ -190,7 +188,8 @@ const TABLE: Readonly<Record<string, Row>> = {
   'Shape[absent-becomes]': { ...A_SHAPE, branches: 'is not sure' },
   ByKind: A_SHAPE,
   ObjectPart: A_SHAPE,
-  'ObjectPart.patterns': { ...A_SHAPE, ...REFUSED_BY_WRITERS, branches: 'is not sure' },
+  KeysByPattern: { ...A_SHAPE, ...REFUSED_BY_WRITERS, branches: 'is not sure' },
+  KeysByShape: { ...A_SHAPE, ...REFUSED_BY_WRITERS, branches: 'is not sure' },
   'ObjectPart.count': { ...A_SCALAR, ...REFUSED_BY_WRITERS },
   Field: A_SHAPE,
   ArrayPart: { ...A_SHAPE, branches: 'is not sure' },
@@ -277,12 +276,41 @@ const TABLE: Readonly<Record<string, Row>> = {
   'Edge.target[undeclared]': {
     ...EVERYWHERE('refused whole'),
     OpenAPI: 'fails',
+    endpoints: 'fails',
     closing: 'kept whole',
     branches: 'is not sure',
     canonical: 'kept whole',
   },
   DefinitionId: EVERYWHERE('kept whole'),
   ResourceId: EVERYWHERE('kept whole'),
+  // Each registry is by the names of one kind, and the writer of OpenAPI refuses every alias.
+  Alias: {
+    ...EVERYWHERE('not of its concern'),
+    Zod: 'refused whole',
+    types: 'refused whole',
+    'JSON Schema': 'refused whole',
+    OpenAPI: 'refused whole',
+    closing: 'kept whole',
+    editing: 'kept whole',
+  },
+  'Alias[component]': {
+    ...EVERYWHERE('not of its concern'),
+    Zod: 'fails',
+    types: 'refused whole',
+    'JSON Schema': 'fails',
+    OpenAPI: 'refused whole',
+    closing: 'kept whole',
+    editing: 'kept whole',
+  },
+  // What an edge leads to that no document holds. The writers of OpenAPI and of endpoints name a tag so.
+  Called: {
+    ...EVERYWHERE('refused whole'),
+    OpenAPI: 'fails',
+    endpoints: 'fails',
+    closing: 'kept whole',
+    branches: 'is not sure',
+    canonical: 'kept whole',
+  },
   // A step is part of an identity, which these compare whole or add to. Some take its name.
   Step: EVERYWHERE('kept whole'),
   'Step[named]': {
@@ -300,10 +328,12 @@ const TABLE: Readonly<Record<string, Row>> = {
   Boundaries: EVERYWHERE('not of its concern'),
   PartDefinition: EVERYWHERE('not of its concern'),
   Part: EVERYWHERE('not of its concern'),
+  UsedPart: EVERYWHERE('not of its concern'),
   'Model.record': EVERYWHERE('beside the meaning'),
   'Boundaries.record': EVERYWHERE('beside the meaning'),
   Written: EVERYWHERE('beside the meaning'),
   Unsettled: EVERYWHERE('beside the meaning'),
+  Version: { ...EVERYWHERE('beside the meaning'), OpenAPI: 'through one door' },
   // Every writer refuses a root that says which documents it is of.
   Documents: OF_DOCUMENTS,
   SourceDocument: OF_DOCUMENTS,
@@ -341,14 +371,7 @@ const TABLE: Readonly<Record<string, Row>> = {
   'Api.licence': UNWRITTEN,
   PathItem: A_PART,
   Method: A_TEXT,
-  TemplatePart: {
-    ...OF_CALLS,
-    Zod: 'found as a fault',
-    types: 'found as a fault',
-    'JSON Schema': 'found as a fault',
-    OpenAPI: 'found as a fault',
-    endpoints: 'kept whole',
-  },
+  TemplatePart: A_TEXT,
   Operation: A_PART,
   Body: A_PART,
   Response: A_PART,
@@ -357,15 +380,16 @@ const TABLE: Readonly<Record<string, Row>> = {
   Server: OF_CALLS,
   Requirement: OF_CALLS,
   Scheme: OF_CALLS,
-  'Scheme.by': UNWRITTEN,
-  'Scheme.by[http]': { ...UNWRITTEN, OpenAPI: 'fails' },
-  Flow: UNWRITTEN,
+  'Scheme.by': { ...UNWRITTEN, endpoints: 'fails' },
+  'Scheme.by[http]': OF_CALLS,
+  'Scheme.by[oauth2]': { ...UNWRITTEN, endpoints: 'refused whole' },
+  Flow: { ...UNWRITTEN, endpoints: 'refused whole' },
   Example: UNWRITTEN,
   Follow: UNWRITTEN,
   Passed: UNWRITTEN,
   Runtime: UNWRITTEN,
   Callback: UNWRITTEN,
-  Tag: { ...UNWRITTEN, OpenAPI: 'fails' },
+  Tag: OF_CALLS,
 };
 
 const ROWS: ReadonlyMap<string, Row> = new Map(Object.entries(TABLE));
@@ -405,7 +429,7 @@ describe('a fact added to the model', () => {
         'Shape[values]',
         'Shape[reference-in-scope]',
         'ObjectPart.count',
-        'ObjectPart.patterns',
+        'KeysByShape',
         'Encodings[position]',
         'Scheme.by[oauth2].implicit',
       ]),

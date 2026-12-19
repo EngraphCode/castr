@@ -9,13 +9,25 @@ import { describe, expect, it } from 'vitest';
 
 import type { JsonValue } from '../refusals/judge.js';
 
-import { NUMBER, STRING, all, array, fields, inResource, named, ofObjects, ref } from './build.js';
+import {
+  NUMBER,
+  STRING,
+  all,
+  array,
+  fields,
+  identified,
+  inResource,
+  named,
+  ofObjects,
+  ref,
+} from './build.js';
 import { NOTHING, address } from './build-boundary.js';
 import { canonical } from './canonical.js';
 import { asStated } from './evaluate.js';
 import type { DefinitionId, Model, Shape } from './model.js';
 import { faultsIn } from './root.js';
 import type { Root, RootApi } from './root.js';
+import { printTemplate } from './slice/grammar/path-template.js';
 import { readDocument } from './slice/read/boundary.js';
 import { readSchema } from './slice/read/schema.js';
 import { readText } from './slice/read/source.js';
@@ -89,7 +101,7 @@ const SHAPES: readonly (readonly [DefinitionId, Shape])[] = [
 function enteredAt(entry: DefinitionId): Model {
   return {
     entry,
-    resources: [MAIN, PET].map((resource) => ({ id: { resource }, dynamicAnchors: new Map() })),
+    resources: [MAIN, PET].map((uri) => ({ id: identified(uri), dynamicAnchors: new Map() })),
     record: { written: [], places: [], closed: [] },
     definitions: SHAPES.map(([id, shape]) => ({ id, aliases: [], shape: canonical(shape) })),
   };
@@ -187,12 +199,11 @@ function ofSeveral(): Root {
   const says: RootApi = {
     title: 'Another API',
     version: '7',
-    servers: [{ template: '/', address: address('/'), variables: NOTHING, extensions: NOTHING }],
+    servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
     security: [],
     tags: [],
     paths: [
       {
-        template: '/foo',
         path: address('/foo'),
         item: { edge: { kind: 'path-item', target: { state: 'resolved', to: OTHER_ITEM } } },
       },
@@ -209,7 +220,7 @@ function ofSeveral(): Root {
   }
   return {
     ...root,
-    resources: [entry, { id: { resource: OTHER }, dynamicAnchors: new Map() }],
+    resources: [entry, { id: identified(OTHER), dynamicAnchors: new Map() }],
     definitions: {
       ...root.definitions,
       'path-item': [
@@ -224,7 +235,7 @@ function ofSeveral(): Root {
     documents: {
       made: 'of several',
       entry: { is: entry.id, from: 'https://device1.example.com' },
-      others: [{ is: { resource: OTHER }, says }],
+      others: [{ is: identified(OTHER), says }],
     },
   };
 }
@@ -235,7 +246,9 @@ describe('a description of several documents', () => {
 
     expect(faultsIn(root)).toEqual([]);
     expect(
-      root.entry.entry === 'api' ? root.entry.api.paths?.map(({ template }) => template) : [],
+      root.entry.entry === 'api'
+        ? root.entry.api.paths?.map(({ path }) => printTemplate(path))
+        : [],
     ).toEqual(['/foo', '/bar']);
   });
 
@@ -252,7 +265,7 @@ describe('a description of several documents', () => {
 
   it('is at fault where a document is no resource, or is there twice', () => {
     const root = ofSeveral();
-    const is = { resource: OTHER };
+    const is = identified(OTHER);
 
     expect(faultsIn({ ...root, resources: root.resources.slice(0, 1) })).toContainEqual({
       fault: 'resource not held',

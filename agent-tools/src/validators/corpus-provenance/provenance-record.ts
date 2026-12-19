@@ -1,6 +1,7 @@
 /**
  * The pin record: which documents a directory holds, where each came from, and the bytes
- * each one is. One record stands for one directory, the corpus or one source of the library.
+ * each one is. One record stands for one directory: the corpus, one source of the library, or
+ * the official tests of JSON Schema.
  * Pure: `check-pinned-directories.ts` reads the files.
  *
  * @packageDocumentation
@@ -58,6 +59,8 @@ const pinnedDocumentSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('openapi'), openapi: z.string().min(1), ...pinnedFields }),
   /** A file that a pinned document refers to and that is not a document itself. */
   z.strictObject({ kind: z.literal('fragment'), ...pinnedFields }),
+  /** A file of tests that another project publishes, each with the answer it expects. */
+  z.strictObject({ kind: z.literal('tests'), ...pinnedFields }),
 ]);
 
 function addDuplicateIssues(

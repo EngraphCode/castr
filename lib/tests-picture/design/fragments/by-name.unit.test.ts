@@ -7,7 +7,7 @@ import type { JsonValue } from '../../refusals/judge.js';
 import { at, named } from '../build.js';
 import { asStated } from '../evaluate.js';
 import type { DefinitionId, Model } from '../model.js';
-import { definitionAt, faultsIn } from '../root.js';
+import { definitionAt, faultsIn, partsOf } from '../root.js';
 import type { Kind, Root } from '../root.js';
 
 import { A16, A18, A20, A8, A9 } from './by-name.js';
@@ -92,10 +92,11 @@ describe('a connection by name', () => {
   it('A18 has each variable of its path, and the parameter its link fills, lead to one parameter', () => {
     const [path] = A18.entry.entry === 'api' ? (A18.entry.api.paths ?? []) : [];
     const variables = path?.path.flatMap((part) => (part.part === 'variable' ? [part.name] : []));
-    const filled = A18.definitions.follow.flatMap(({ is }) => is.parameters);
+    const filled = partsOf(A18.definitions.follow).flatMap(({ is }) => is.parameters);
     const matching = (name: string, location: string | undefined): number =>
-      A18.definitions.parameter.filter(({ is }) => is.name === name && is.location === location)
-        .length;
+      partsOf(A18.definitions.parameter).filter(
+        ({ is }) => is.name === name && is.location === location,
+      ).length;
 
     expect(variables?.map((name) => [name, matching(name, 'path')])).toEqual([
       ['name', 1],

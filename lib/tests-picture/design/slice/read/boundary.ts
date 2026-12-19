@@ -7,9 +7,11 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Method, TemplatePart } from '../../model.js';
 import type { RootPath, UseOf } from '../../root.js';
+import type { Version } from '../../types/version.js';
 
 import { readApi, readDocumentFields, readSecurity, readTagUsed } from './boundary-api.js';
-import { kindOfPathsKey } from '../grammar/path-template.js';
+import { kindOfPathsKey, printTemplate } from '../grammar/path-template.js';
+import { readVersion } from '../grammar/version.js';
 import { VERSIONS_3_1 } from '../openapi-versions.js';
 
 import { readBody, readParameters, readResponses } from './boundary-operation.js';
@@ -82,11 +84,10 @@ function readPath(reading: Reading, { address, item, operations }: AtPath): Root
     reading.invalid(item, 'a path does not start with /');
     return undefined;
   }
-  const read = reading.template(item, address);
-  if (read === undefined) {
+  const path = reading.template(item, address);
+  if (path === undefined) {
     return undefined;
   }
-  const { template, path } = read;
   const place: Place = [{ step: 'path', path }];
   const { members, sound } = reading.fields(item, 'a path', ['parameters', ...METHODS.keys()]);
   const own = readParameters(reading, members.get('parameters'), place);
@@ -94,7 +95,6 @@ function readPath(reading: Reading, { address, item, operations }: AtPath): Root
   refuseOthers(reading, own, variables);
   const from = { variables, parameters: { ...own, whole: own.whole && sound } };
   return {
-    template,
     path,
     item: reading.define(item, 'path-item', place, {
       parameters: own.uses,
@@ -190,11 +190,12 @@ function refuseSamePaths(
   paths: readonly AtPath[],
   read: readonly RootPath[],
 ): void {
-  for (const [index, { path, template }] of read.entries()) {
+  for (const [index, { path }] of read.entries()) {
     const same = read.findIndex((one) =>
       isDeepStrictEqual(hierarchyOf(one.path), hierarchyOf(path)),
     );
-    const at = paths.find((one) => one.address === template);
+    const address = printTemplate(path);
+    const at = paths.find((one) => one.address === address);
     if (same < index && at !== undefined) {
       reading.invalid(at.item, 'a path is another with its variables renamed');
     }
@@ -202,7 +203,7 @@ function refuseSamePaths(
 }
 
 /** The version a document is in. Its refusal for that comes before any other. */
-function versionOf(document: SourceNode): Read<string> {
+function versionOf(document: SourceNode): Read<Version> {
   const version = membersOf(document).get('openapi');
   if (version === undefined) {
     return notRead(document, 'version', 'the document states no version');
@@ -213,8 +214,9 @@ function versionOf(document: SourceNode): Read<string> {
   if (VERSIONS_REFUSED.has(version.value)) {
     return notRead(version, 'version', version.value);
   }
-  return VERSIONS_3_1.has(version.value)
-    ? { ok: true, value: version.value }
+  const parts = VERSIONS_3_1.has(version.value) ? readVersion(version.value) : undefined;
+  return parts !== undefined
+    ? { ok: true, value: parts }
     : notYetBuilt(version, 'a version of OpenAPI', version.value);
 }
 

@@ -3,11 +3,10 @@
  */
 
 import type { TemplatePart } from './address.js';
+import type { AtLeastOne } from './at-least-one.js';
 import type { Extensions } from './extensions.js';
 
 export interface Server {
-  /** The address's own text, which a writer gives back. `address` is its parts. */
-  readonly template: string;
   readonly address: readonly TemplatePart[];
   readonly name?: string;
   readonly description?: string;
@@ -15,7 +14,7 @@ export interface Server {
     string,
     {
       readonly default: string;
-      readonly allowed?: readonly string[];
+      readonly allowed?: AtLeastOne<string>;
       readonly description?: string;
       readonly extensions: Extensions;
     }

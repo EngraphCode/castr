@@ -28,7 +28,7 @@ const NO_DEFINITIONS: Definitions = {
 const API: RootApi = {
   title: 'An API',
   version: '1',
-  servers: [{ template: '/', address: address('/'), variables: NOTHING, extensions: NOTHING }],
+  servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
   security: [],
   tags: [],
   paths: [],
@@ -86,18 +86,18 @@ export function use<K extends Kind>(kind: K, to: DefinitionId): UseOf<K> {
 export function one<K extends Kind>(
   id: DefinitionId,
   is: Defined<K>['is'],
-  ...aliases: readonly string[]
+  ...aliases: Defined<K>['aliases']
 ): Defined<K> {
   return { id, aliases, is };
 }
 
-/** A path by its own text and its parts, with what is said of it. */
+/** A path by its text, or by its parts where it has variables, with what is said of it. */
 export function path(
   template: string,
   item: DefinitionId,
   parts: readonly TemplatePart[] = address(template),
 ): NonNullable<RootApi['paths']>[number] {
-  return { template, path: parts, item: use('path-item', item) };
+  return { path: parts, item: use('path-item', item) };
 }
 
 /** A document that describes an API. */

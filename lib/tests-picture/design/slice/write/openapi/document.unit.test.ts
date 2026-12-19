@@ -5,9 +5,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { DOCUMENT, STRING, at, named } from '../../../build.js';
+import { DOCUMENT, STRING, at, identified, named } from '../../../build.js';
 import type { Constant, Shape } from '../../../model.js';
+import { partsOf } from '../../../root.js';
 import type { Defined, Kind, Root } from '../../../root.js';
+import { readVersion } from '../../grammar/version.js';
 import { readDocument } from '../../read/boundary.js';
 import { readText } from '../../read/source.js';
 
@@ -90,8 +92,10 @@ describe('a document comes back as it was stated', () => {
     ['3.2.0', '3.1.0'],
     [undefined, '3.1.0'],
   ])('and one whose source was in %s is in %s', (version, openapi) => {
-    const { version: _read, ...record } = read(WHOLE).record;
-    const stated = version === undefined ? record : { ...record, version };
+    const { versions: _read, ...record } = read(WHOLE).record;
+    const parts = version === undefined ? undefined : readVersion(version);
+    const stated: Root['record'] =
+      parts === undefined ? record : { ...record, versions: [{ of: DOCUMENT, is: parts }] };
 
     expect(written({ ...read(WHOLE), record: stated })).toMatchObject({ value: { openapi } });
   });
@@ -139,7 +143,7 @@ function changed<K extends Kind>(
   kind: K,
   change: (is: Defined<K>['is']) => Defined<K>['is'],
 ): Root {
-  const all: readonly Defined<K>[] = root.definitions[kind];
+  const all: readonly Defined<K>[] = partsOf<K>(root.definitions[kind]);
   const held = all.map((one) => ({ ...one, is: change(one.is) }));
   return { ...root, definitions: { ...root.definitions, [kind]: held } };
 }
@@ -152,7 +156,10 @@ describe('what has no writing is refused', () => {
     ...root,
     definitions: {
       ...root.definitions,
-      [kind]: root.definitions[kind].map((one) => ({ ...one, is: { ...one.is, ...EXTENDED } })),
+      [kind]: partsOf<Kind>(root.definitions[kind]).map((one) => ({
+        ...one,
+        is: { ...one.is, ...EXTENDED },
+      })),
     },
   });
   const api = (more: object): Root =>
@@ -196,7 +203,7 @@ describe('what has no writing is refused', () => {
     ['a webhook', api({ webhooks: new Map([['a', {}]]) }), 'webhooks'],
     [
       'a server’s name',
-      api({ servers: [{ template: '/', name: 'a', variables: new Map() }] }),
+      api({ servers: [{ address: [], name: 'a', variables: new Map() }] }),
       'name',
     ],
     ['a definition nothing uses', adding('example', at(named('a'))), 'nothing written uses it'],
@@ -209,7 +216,7 @@ describe('what has no writing is refused', () => {
       'another resource',
       {
         ...root,
-        resources: [...root.resources, { id: { resource: 'b' }, dynamicAnchors: new Map() }],
+        resources: [...root.resources, { id: identified('b'), dynamicAnchors: new Map() }],
       },
       'b',
     ],

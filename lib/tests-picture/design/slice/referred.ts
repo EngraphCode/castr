@@ -20,6 +20,7 @@ function inKinds({ array, object }: ByKind): readonly (Shape | undefined)[] {
       ? []
       : [
           ...[...(object.fields?.values() ?? [])].map(({ shape }) => shape),
+          ...(object.patterns ?? []).map((one) => ('keys' in one ? one.keys : undefined)),
           ...(object.patterns ?? []).map(({ shape }) => shape),
           object.names,
           typeof object.rest === 'object' ? object.rest : undefined,

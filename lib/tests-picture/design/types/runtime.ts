@@ -12,7 +12,11 @@ export type Runtime =
       readonly part:
         | { readonly of: 'header'; readonly name: string }
         | { readonly of: 'query' | 'path'; readonly name: string }
-        | { readonly of: 'body'; readonly steps: readonly (string | number)[] };
+        /**
+         * The steps of a pointer, each as its text says it: whether `1` is a key or an index
+         * hangs on the value it meets at run time.
+         */
+        | { readonly of: 'body'; readonly steps: readonly string[] };
     };
 
 /** A value a link passes on: stated, read at run time, or text with such readings in it. */

@@ -27,6 +27,7 @@ import {
   pattern,
   ref,
 } from './build.js';
+import type { Alias } from './types/alias.js';
 import { constantOf, exact } from './exact.js';
 import type { Model, Shape } from './model.js';
 
@@ -40,6 +41,7 @@ const TREE = inResource('https://example.com/tree');
 const SUB_C = inResource('sub/other.json', named('c'));
 const A = at(named('a'));
 const X = at(named('x'));
+const HERE: Alias = { kind: 'anchor', name: 'here' };
 const DATA_X = at({ step: 'data', path: ['definitions', 'x'] });
 
 const dependsOn = (key: string, then: Shape): Shape => ({
@@ -88,9 +90,9 @@ export const VALUES: Readonly<Record<string, Readonly<Record<number, Model>>>> =
         fields: fields({ x: ref(A), y: ref(OTHER_C) }),
       }),
       [
-        [A, STRING, 'here'],
+        [A, STRING, HERE],
         [inResource('https://example.com/other'), EVERY],
-        [OTHER_C, NUMBER, 'here'],
+        [OTHER_C, NUMBER, HERE],
       ],
     ),
   },
@@ -118,9 +120,9 @@ export const VALUES: Readonly<Record<string, Readonly<Record<number, Model>>>> =
   A22: { 0: model(ofArrays({ positions: [STRING] })) },
   A23: {
     0: model(ofObjects({ fields: fields({ x: ref(A), y: ref(SUB_C) }) }), [
-      [A, STRING, '#here'],
+      [A, STRING, HERE],
       [inResource('sub/other.json'), EVERY],
-      [SUB_C, NUMBER, '#here'],
+      [SUB_C, NUMBER, HERE],
     ]),
   },
   // A dialect with no vocabulary of validation: nothing in the document is read.

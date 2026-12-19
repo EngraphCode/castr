@@ -26,7 +26,7 @@ type Into =
   | { readonly into: 'later-items' };
 
 /** One place where the profile supplies a closure. */
-export interface Supplied {
+export interface SuppliedClosure {
   /** The nearest such place, as steps from the value the entry describes. */
   readonly at: readonly Into[];
   /** How many object parts that state no policy describe the place. */
@@ -219,7 +219,7 @@ function distinct(spots: readonly Spot[]): readonly Spot[] {
 }
 
 /** What is supplied at a place, where any part that describes it states no policy. */
-function suppliedAt(at: readonly Into[], found: readonly Found[]): readonly Supplied[] {
+function suppliedAt(at: readonly Into[], found: readonly Found[]): readonly SuppliedClosure[] {
   if (found.length === 0) {
     return [];
   }
@@ -246,14 +246,14 @@ function isDescribedAlike(one: Place, other: Place): boolean {
  * closures at it and below it, and is not gone into again. So each closure is given once, at the
  * nearest place that has it, and none is left out.
  */
-export function suppliedClosures(model: Model): readonly Supplied[] {
+export function suppliedClosures(model: Model): readonly SuppliedClosure[] {
   const entry = model.definitions.find((one) => isDeepStrictEqual(one.id, model.entry));
   if (entry === undefined) {
     return [];
   }
   const start: Spot = { definition: entry.id, steps: [], shape: entry.shape };
   const met: Place[] = [{ at: [], roots: [start] }];
-  const supplied: Supplied[] = [];
+  const supplied: SuppliedClosure[] = [];
   // What is added to a list while it is gone through is met too.
   for (const { at, roots } of met) {
     const { found, inside } = new Describing(model, roots);
@@ -277,7 +277,7 @@ const SEVERAL =
   'two places in the schema describe one place in the value, and no one of them can close it';
 
 /** What JSON Schema Draft 2020-12 can write for a supplied closure. */
-export function inJsonSchema(supplied: Supplied): Writing {
+export function inJsonSchema(supplied: SuppliedClosure): Writing {
   if (supplied.roots === 'several') {
     return { can: false, because: SEVERAL };
   }

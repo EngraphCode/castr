@@ -8,6 +8,8 @@ import {
   STRING,
   at,
   fields,
+  filedAs,
+  identified,
   inResource,
   named,
   object,
@@ -39,8 +41,8 @@ const MEDIA: DefinitionId = {
   ...PETS.ok,
   place: [...PETS.ok.place, { step: 'media', range: JSON_MEDIA }],
 };
-const SCHEMAS = { resource: './schemas.json' };
-const OTHER_PET = inResource(SCHEMAS.resource, named('Pet'));
+const SCHEMAS = identified('./schemas.json');
+const OTHER_PET = { resource: SCHEMAS, place: [named('Pet')] };
 
 export const A7: Root = {
   ...describing(
@@ -87,11 +89,16 @@ export const A15: Root = describing(
             n: ref(N),
             o: {
               kind: 'reference',
-              edge: { target: { state: 'undeclared', name: 'https://example.com/owner' } },
+              edge: {
+                target: {
+                  state: 'undeclared',
+                  called: { by: 'reference', reference: 'https://example.com/owner' },
+                },
+              },
             },
           }),
         }),
-        'Legacy',
+        filedAs('Legacy'),
       ),
       one(N, STRING),
     ],
@@ -103,13 +110,14 @@ export const A15: Root = describing(
  * A17. A name resolved from the entry document, as the text recommends. A reader may take the
  * scheme of the document the name is in, so the record says the operation's effect is open.
  */
-const OTHER = { resource: 'other.json' };
+const OTHER = identified('other.json');
+const inOther = (...place: Step[]): DefinitionId => ({ resource: OTHER, place });
 const S: Step = filed('scheme', 'S');
 const ITEM_FOO: Step = filed('path-item', 'Foo');
 const GET: Step = { step: 'method', method: method('get') };
-const FOO = inResource(OTHER.resource, ITEM_FOO);
-const FOO_GET = inResource(OTHER.resource, ITEM_FOO, GET);
-const FOO_OK = inResource(OTHER.resource, ITEM_FOO, GET, OK_ANSWER);
+const FOO = inOther(ITEM_FOO);
+const FOO_GET = inOther(ITEM_FOO, GET);
+const FOO_OK = inOther(ITEM_FOO, GET, OK_ANSWER);
 
 const A17_STATED = describing(
   { paths: [path('/foo', FOO)] },
@@ -134,7 +142,7 @@ const A17_STATED = describing(
         by: { scheme: 'http', name: 'bearer' },
         extensions: NOTHING,
       }),
-      one(inResource(OTHER.resource, S), {
+      one(inOther(S), {
         deprecated: false,
         by: { scheme: 'http', name: 'basic' },
         extensions: NOTHING,

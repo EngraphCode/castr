@@ -6,6 +6,7 @@
 import type { TemplatePart } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import type { Defined, RootApi } from '../../../root.js';
+import { printTemplate } from '../../grammar/path-template.js';
 import { notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -18,7 +19,7 @@ interface Variable {
 }
 
 export interface Server {
-  /** The address's own text. `parts` is the same, read. */
+  /** The address as text. `parts` is the same, read. */
   readonly address: string;
   readonly parts: readonly TemplatePart[];
   readonly name?: string;
@@ -32,7 +33,6 @@ type Holder = readonly [servers: Stated | undefined, at: ModelPlace];
 
 function writeServer(server: Stated[number]): Server {
   const {
-    template,
     address,
     name,
     variables,
@@ -43,7 +43,7 @@ function writeServer(server: Stated[number]): Server {
   } = server;
   nothingElse(left);
   const written: Server = {
-    address: template,
+    address: printTemplate(address),
     parts: address,
     ...(name === undefined ? {} : { name }),
     variables: [...variables].map(([variable, stated]) => {

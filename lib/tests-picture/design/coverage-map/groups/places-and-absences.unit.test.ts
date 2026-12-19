@@ -283,7 +283,6 @@ describe('a path item that takes in another, and says something beside it', () =
     const root = rootOf({ 'path-item': [taking(AT_PATH, OTHER, { description: 'x' }), plain] }, [
       {
         path: PATH,
-        template: '/{id}/get-item-defined-path-param',
         item: { edge: { kind: 'path-item', target: { state: 'resolved', to: AT_PATH } } },
       },
     ]);

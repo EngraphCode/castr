@@ -1,6 +1,7 @@
 /**
  * The files that hold the prototype's types: every file under `types/`, found by reading
- * the folder, and `root.ts`.
+ * the folder, `root.ts`, and `part-fault.ts` and `definition-fault.ts`, whose values are no part of
+ * a model.
  *
  * Nobody lists them, so a type in a new file is seen by every check that reads them. Two
  * files may not declare one name, because the checks name a type by its name alone and
@@ -17,7 +18,12 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
  * Adds every file that holds the prototype's types to a project.
  */
 export function addTypeFiles(project: Project): readonly SourceFile[] {
-  const files = project.addSourceFilesAtPaths([`${HERE}types/**/*.ts`, `${HERE}root.ts`]);
+  const files = project.addSourceFilesAtPaths([
+    `${HERE}types/**/*.ts`,
+    `${HERE}root.ts`,
+    `${HERE}part-fault.ts`,
+    `${HERE}definition-fault.ts`,
+  ]);
   const seen = new Set<string>();
   for (const declared of files.flatMap((file) => [
     ...file.getInterfaces(),

@@ -150,9 +150,28 @@ export interface Field {
   readonly shape: Shape;
 }
 
+/** Each key that a regular expression matches. */
+interface KeysByPattern {
+  readonly pattern: Pattern;
+  readonly shape: Shape;
+}
+
+/**
+ * Each key that a shape accepts, as a string, as Zod's `looseRecord` and `partialRecord` ask. It
+ * is a test of the key. One that states a single regular expression and no more is the same as
+ * that expression, and `canonical` makes it so. No key is filled here: where the value of a key
+ * has a default, an absent key stays absent.
+ */
+interface KeysByShape {
+  readonly keys: Shape;
+  readonly shape: Shape;
+}
+
+export type MatchedKeys = KeysByPattern | KeysByShape;
+
 export interface ObjectPart {
   readonly fields?: ReadonlyMap<string, Field>;
-  readonly patterns?: readonly { readonly pattern: Pattern; readonly shape: Shape }[];
+  readonly patterns?: readonly MatchedKeys[];
   /**
    * Keys that must be present and have no field: the presence of a field says it of a key
    * that has one, and a key in both is a fault. Naming a key here does not account for it.

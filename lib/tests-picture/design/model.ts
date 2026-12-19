@@ -20,6 +20,7 @@ export type {
   ByKey,
   ByKind,
   Field,
+  MatchedKeys,
   ObjectPart,
   Piece,
   RestShape,

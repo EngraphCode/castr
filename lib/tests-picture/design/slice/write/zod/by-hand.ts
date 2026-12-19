@@ -38,7 +38,6 @@ export function document(definitions: Partial<Definitions>): Root {
     return step?.step === 'named'
       ? [
           {
-            template: step.name,
             path: [{ part: 'text', text: step.name } as const],
             item: use('path-item', step.name),
           },

@@ -10,7 +10,7 @@ import * as z from 'zod';
 
 import type { Pattern } from './model.js';
 import { nothingElse } from './nothing-else.js';
-import type { StringFormat } from './types/format.js';
+import type { PatternedFormat, StringFormat } from './types/format.js';
 
 type Alone = Exclude<StringFormat, { readonly whose: string }>;
 type WithChoices = Extract<Alone, { readonly name: 'url' | 'nanoid' | 'mac' | 'jwt' | 'hash' }>;
@@ -91,6 +91,18 @@ function expression({ source, flags }: Pattern): RegExp {
   return new RegExp(source, flags.join(''));
 }
 
+const PATTERNED: Readonly<Record<PatternedFormat, (given: { pattern: RegExp }) => z.ZodType>> = {
+  cuid: z.cuid,
+  cuid2: z.cuid2,
+  duration: z.iso.duration,
+  e164: z.e164,
+  email: z.email,
+  emoji: z.emoji,
+  ksuid: z.ksuid,
+  ulid: z.ulid,
+  xid: z.xid,
+};
+
 function digits(precision: 'minute' | bigint | undefined): { precision?: number } {
   if (precision === undefined) {
     return {};
@@ -99,6 +111,11 @@ function digits(precision: 'minute' | bigint | undefined): { precision?: number 
 }
 
 function ofZod(format: OfZod): Judge {
+  if ('pattern' in format) {
+    const { name, whose: _whose, pattern, ...left } = format;
+    nothingElse(left);
+    return byZod(PATTERNED[name]({ pattern: expression(pattern) }));
+  }
   switch (format.name) {
     case 'email':
     case 'duration':

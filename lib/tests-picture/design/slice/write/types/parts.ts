@@ -7,8 +7,8 @@ import type { TypeNode } from 'typescript';
 
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
-import { definitionAt } from '../../../root.js';
-import type { Defined, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
+import { definitionAt, isPart } from '../../../root.js';
+import type { Defined, Reused, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
 import {
   isIgnoredOfResponse,
@@ -19,6 +19,7 @@ import {
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
+import { FILED } from '../documents.js';
 import { refusedFacts } from './facts.js';
 import type { WrittenKind } from './facts.js';
 import { absent, keyOf, placeOf, required, typeOfAll, typeOfMembers } from './members.js';
@@ -76,9 +77,12 @@ export class PartWriter {
     nothingElse(unused);
     nothingElse(left);
     const to = resolvedIn(target);
-    const found = to && definitionAt(this.#root, kind, to);
+    const found: Defined<K> | Reused<K> | undefined = to && definitionAt(this.#root, kind, to);
     if (found === undefined) {
       return notYetBuilt(from, 'references', 'the document does not hold the target');
+    }
+    if (!isPart(found)) {
+      return notYetBuilt(from, 'a use of a part', FILED);
     }
     return mapped(allOf(refusedFacts(kind, found.is, placeOf(found))), () => found);
   }

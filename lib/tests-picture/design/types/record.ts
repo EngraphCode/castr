@@ -19,21 +19,13 @@ export interface Written {
 
 /**
  * A fact the model holds that its source left unsaid, and how the reader came by it: the
- * text gives it outright, it follows from another fact of the same part, or it is read
- * from the shape the part applies to.
+ * text gives it outright, or it follows from another fact of the same part.
  */
 export interface Unsaid {
   readonly of: DefinitionId;
   readonly fact:
-    | 'servers'
-    | 'required'
-    | 'deprecated'
-    | 'may-be-empty'
-    | 'style'
-    | 'explode'
-    | 'reserved'
-    | 'media-ranges';
-  readonly from: 'the text' | 'another fact of the part' | 'the shape it applies to';
+    'servers' | 'required' | 'deprecated' | 'may-be-empty' | 'style' | 'explode' | 'reserved';
+  readonly from: 'the text' | 'another fact of the part';
 }
 
 /** A definition its format has a reader ignore: its name, and where its source has it. */

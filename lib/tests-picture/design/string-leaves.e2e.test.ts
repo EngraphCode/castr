@@ -48,14 +48,7 @@ describe('the strings of the prototype', () => {
     const outside = kept.filter((one) => one.is === 'none of the four');
 
     expect(new Set(kept.map((one) => one.is))).toEqual(new Set([...CLASSES, 'none of the four']));
-    expect(outside.map(({ name }) => name).sort(inOrder)).toEqual([
-      'Api.licence.held.spdx',
-      'Boundaries.record.version',
-      'Fault[template of another path].template',
-      'Fault[template of another server].template',
-      'RootPath.template',
-      'Server.template',
-    ]);
+    expect(outside.map(({ name }) => name).sort(inOrder)).toEqual(['Api.licence.held.spdx']);
     expect(outside.filter(({ doubt }) => doubt === undefined)).toEqual([]);
   });
 });

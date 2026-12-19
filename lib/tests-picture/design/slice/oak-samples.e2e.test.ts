@@ -41,8 +41,8 @@ import type { JsonObject } from '../../rows/json.js';
 import { at, named } from '../build.js';
 import { exact } from '../exact.js';
 import type { ByKind, Shape } from '../model.js';
-import { definitionAt, faultsIn } from '../root.js';
-import type { Definitions, Kind, Root, UseOf } from '../root.js';
+import { definitionAt, faultsIn, partAt, partsOf } from '../root.js';
+import type { Defined, Definitions, Kind, Root, UseOf } from '../root.js';
 import { ofKinds, saying } from '../shapes.js';
 
 import { closeObjects } from './close.js';
@@ -426,9 +426,9 @@ describe('the closures Castr supplied', () => {
 
 //#region breaks
 
-function targetOf<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Definitions[K][number] {
+function targetOf<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defined<K> {
   const { target } = edge;
-  const found = target.state === 'resolved' ? definitionAt(root, kind, target.to) : undefined;
+  const found = target.state === 'resolved' ? partAt(root, kind, target.to) : undefined;
   if (found === undefined) {
     throw new Error(`the root holds no such ${kind}`);
   }
@@ -491,7 +491,7 @@ function maximumMoved(to: bigint): (root: Root) => Root {
         is.parameters.map((use) => targetOf(root, 'parameter', use)),
       )
       .find(({ is }) => is.name === name);
-    const parameter = root.definitions.parameter.map((one) => {
+    const parameter = partsOf(root.definitions.parameter).map((one) => {
       const { carried } = one.is;
       return carried.by !== 'shape' || one !== used
         ? one

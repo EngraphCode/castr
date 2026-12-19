@@ -4,6 +4,7 @@
  */
 
 import type { DefinitionId } from './model.js';
+import { partsOf } from './root.js';
 import type { Root } from './root.js';
 
 /**
@@ -11,5 +12,7 @@ import type { Root } from './root.js';
  * at least one entry; if it does not, the behavior is implementation-defined."
  */
 export function contentOfNoMediaType({ definitions }: Root): readonly DefinitionId[] {
-  return definitions.body.filter(({ is }) => is.content.length === 0).map(({ id }) => id);
+  return partsOf(definitions.body)
+    .filter(({ is }) => is.content.length === 0)
+    .map(({ id }) => id);
 }

@@ -30,7 +30,7 @@ export const PURPOSES: Readonly<Record<string, Purpose>> = {
   'Example.value[elsewhere].url': 'identifies',
   'Flow.refresh': 'locates',
   'Link.url': 'identifies',
-  'ResourceId.resource': 'identifies',
+  'ResourceId[identified].as': 'identifies',
   'Scheme.by.authorisationCode.authorise': 'locates',
   'Scheme.by.authorisationCode.token': 'locates',
   'Scheme.by.clientCredentials.token': 'locates',
@@ -40,6 +40,6 @@ export const PURPOSES: Readonly<Record<string, Purpose>> = {
   'Scheme.by.implicit.authorise': 'locates',
   'Scheme.by.metadata': 'locates',
   'Scheme.by.password.token': 'locates',
-  'Server.template': 'locates a server',
+  'Server.address': 'locates a server',
   'SourceDocument.from': 'locates a document',
 };

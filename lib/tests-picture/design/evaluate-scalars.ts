@@ -77,6 +77,13 @@ export function number(part: NumberPart, given: Exact): boolean {
   );
 }
 
+/** Whether Zod stops at a number that a part refuses: at one that is not whole, and no other. */
+export function isStoppedBy({ whole, format }: NumberPart, given: Exact): boolean {
+  const range = format && NUMBER_FORMATS[format.name];
+  const isOfWholes = whole === true || (typeof range === 'object' && range.whole === true);
+  return isOfWholes && !isWhole(given);
+}
+
 export function string(part: StringPart, value: string): boolean {
   const { length, patterns, format, ...left } = part;
   nothingElse(left);

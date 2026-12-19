@@ -15,10 +15,10 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { object } from '../../build.js';
-import type { Field, ObjectPart, Piece, Shape, Step } from '../../model.js';
+import type { Field, MatchedKeys, ObjectPart, Piece, Shape, Step } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
 import { resolvedIn } from '../../shapes.js';
-import { definitionAt } from '../../root.js';
+import { definitionAt, partsOf } from '../../root.js';
 import type { Defined, Root } from '../../root.js';
 import { lookIn } from '../look.js';
 import { within } from '../write/refusal.js';
@@ -177,16 +177,26 @@ function innerOfField(name: string, field: Field): Inner {
   return { shape, steps: [{ step: 'field', name }] };
 }
 
+function innerOfMatched(one: MatchedKeys, index: number): readonly Inner[] {
+  if ('pattern' in one) {
+    const { pattern: _pattern, shape, ...left } = one;
+    nothingElse(left);
+    return [{ shape, steps: [{ step: 'pattern', index }] }];
+  }
+  const { keys, shape, ...left } = one;
+  nothingElse(left);
+  return [
+    { shape: keys, steps: [{ step: 'pattern-keys', index }], use: 'a property of a test of keys' },
+    { shape, steps: [{ step: 'pattern', index }] },
+  ];
+}
+
 function innerOfObject(part: ObjectPart): readonly Inner[] {
   const { fields, patterns, names, rest, required: _required, count: _count, ...left } = part;
   nothingElse(left);
   return [
     ...[...(fields ?? [])].map(([name, field]) => innerOfField(name, field)),
-    ...(patterns ?? []).map((one, index): Inner => {
-      const { pattern: _pattern, shape, ...others } = one;
-      nothingElse(others);
-      return { shape, steps: [{ step: 'pattern', index }] };
-    }),
+    ...(patterns ?? []).flatMap(innerOfMatched),
     ...(names ? [{ shape: names, steps: [{ step: 'names' } as const] }] : []),
     ...(typeof rest === 'object' ? [{ shape: rest, steps: [{ step: 'rest' } as const] }] : []),
   ];
@@ -440,8 +450,8 @@ export function answersChanged(addition: Addition): readonly Reason[] {
     }
   });
   const carriers = [
-    ...parameter.map((one) => ({ at: placeOf(one), carried: carriedByParameter(one) })),
-    ...header.map((one) => ({ at: placeOf(one), carried: carriedByHeader(one) })),
+    ...partsOf(parameter).map((one) => ({ at: placeOf(one), carried: carriedByParameter(one) })),
+    ...partsOf(header).map((one) => ({ at: placeOf(one), carried: carriedByHeader(one) })),
   ];
   for (const { at, carried } of carriers) {
     if (carried.by === 'shape') {

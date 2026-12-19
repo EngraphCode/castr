@@ -3,7 +3,7 @@
  *
  * A composition has no answer for an absent value, which a default does; and a composition
  * settles for itself the keys nothing accounts for, which an object that is a side of a Zod
- * intersection leaves to the intersection. And a shape may produce other than it is given, which
+ * intersection leaves to the intersection, as does a choice or an intersection of such. And a shape may produce other than it is given, which
  * a branch beside it that accepts everything puts back.
  *
  * What a reference leads to is not known here, so it is taken to be any of these.
@@ -35,13 +35,15 @@ export function answersAsOneOfOne(shape: Shape): boolean {
       return shape.branches.every((branch) => answersAsOneOfOne(branch.shape));
     case 'rest-of':
       return !settlesKeys(shape.keys) && answersAsOneOfOne(shape.over);
-    case 'every':
-    case 'none':
-    case 'values':
-    case 'all':
     case 'some':
     case 'one':
     case 'first':
+      return shape.of.every(answersAsOneOfOne);
+    case 'all':
+      return shape.unknownKeys === undefined || shape.of.every(answersAsOneOfOne);
+    case 'every':
+    case 'none':
+    case 'values':
     case 'template':
     case 'not':
     case 'when':

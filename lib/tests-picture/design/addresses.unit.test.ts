@@ -17,8 +17,8 @@ describe('the addresses a description holds', () => {
     // These have a grammar of their own: what identifies, what is got, and a template.
     const others = [
       'Documents.entry.from',
-      'ResourceId.resource',
-      'Server.template',
+      'ResourceId[identified].as',
+      'Server.address',
       'SourceDocument.from',
     ];
 
@@ -26,7 +26,7 @@ describe('the addresses a description holds', () => {
   });
 
   it('are of both kinds', () => {
-    expect(PURPOSES['ResourceId.resource']).toBe('identifies');
+    expect(PURPOSES['ResourceId[identified].as']).toBe('identifies');
     expect(PURPOSES['SourceDocument.from']).toBe('locates a document');
   });
 });

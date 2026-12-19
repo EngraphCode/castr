@@ -30,21 +30,28 @@ import type {
   Deciding,
   DefinitionId,
   Edge,
+  HavingOne,
   MediaRange,
   Model,
   Resource,
-  ResourceId,
   Shape,
   TemplatePart,
 } from './model.js';
 import { ANY } from './build.js';
+import { boundaryFaultsIn, serversOf } from './boundary-faults.js';
+import { KINDS, comesBack, definitionFaultsIn, distinct } from './definition-faults.js';
+import type { DefinitionFault } from './definition-fault.js';
 import { positionsOf } from './positions.js';
 import { isNamedEncoding } from './slice/grammar/content-encoding.js';
 import { isDefinedByJsonSchema } from './slice/grammar/format-name.js';
+import { isKeywordOfJsonSchema } from './slice/grammar/keyword-name.js';
 import { isNamedMethod } from './slice/grammar/method.js';
 import { printMediaType, readMediaType } from './slice/grammar/media-type.js';
-import { readTemplate } from './slice/grammar/path-template.js';
+import { printTemplate, readTemplate } from './slice/grammar/path-template.js';
+import type { Alias } from './types/alias.js';
 import type { Documents } from './types/documents.js';
+import type { PartFault } from './part-fault.js';
+import type { Reusable } from './types/part.js';
 import type { Words } from './types/words.js';
 
 /** The kinds of thing a document defines: a shape, or one of the kinds of part. */
@@ -65,7 +72,21 @@ export interface EdgeTo<K extends Kind> extends Edge {
 export interface UseOf<K extends Kind> extends Use {
   readonly edge: EdgeTo<K>;
   /** What is said beside a reference to a path's item is an item of its own, with a `from`. */
-  readonly instead?: K extends 'path-item' ? never : Words;
+  readonly instead?: K extends keyof WordsAtUse ? HavingOne<WordsAtUse[K]> : never;
+}
+
+/**
+ * The kinds of part that words at a use can replace words of, and those words. A summary given
+ * where the part itself can have none has no effect, and any other kind is used without words.
+ */
+interface WordsAtUse {
+  readonly response: Words;
+  readonly example: Words;
+  readonly parameter: Pick<Words, 'description'>;
+  readonly header: Pick<Words, 'description'>;
+  readonly body: Pick<Words, 'description'>;
+  readonly follow: Pick<Words, 'description'>;
+  readonly scheme: Pick<Words, 'description'>;
 }
 
 type UsesByName<K extends Kind> = ReadonlyMap<string, UseOf<K>>;
@@ -204,29 +225,59 @@ interface Held {
   readonly tag: RootTag;
 }
 
+/** An operation and a tag have one name, which is said in what they are. */
+type AliasOf<K extends Kind> = K extends 'operation' | 'tag'
+  ? never
+  : K extends 'shape'
+    ? Alias
+    : Extract<Alias, { readonly kind: 'component' }>;
+
 /**
  * One thing a document defines, by where it is. `Defined<'parameter'>['is']` names what is
  * held of a parameter, and so for each kind.
  */
 export interface Defined<K extends Kind> {
   readonly id: DefinitionId;
-  /** Names its sources gave it; each resolves to this one definition. */
-  readonly aliases: readonly string[];
+  /** Other names its sources gave it; each resolves to this one definition. */
+  readonly aliases: readonly AliasOf<K>[];
   readonly is: Held[K];
+}
+
+/**
+ * A use of a part that stands where a part is defined, with words of its own. Whatever uses
+ * it has the part, by these words: they are its own, and the part's stay as they are.
+ */
+export interface Reused<K extends Kind> {
+  readonly id: DefinitionId;
+  readonly aliases: readonly AliasOf<K>[];
+  readonly uses: UseOf<K>;
+}
+
+/** What is defined at one place: a thing, or a use of one where its kind has such uses. */
+export type Filed<K extends Kind> = Defined<K> | (K extends Reusable ? Reused<K> : never);
+
+/** Whether what is defined is the thing itself, and not a use of another. */
+export function isPart<K extends Kind>(one: Defined<K> | Reused<K>): one is Defined<K> {
+  return 'is' in one;
+}
+
+/** The things themselves among what is defined, with no use of one. */
+export function partsOf<K extends Kind>(
+  filed: readonly (Defined<K> | Reused<K>)[],
+): readonly Defined<K>[] {
+  return filed.filter(isPart);
 }
 
 /**
  * A list for each kind, empty where a document defines none. It is a list because an
  * identity is a value and not a key: `definitionAt` finds one by what it says.
  */
-export type Definitions = { readonly [K in Kind]: readonly Defined<K>[] };
+export type Definitions = { readonly [K in Kind]: readonly Filed<K>[] };
 
 type StatedPath = NonNullable<Api['paths']>[number];
 
 /** One path of an API. */
 export interface RootPath extends StatedPath {
-  /** The path's own text, which a writer keys the path by. `path` is its parts. */
-  readonly template: string;
   readonly item: UseOf<'path-item'>;
 }
 
@@ -280,10 +331,20 @@ export function definitionAt<K extends Kind>(
   root: Root,
   kind: K,
   id: DefinitionId,
-): Defined<K> | undefined {
-  const held: readonly Defined<K>[] = root.definitions[kind];
+): Filed<K> | undefined {
+  const held: readonly Filed<K>[] = root.definitions[kind];
   const [first] = positionsOf(held, id);
   return first === undefined ? undefined : held[first];
+}
+
+/** The part of one kind at one place. A use filed there, or nothing, is no part. */
+export function partAt<K extends Kind>(
+  root: Root,
+  kind: K,
+  id: DefinitionId,
+): Defined<K> | undefined {
+  const found: Defined<K> | Reused<K> | undefined = definitionAt(root, kind, id);
+  return found !== undefined && isPart(found) ? found : undefined;
 }
 
 function isEdge(value: object): value is Edge {
@@ -350,26 +411,12 @@ export function danglingEdges(root: Root): readonly Dangling[] {
 
 /** A way in which a document does not hold together, which its type cannot refuse. */
 type Fault =
+  | DefinitionFault
+  | PartFault
   | (Dangling & { readonly fault: 'dangling' })
-  | { readonly fault: 'defined twice'; readonly kind: Kind; readonly id: DefinitionId }
-  | {
-      readonly fault: 'anchor of nothing';
-      readonly resource: ResourceId;
-      readonly anchor: string;
-      readonly to: DefinitionId;
-    }
-  | { readonly fault: 'resource not held'; readonly resource: ResourceId }
-  | { readonly fault: 'one document twice'; readonly resource: ResourceId }
-  | {
-      readonly fault: 'template of another path';
-      readonly template: string;
-      readonly path: readonly TemplatePart[];
-    }
-  | {
-      readonly fault: 'template of another server';
-      readonly template: string;
-      readonly address: readonly TemplatePart[];
-    }
+  /** Parts that no text reads as: a path's, and those of where a server is. */
+  | { readonly fault: 'no path'; readonly path: readonly TemplatePart[] }
+  | { readonly fault: 'no address'; readonly address: readonly TemplatePart[] }
   | { readonly fault: 'no media type'; readonly range: MediaRange }
   /** A string holds content of one media type, and not of a range of them. */
   | { readonly fault: 'content of a range'; readonly range: MediaRange }
@@ -432,79 +479,16 @@ type Fault =
       readonly kind: Kind;
       readonly id: DefinitionId;
       readonly name: string;
+    }
+  | {
+      /** A keyword of JSON Schema among those no format defines: it has a place of its own. */
+      readonly fault: 'keyword only said';
+      readonly kind: Kind;
+      readonly id: DefinitionId;
+      readonly name: string;
     };
 
 type ChosenTwice = Extract<Fault, { readonly fault: 'chosen twice' }>;
-
-function distinct<T>(list: readonly T[]): readonly T[] {
-  return list.filter(
-    (one, index) => list.findIndex((other) => isDeepStrictEqual(one, other)) === index,
-  );
-}
-
-/** Every kind. One that is missing here does not compile. */
-const KINDS: { readonly [K in Kind]: K } = {
-  shape: 'shape',
-  'path-item': 'path-item',
-  operation: 'operation',
-  parameter: 'parameter',
-  header: 'header',
-  body: 'body',
-  media: 'media',
-  response: 'response',
-  example: 'example',
-  follow: 'follow',
-  callback: 'callback',
-  scheme: 'scheme',
-  tag: 'tag',
-};
-
-/** Each kind and identity that more than one definition has, said once. */
-function definedTwice({ definitions }: Root): readonly Fault[] {
-  return Object.values(KINDS).flatMap((kind) => {
-    const held: readonly Defined<Kind>[] = definitions[kind];
-    return held
-      .filter(({ id }, position) => positionsOf(held, id)[1] === position)
-      .map(({ id }) => ({ fault: 'defined twice' as const, kind, id }));
-  });
-}
-
-function anchorsOfNothing(root: Root): readonly Fault[] {
-  return root.resources.flatMap(({ id, dynamicAnchors }) =>
-    [...dynamicAnchors].flatMap(([anchor, to]) =>
-      definitionAt(root, 'shape', to) === undefined
-        ? [{ fault: 'anchor of nothing' as const, resource: id, anchor, to }]
-        : [],
-    ),
-  );
-}
-
-/** Every document that is spoken of, the entry first. */
-function documentsOf({ documents }: Root): readonly ResourceId[] {
-  if (documents === undefined) {
-    return [];
-  }
-  const others = documents.made === 'of several' ? documents.others : [];
-  return [documents.entry, ...others].map(({ is }) => is);
-}
-
-function documentsTwice(root: Root): readonly Fault[] {
-  const all = documentsOf(root);
-  const again = all.filter(
-    (one, index) => all.findIndex((other) => isDeepStrictEqual(one, other)) < index,
-  );
-  return distinct(again).map((resource) => ({ fault: 'one document twice', resource }));
-}
-
-function resourcesNotHeld(root: Root): readonly Fault[] {
-  const used = distinct([
-    ...Object.values(KINDS).flatMap((kind) => root.definitions[kind].map(({ id }) => id.resource)),
-    ...documentsOf(root),
-  ]);
-  return used
-    .filter((resource) => !root.resources.some(({ id }) => isDeepStrictEqual(id, resource)))
-    .map((resource) => ({ fault: 'resource not held', resource }));
-}
 
 /** What is said of an API: of the one described, and by each document that is not the entry. */
 function apisOf({ entry, documents }: Root): readonly RootApi[] {
@@ -515,25 +499,19 @@ function apisOf({ entry, documents }: Root): readonly RootApi[] {
   ];
 }
 
-/** The paths whose own text does not read as their parts. */
-function templatesOfOthers(root: Root): readonly Fault[] {
+/** The paths whose parts no text reads as. */
+function pathsOfNoText(root: Root): readonly Fault[] {
   return apisOf(root)
     .flatMap(({ paths }) => paths ?? [])
-    .filter(({ template, path }) => !readsAs(template, path))
-    .map(({ template, path }) => ({ fault: 'template of another path', template, path }));
+    .filter(({ path }) => !isRead(path))
+    .map(({ path }) => ({ fault: 'no path', path }));
 }
 
-/** The servers whose own text does not read as their parts, wherever they are stated. */
-function serversOfOthers(root: Root): readonly Fault[] {
-  const { definitions } = root;
-  const stated = [
-    ...apisOf(root).flatMap(({ servers }) => servers),
-    ...definitions['path-item'].flatMap(({ is }) => is.servers ?? []),
-    ...definitions.operation.flatMap(({ is }) => is.servers ?? []),
-  ];
-  return stated
-    .filter(({ template, address }) => !readsAs(template, address))
-    .map(({ template, address }) => ({ fault: 'template of another server', template, address }));
+/** The servers whose address no text reads as, wherever they are stated. */
+function serversOfNoText(root: Root): readonly Fault[] {
+  return serversOf(root.definitions, apisOf(root))
+    .filter(({ address }) => !isRead(address))
+    .map(({ address }) => ({ fault: 'no address', address }));
 }
 
 type Saying = Extract<Shape, { readonly kind: 'said' }>;
@@ -578,9 +556,9 @@ function isOfNoText(range: MediaRange): boolean {
 /** The media types, of a content, of what carries a value or of a string, whose parts no text has. */
 function rangesOfNothing({ definitions }: Root): readonly Fault[] {
   const { body, response, parameter, header } = definitions;
-  const carried = [...parameter, ...header].map(({ is }) => is.carried);
+  const carried = [...partsOf(parameter), ...partsOf(header)].map(({ is }) => is.carried);
   return [
-    ...[...body, ...response].flatMap(({ is }) => is.content),
+    ...[...partsOf(body), ...partsOf(response)].flatMap(({ is }) => is.content),
     ...carried.filter((one) => one.by === 'media'),
     ...typesOfContentIn(definitions).map((range) => ({ range })),
   ]
@@ -624,7 +602,7 @@ function belowNone({ string, array, object }: ByKind): readonly bigint[] {
 /** The faults of what is said by kind, anywhere in a definition. */
 function faultsByKind({ definitions }: Root): readonly Fault[] {
   return Object.values(KINDS).flatMap((kind) =>
-    definitions[kind].flatMap(({ id, is }): readonly Fault[] => {
+    partsOf<Kind>(definitions[kind]).flatMap(({ id, is }): readonly Fault[] => {
       const said = kindsIn(is);
       return [
         ...distinct(said.flatMap(requiredTwice)).map((key) => ({
@@ -686,10 +664,18 @@ function formatOnlySaid({ said: { format }, of }: Saying): readonly string[] {
     : [];
 }
 
+/**
+ * The keywords JSON Schema itself defines that are said as if nobody did. There they decide
+ * nothing, as `minimum` in the metadata of a Zod schema does, and once written they would.
+ */
+function keywordsOnlySaid({ said: { extensions } }: Saying): readonly string[] {
+  return [...(extensions?.keys() ?? [])].filter(isKeywordOfJsonSchema);
+}
+
 /** The faults of what is said of shapes, anywhere in a definition. */
 function faultsOfWords({ definitions }: Root): readonly Fault[] {
   return Object.values(KINDS).flatMap((kind) =>
-    definitions[kind].flatMap(({ id, is }): readonly Fault[] => {
+    partsOf<Kind>(definitions[kind]).flatMap(({ id, is }): readonly Fault[] => {
       const sayings = sayingsIn(is);
       return [
         ...distinct(sayings.flatMap(encodingByAnotherName)).map((token) => ({
@@ -700,6 +686,12 @@ function faultsOfWords({ definitions }: Root): readonly Fault[] {
         })),
         ...distinct(sayings.flatMap(formatOnlySaid)).map((name) => ({
           fault: 'format only said' as const,
+          kind,
+          id,
+          name,
+        })),
+        ...distinct(sayings.flatMap(keywordsOnlySaid)).map((name) => ({
+          fault: 'keyword only said' as const,
           kind,
           id,
           name,
@@ -731,7 +723,7 @@ function fieldsOfNothing(root: Root): readonly Fault[] {
 /** One example without a name, beside named ones. The formats allow one or the other. */
 function examplesTwice({ definitions }: Root): readonly Fault[] {
   return (['parameter', 'header', 'media'] as const).flatMap((kind) =>
-    definitions[kind]
+    partsOf<'parameter' | 'header' | 'media'>(definitions[kind])
       .filter(({ is }) => is.example !== undefined && is.examples.size > 0)
       .map(({ id }) => ({ fault: 'an example beside named ones' as const, kind, id })),
   );
@@ -744,15 +736,7 @@ function takenIn(root: Root, item: Defined<'path-item'>): Defined<'path-item'> |
 
 function takesItselfIn(root: Root): readonly Fault[] {
   return root.definitions['path-item']
-    .filter((item) => {
-      const met = new Set<Defined<'path-item'>>();
-      let next = takenIn(root, item);
-      while (next !== undefined && !met.has(next)) {
-        met.add(next);
-        next = takenIn(root, next);
-      }
-      return met.has(item);
-    })
+    .filter((item) => comesBack(item, (from) => takenIn(root, from)))
     .map(({ id }) => ({ fault: 'takes itself in', id }));
 }
 
@@ -783,7 +767,7 @@ function chosenTwiceIn(value: unknown): readonly Pick<ChosenTwice, 'key' | 'on'>
 
 function chosenTwice({ definitions }: Root): readonly Fault[] {
   return Object.values(KINDS).flatMap((kind) =>
-    definitions[kind].flatMap(({ id, is }) =>
+    partsOf<Kind>(definitions[kind]).flatMap(({ id, is }) =>
       distinct(chosenTwiceIn(is)).map((one) => ({
         fault: 'chosen twice' as const,
         kind,
@@ -816,7 +800,7 @@ function namesOfNothing({
 
 function entriesNotListed({ definitions }: Root): readonly Fault[] {
   return Object.values(KINDS).flatMap((kind) =>
-    definitions[kind].flatMap(({ id, is }) =>
+    partsOf<Kind>(definitions[kind]).flatMap(({ id, is }) =>
       distinct(namesOfNothingIn(is)).map((name) => ({
         fault: 'names no entry' as const,
         kind,
@@ -827,9 +811,10 @@ function entriesNotListed({ definitions }: Root): readonly Fault[] {
   );
 }
 
-function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
-  const read = readTemplate(template);
-  return read.ok && isDeepStrictEqual(read.value.path, parts);
+/** Whether the text these parts are printed as reads as the same parts. */
+function isRead(parts: readonly TemplatePart[]): boolean {
+  const read = readTemplate(printTemplate(parts));
+  return read.ok && isDeepStrictEqual(read.value, parts);
 }
 
 /**
@@ -839,12 +824,9 @@ function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
 export function faultsIn(root: Root): readonly Fault[] {
   return [
     ...danglingEdges(root).map((edge) => ({ fault: 'dangling' as const, ...edge })),
-    ...definedTwice(root),
-    ...anchorsOfNothing(root),
-    ...resourcesNotHeld(root),
-    ...documentsTwice(root),
-    ...templatesOfOthers(root),
-    ...serversOfOthers(root),
+    ...definitionFaultsIn(root),
+    ...pathsOfNoText(root),
+    ...serversOfNoText(root),
     ...rangesOfNothing(root),
     ...contentsOfRanges(root),
     ...faultsByKind(root),
@@ -856,5 +838,6 @@ export function faultsIn(root: Root): readonly Fault[] {
     ...examplesTwice(root),
     ...chosenTwice(root),
     ...entriesNotListed(root),
+    ...boundaryFaultsIn(root.definitions, apisOf(root)),
   ];
 }

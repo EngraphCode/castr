@@ -12,7 +12,23 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { JsonValue } from '../refusals/judge.js';
 
-import { matches, number, string, within } from './evaluate-scalars.js';
+import {
+  ABSENT,
+  KNOWN,
+  NEARLY,
+  NOTHING,
+  REFUSED,
+  accept,
+  isTaken,
+  joinedSides,
+  merge,
+  nearest,
+  refusedFor,
+} from './evaluate-outcomes.js';
+import type { Accepted, Applied, Given, Notes, Outcome, Unknown } from './evaluate-outcomes.js';
+import { isStoppedBy, matches, number, string, within } from './evaluate-scalars.js';
+import { isObject, isSame, memberOf, objectOf } from './evaluate-values.js';
+import type { JsonObject } from './evaluate-values.js';
 import { exactOfDouble, exactOfText, isConstant, jsonOf } from './exact.js';
 import type {
   ArrayPart,
@@ -22,6 +38,7 @@ import type {
   DefinitionId,
   Edge,
   Exact,
+  MatchedKeys,
   Model,
   ObjectPart,
   Piece,
@@ -36,33 +53,7 @@ import { nothingElse } from './nothing-else.js';
 import { resolvedIn } from './shapes.js';
 import type { Saying } from './shapes.js';
 
-/** A value, or the absence of one at a key, a position or the top. */
-export type Given =
-  { readonly present: true; readonly value: JsonValue } | { readonly present: false };
-
-/** Something said of a place of a value, by a shape that was applied there and accepted it. */
-export interface Heard {
-  readonly said: Saying['said'];
-  /** The definitions the references followed on the way led to. None is beside the entry. */
-  readonly through: readonly DefinitionId[];
-}
-
-/** What the shapes applied at one place of a value accounted for, and what they say of it. */
-interface Notes {
-  /** The words nearest the entry first. What a shape that refused says is not here. */
-  readonly heard: readonly Heard[];
-  readonly keys: ReadonlySet<string>;
-  readonly items: ReadonlySet<number>;
-  /** Whether an object part in a describing position accepted the value here. */
-  readonly described: boolean;
-  readonly below: ReadonlyMap<string | number, Notes>;
-  /** A rest this object part would apply, were it not a side of a Zod intersection. */
-  readonly held?: 'closed' | 'dropped';
-}
-
-export type Outcome =
-  | { readonly accepted: true; readonly notes: Notes; readonly produced: Given }
-  | { readonly accepted: false };
+export type { Given, Heard, Outcome } from './evaluate-outcomes.js';
 
 interface Context {
   readonly model: Model;
@@ -71,58 +62,8 @@ interface Context {
   readonly through: readonly DefinitionId[];
   /** False inside a test, where nothing describes the value. */
   readonly describing: boolean;
-  /** True for a side of a Zod intersection, until its object part is reached. */
+  /** True for a side of a Zod intersection: a key that is unknown to it is given back. */
   readonly together: boolean;
-}
-
-const REFUSED: Outcome = { accepted: false };
-const NOTHING: Notes = {
-  heard: [],
-  keys: new Set(),
-  items: new Set(),
-  described: false,
-  below: new Map(),
-};
-const ABSENT: Given = { present: false };
-
-function accept(produced: Given, notes: Notes = NOTHING): Outcome {
-  return { accepted: true, notes, produced };
-}
-
-function merge(a: Notes, b: Notes): Notes {
-  const below = new Map(a.below);
-  for (const [at, notes] of b.below) {
-    const already = below.get(at);
-    below.set(at, already === undefined ? notes : merge(already, notes));
-  }
-  return {
-    heard: [...a.heard, ...b.heard],
-    keys: new Set([...a.keys, ...b.keys]),
-    items: new Set([...a.items, ...b.items]),
-    described: a.described || b.described,
-    below,
-  };
-}
-
-function isObject(value: JsonValue): value is Record<string, JsonValue> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-/** What two branches of an `all` produce together, or nothing if they cannot agree. */
-function together(a: JsonValue, b: JsonValue): Given {
-  if (isObject(a) && isObject(b)) {
-    const merged: Record<string, JsonValue> = { ...a };
-    for (const [key, value] of Object.entries(b)) {
-      const already = merged[key];
-      const member = already === undefined ? { present: true, value } : together(already, value);
-      if (!member.present) {
-        return ABSENT;
-      }
-      merged[key] = member.value;
-    }
-    return { present: true, value: merged };
-  }
-  return isDeepStrictEqual(a, b) ? { present: true, value: a } : ABSENT;
 }
 
 function definitionAt(model: Model, id: DefinitionId): Shape {
@@ -143,7 +84,7 @@ function targetOf({ target, ...left }: Edge): DefinitionId | undefined {
   return resolvedIn(target);
 }
 
-function follow(edge: Edge, id: DefinitionId | undefined, given: Given, context: Context): Outcome {
+function follow(edge: Edge, id: DefinitionId | undefined, given: Given, context: Context): Applied {
   const target = id ?? targetOf(edge);
   if (target === undefined) {
     throw new Error('a reference with no one target was followed');
@@ -154,7 +95,8 @@ function follow(edge: Edge, id: DefinitionId | undefined, given: Given, context:
 }
 
 function anchorsOf(resource: Resource): Resource['dynamicAnchors'] {
-  const { id: _id, dynamicAnchors, ...left } = resource;
+  // What vocabularies it declares is said of schemas written in it, and not of itself.
+  const { id: _id, dynamicAnchors, vocabularies: _vocabularies, ...left } = resource;
   nothingElse(left);
   return dynamicAnchors;
 }
@@ -173,7 +115,8 @@ function inScope(anchor: string, context: Context): DefinitionId | undefined {
 /** Applies a shape to each of some children of a value, gathering what is produced and noted. */
 interface Gathered {
   readonly below: Map<string | number, Notes>;
-  refused: boolean;
+  /** Each refusal, and whether it was near. */
+  readonly refusals: boolean[];
 }
 
 function child(
@@ -185,12 +128,16 @@ function child(
 ): Given {
   const outcome = apply(shape, given, { ...context, together: false });
   if (!outcome.accepted) {
-    gathered.refused = true;
+    gathered.refusals.push(outcome.near);
     return ABSENT;
   }
   const already = gathered.below.get(at);
   gathered.below.set(at, already === undefined ? outcome.notes : merge(already, outcome.notes));
   return outcome.produced;
+}
+
+function gathering(below: ReadonlyMap<string | number, Notes> = new Map()): Gathered {
+  return { below: new Map(below), refusals: [] };
 }
 
 function fillsAbsence(shape: Shape, context: Context): boolean {
@@ -204,6 +151,8 @@ function fillsAbsence(shape: Shape, context: Context): boolean {
       const target = targetOf(shape.edge);
       return target !== undefined && fillsAbsence(definitionAt(context.model, target), context);
     }
+    case 'first':
+      return shape.of.some((option) => fillsAbsence(option, context));
     case 'every':
     case 'none':
     case 'by-kind':
@@ -211,7 +160,6 @@ function fillsAbsence(shape: Shape, context: Context): boolean {
     case 'all':
     case 'some':
     case 'one':
-    case 'first':
     case 'by-key':
     case 'template':
     case 'not':
@@ -226,34 +174,32 @@ function isClosed(rest: RestShape | 'unstated'): boolean {
   return rest !== 'dropped' && rest !== 'unstated' && rest.kind === 'none';
 }
 
-function heldRest(rest: ObjectPart['rest'], context: Context): 'closed' | 'dropped' | undefined {
-  if (!context.together) {
-    return undefined;
-  }
-  if (rest === 'dropped') {
-    return 'dropped';
-  }
-  return isClosed(rest) ? 'closed' : undefined;
-}
-
+/** What becomes of a key that nothing else in an object part accounts for. */
 function restKey(
-  part: ObjectPart,
+  rest: ObjectPart['rest'],
   key: string,
   value: JsonValue,
   context: Context,
   gathered: Gathered,
-  held: boolean,
-): { readonly accounted: boolean; readonly produced: Given } {
-  if (part.rest === 'unstated' || held) {
-    return { accounted: false, produced: { present: true, value } };
+): Given {
+  if (rest === 'dropped') {
+    return ABSENT;
   }
-  if (part.rest === 'dropped') {
-    return { accounted: true, produced: ABSENT };
+  const given: Given = { present: true, value };
+  return rest === 'unstated' ? given : child(rest, key, given, context, gathered);
+}
+
+/** Whether a key is one that a pattern, or a shape of keys, matches. */
+function isMatched(one: MatchedKeys, key: string, context: Context): boolean {
+  if ('pattern' in one) {
+    const { pattern, shape: _shape, ...left } = one;
+    nothingElse(left);
+    return matches(pattern, key);
   }
-  return {
-    accounted: true,
-    produced: child(part.rest, key, { present: true, value }, context, gathered),
-  };
+  const { keys, shape: _shape, ...left } = one;
+  nothingElse(left);
+  const given: Given = { present: true, value: key };
+  return apply(keys, given, { ...context, describing: false, together: false }).accepted;
 }
 
 function knownKey(
@@ -268,10 +214,9 @@ function knownKey(
   if (field !== undefined) {
     produced = child(field.shape, key, { present: true, value }, context, gathered);
   }
-  for (const { pattern, shape, ...left } of part.patterns ?? []) {
-    nothingElse(left);
-    if (matches(pattern, key)) {
-      const through = child(shape, key, { present: true, value }, context, gathered);
+  for (const one of part.patterns ?? []) {
+    if (isMatched(one, key, context)) {
+      const through = child(one.shape, key, { present: true, value }, context, gathered);
       produced ??= through;
     }
   }
@@ -280,77 +225,110 @@ function knownKey(
 
 function absentFields(
   part: ObjectPart,
-  value: Record<string, JsonValue>,
+  value: JsonObject,
   context: Context,
   gathered: Gathered,
-  produced: Record<string, JsonValue>,
+  produced: Map<string, JsonValue>,
 ): void {
   for (const [name, { presence, shape, ...left }] of part.fields ?? []) {
     nothingElse(left);
-    if (name in value) {
+    if (Object.hasOwn(value, name)) {
       continue;
     }
     // A key that must be there is not filled: a default inside its shape is never used.
     if (presence === 'required') {
-      gathered.refused = true;
+      gathered.refusals.push(false);
     } else if (fillsAbsence(shape, context)) {
       const filled = child(shape, name, ABSENT, context, gathered);
       if (filled.present) {
-        produced[name] = filled.value;
+        produced.set(name, filled.value);
       }
     }
   }
 }
 
-function namesHold(part: ObjectPart, keys: readonly string[], context: Context): boolean {
-  const { names } = part;
-  return (
-    names === undefined ||
-    keys.every(
-      (key) =>
-        apply(names, { present: true, value: key }, { ...context, describing: false }).accepted,
-    )
-  );
+/** Whether a shape of keys lists them, so that Zod knows them all before it sees a value. */
+function isListing(shape: Shape, context: Context): boolean {
+  switch (shape.kind) {
+    case 'values':
+      return true;
+    case 'first':
+    case 'some':
+      return shape.of.every((one) => isListing(one, context));
+    case 'said':
+      return isListing(shape.of, context);
+    case 'reference': {
+      const target = targetOf(shape.edge);
+      return target !== undefined && isListing(definitionAt(context.model, target), context);
+    }
+    case 'every':
+    case 'none':
+    case 'by-kind':
+    case 'all':
+    case 'one':
+    case 'by-key':
+    case 'template':
+    case 'not':
+    case 'when':
+    case 'tested':
+    case 'reference-in-scope':
+    case 'rest-of':
+    case 'absent-becomes':
+      return false;
+  }
 }
 
-function object(part: ObjectPart, value: Record<string, JsonValue>, context: Context): Outcome {
-  const {
-    fields: _fields,
-    patterns: _patterns,
-    required,
-    names: _names,
-    rest: _rest,
-    count,
-    ...left
-  } = part;
+/** The keys that the shape of every key refuses. */
+function misnamed({ names }: ObjectPart, value: JsonObject, context: Context): ReadonlySet<string> {
+  const test = { ...context, describing: false, together: false };
+  const isRefused = (key: string): boolean =>
+    names !== undefined && !apply(names, { present: true, value: key }, test).accepted;
+  return new Set(Object.keys(value).filter(isRefused));
+}
+
+/** The answer of a part that refuses some keys because it does not know them. */
+function knowingNot(outcome: Accepted, unknown: Unknown, context: Context): Applied {
+  if (unknown.keys.size === 0) {
+    return outcome;
+  }
+  if (context.together) {
+    return { ...outcome, unknown };
+  }
+  return unknown.stops ? REFUSED : NEARLY;
+}
+
+function object(part: ObjectPart, value: JsonObject, context: Context): Applied {
+  const { fields: _fields, patterns: _patterns, required, names, rest, count, ...left } = part;
   nothingElse(left);
-  const gathered: Gathered = { below: new Map(), refused: false };
-  const held = heldRest(part.rest, context);
+  const gathered = gathering();
+  const wrong = misnamed(part, value, context);
+  const unknown = new Set(wrong);
   const keys = new Set<string>();
-  const produced: Record<string, JsonValue> = {};
+  const produced = new Map<string, JsonValue>();
   for (const [key, member] of Object.entries(value)) {
+    if (wrong.has(key)) {
+      continue;
+    }
     const known = knownKey(part, key, member, context, gathered);
-    const rest =
-      known === undefined
-        ? restKey(part, key, member, context, gathered, held !== undefined)
-        : undefined;
-    if (known !== undefined || rest?.accounted === true) {
+    if (known === undefined && isClosed(rest)) {
+      unknown.add(key);
+      continue;
+    }
+    if (known !== undefined || rest !== 'unstated') {
       keys.add(key);
     }
-    const through = known ?? rest?.produced ?? ABSENT;
+    const through = known ?? restKey(rest, key, member, context, gathered);
     if (through.present) {
-      produced[key] = through.value;
+      produced.set(key, through.value);
     }
   }
   absentFields(part, value, context, gathered, produced);
-  const present = Object.keys(value);
-  const whole =
-    !gathered.refused &&
-    [...(required ?? [])].every((key) => key in value) &&
-    namesHold(part, present, context) &&
-    (count === undefined || within(present.length, count));
-  if (!whole) {
-    return REFUSED;
+  const isWhole =
+    [...(required ?? [])].every((key) => Object.hasOwn(value, key)) &&
+    (count === undefined || within(Object.keys(value).length, count));
+  const stops = wrong.size > 0 && names !== undefined && !isListing(names, context);
+  if (!isWhole || gathered.refusals.length > 0) {
+    return refusedFor([isWhole && !stops, ...gathered.refusals]);
   }
   const notes: Notes = {
     heard: [],
@@ -358,9 +336,9 @@ function object(part: ObjectPart, value: Record<string, JsonValue>, context: Con
     items: new Set(),
     described: context.describing,
     below: gathered.below,
-    ...(held === undefined ? {} : { held }),
   };
-  return accept({ present: true, value: produced }, notes);
+  const outcome = accept({ present: true, value: objectOf(produced) }, notes);
+  return knowingNot(outcome, { keys: unknown, stops }, context);
 }
 
 function contained(
@@ -396,12 +374,34 @@ function contained(
     : undefined;
 }
 
-function array(part: ArrayPart, value: readonly JsonValue[], context: Context): Outcome {
+/**
+ * What stands at the positions after the last item given, as far as the last that a default
+ * fills. One before it that nothing fills holds nothing, which JSON writes as null.
+ */
+function filledAfter(
+  positions: readonly Shape[],
+  given: number,
+  context: Context,
+  gathered: Gathered,
+): readonly JsonValue[] {
+  const end = positions.reduce(
+    (last, shape, index) => (fillsAbsence(shape, context) ? index + 1 : last),
+    0,
+  );
+  return positions.slice(given, end).map((shape, index) => {
+    const filled = fillsAbsence(shape, context)
+      ? child(shape, given + index, ABSENT, context, gathered)
+      : ABSENT;
+    return filled.present ? filled.value : null;
+  });
+}
+
+function array(part: ArrayPart, value: readonly JsonValue[], context: Context): Applied {
   const { positions = [], after, contains: _contains, length, distinct, ...left } = part;
   nothingElse(left);
-  const gathered: Gathered = { below: new Map(), refused: false };
+  const gathered = gathering();
   const items = new Set<number>();
-  const produced = value.map((item, index) => {
+  const passed = value.map((item, index) => {
     const shape = positions[index] ?? (after === 'unstated' ? undefined : after);
     if (shape === undefined) {
       return item;
@@ -410,17 +410,20 @@ function array(part: ArrayPart, value: readonly JsonValue[], context: Context): 
     const through = child(shape, index, { present: true, value: item }, context, gathered);
     return through.present ? through.value : item;
   });
+  const produced = [...passed, ...filledAfter(positions, value.length, context, gathered)];
   const matched = contained(part, value, context, gathered);
-  const whole =
-    !gathered.refused &&
-    matched !== undefined &&
-    (length === undefined || within(value.length, length)) &&
-    (distinct !== true ||
-      value.every(
-        (item, index) => value.findIndex((other) => isDeepStrictEqual(other, item)) === index,
-      ));
-  if (!whole) {
+  if (length !== undefined && !within(value.length, length)) {
+    // Zod checks how long an array is, but a tuple that is too short is none.
+    gathered.refusals.push(positions.length === 0);
+  }
+  const isDistinct =
+    distinct !== true ||
+    value.every((item, index) => value.findIndex((other) => isSame(other, item)) === index);
+  if (matched === undefined || !isDistinct) {
     return REFUSED;
+  }
+  if (gathered.refusals.length > 0) {
+    return refusedFor(gathered.refusals);
   }
   for (const index of matched) {
     items.add(index);
@@ -428,7 +431,25 @@ function array(part: ArrayPart, value: readonly JsonValue[], context: Context): 
   return accept({ present: true, value: produced }, { ...NOTHING, items, below: gathered.below });
 }
 
-function byKind(kinds: ByKind, value: JsonValue, context: Context): Outcome {
+function ofNumber(part: ByKind['number'], value: number): Applied {
+  if (part === undefined || part === 'any') {
+    return part === undefined ? REFUSED : accept({ present: true, value });
+  }
+  const given = exactOfDouble(value);
+  if (number(part, given)) {
+    return accept({ present: true, value });
+  }
+  return isStoppedBy(part, given) ? REFUSED : NEARLY;
+}
+
+function ofString(part: ByKind['string'], value: string): Applied {
+  if (part === undefined) {
+    return REFUSED;
+  }
+  return part === 'any' || string(part, value) ? accept({ present: true, value }) : NEARLY;
+}
+
+function byKind(kinds: ByKind, value: JsonValue, context: Context): Applied {
   const { null: _n, boolean: _b, number: _d, string: _s, array: _a, object: _o, ...left } = kinds;
   nothingElse(left);
   const same: Given = { present: true, value };
@@ -439,14 +460,10 @@ function byKind(kinds: ByKind, value: JsonValue, context: Context): Outcome {
     return kinds.boolean === undefined ? REFUSED : accept(same);
   }
   if (typeof value === 'number') {
-    const part = kinds.number;
-    return part !== undefined && (part === 'any' || number(part, exactOfDouble(value)))
-      ? accept(same)
-      : REFUSED;
+    return ofNumber(kinds.number, value);
   }
   if (typeof value === 'string') {
-    const part = kinds.string;
-    return part !== undefined && (part === 'any' || string(part, value)) ? accept(same) : REFUSED;
+    return ofString(kinds.string, value);
   }
   const part = Array.isArray(value) ? kinds.array : kinds.object;
   if (part === undefined) {
@@ -468,90 +485,83 @@ function looseKeys(given: Given, notes: Notes): readonly string[] {
     : [];
 }
 
-/** A key no side of a Zod intersection accounts for: refused, dropped or kept. */
-function settleHeld(sides: readonly Notes[], notes: Notes, given: Given, produced: Given): Outcome {
-  const held = sides.flatMap((side) => (side.held === undefined ? [] : [side.held]));
-  if (held.length === 0 || !produced.present || !isObject(produced.value)) {
-    return accept(produced, notes);
-  }
-  const loose = looseKeys(given, notes);
-  if (loose.length === 0) {
-    return accept(produced, notes);
-  }
-  if (!held.includes('dropped')) {
-    return REFUSED;
-  }
-  const kept = Object.fromEntries(
-    Object.entries(produced.value).filter(([key]) => !loose.includes(key)),
-  );
-  return accept(
-    { present: true, value: kept },
-    { ...notes, keys: new Set([...notes.keys, ...loose]) },
-  );
-}
-
-/** What two branches produce together; undefined where they cannot agree. */
-function both(a: Given, b: Given): Given | undefined {
-  if (!a.present || !b.present) {
-    return a.present === b.present ? a : undefined;
-  }
-  const merged = together(a.value, b.value);
-  return merged.present ? merged : undefined;
-}
-
-function all(shape: Extract<Shape, { kind: 'all' }>, given: Given, context: Context): Outcome {
+function all(shape: Extract<Shape, { kind: 'all' }>, given: Given, context: Context): Applied {
   const { kind: _kind, of, unknownKeys, ...left } = shape;
   nothingElse(left);
   const side = { ...context, together: unknownKeys === 'together' };
-  let notes = NOTHING;
-  let produced: Given | undefined;
-  const sides: Notes[] = [];
+  let joined: Accepted | undefined;
+  const refusals: boolean[] = [];
   for (const branch of of) {
     const outcome = apply(branch, given, side);
     if (!outcome.accepted) {
+      refusals.push(outcome.near);
+      if (!outcome.near) {
+        return REFUSED;
+      }
+      continue;
+    }
+    const next: Accepted | undefined =
+      joined === undefined ? outcome : joinedSides(joined, outcome);
+    if (next === undefined) {
       return REFUSED;
     }
-    sides.push(outcome.notes);
-    notes = merge(notes, outcome.notes);
-    produced = produced === undefined ? outcome.produced : both(produced, outcome.produced);
-    if (produced === undefined) {
-      return REFUSED;
-    }
+    joined = next;
   }
-  produced ??= given;
-  return unknownKeys === 'together'
-    ? settleHeld(sides, notes, given, produced)
-    : accept(produced, notes);
+  if (refusals.length > 0) {
+    return NEARLY;
+  }
+  if (joined === undefined) {
+    return accept(given);
+  }
+  const { unknown = KNOWN, ...outcome } = joined;
+  return knowingNot(outcome, unknown, context);
 }
 
-function accepting(
-  branches: readonly Shape[],
-  given: Given,
-  context: Context,
-): Extract<Outcome, { accepted: true }>[] {
-  const side = { ...context, together: false };
-  return branches.flatMap((branch) => {
-    const outcome = apply(branch, given, side);
-    return outcome.accepted ? [outcome] : [];
-  });
+/** The first option that takes the value. Those after it are not asked. */
+function firstOf(options: readonly Shape[], given: Given, context: Context): Applied {
+  const [only, ...others] = options;
+  if (only !== undefined && others.length === 0) {
+    return apply(only, given, context);
+  }
+  const passed: Applied[] = [];
+  for (const option of options) {
+    const outcome = apply(option, given, context);
+    if (isTaken(outcome)) {
+      return outcome;
+    }
+    passed.push(outcome);
+  }
+  return nearest(passed);
 }
 
 function unordered(
   shape: Extract<Shape, { kind: 'some' | 'one' }>,
   given: Given,
   context: Context,
-): Outcome {
+): Applied {
   const { kind, of, ...left } = shape;
   nothingElse(left);
-  const outcomes = accepting(of, given, context);
-  const [first] = outcomes;
-  if (first === undefined || (kind === 'one' && outcomes.length !== 1)) {
+  const outcomes = of.map((option) => apply(option, given, context));
+  const [only, ...others] = outcomes;
+  if (only !== undefined && others.length === 0) {
+    return only;
+  }
+  const taken = outcomes.filter(isTaken);
+  const [first] = taken;
+  if (first === undefined) {
+    return kind === 'one' ? REFUSED : nearest(outcomes);
+  }
+  if (kind === 'one' && taken.length !== 1) {
     return REFUSED;
   }
-  if (!outcomes.every((outcome) => isDeepStrictEqual(outcome.produced, first.produced))) {
+  if (!taken.every((outcome) => isSameGiven(outcome.produced, first.produced))) {
     throw new Error('a choice with no order has branches that produce different values');
   }
-  return accept(first.produced, outcomes.map((outcome) => outcome.notes).reduce(merge));
+  return accept(first.produced, taken.map((outcome) => outcome.notes).reduce(merge));
+}
+
+function isSameGiven(a: Given, b: Given): boolean {
+  return a.present && b.present ? isSame(a.value, b.value) : a.present === b.present;
 }
 
 function isChosenBy(deciding: Deciding, member: JsonValue | undefined): boolean {
@@ -564,13 +574,13 @@ function isChosenBy(deciding: Deciding, member: JsonValue | undefined): boolean 
 }
 
 /** The branch the key chooses, as if it stood alone: no other is asked. */
-function byKey(shape: ByKey, value: JsonValue, context: Context): Outcome {
+function byKey(shape: ByKey, value: JsonValue, context: Context): Applied {
   const { kind: _kind, key, branches, otherwise, ...left } = shape;
   nothingElse(left);
   if (!isObject(value)) {
     return REFUSED;
   }
-  const member = Object.hasOwn(value, key) ? value[key] : undefined;
+  const member = memberOf(value, key);
   const given: Given = { present: true, value };
   for (const { on, shape: branch, ...others } of branches) {
     nothingElse(others);
@@ -579,16 +589,19 @@ function byKey(shape: ByKey, value: JsonValue, context: Context): Outcome {
     }
   }
   const each = branches.map((branch) => branch.shape);
-  return otherwise === 'refuse' ? REFUSED : (accepting(each, given, context)[0] ?? REFUSED);
+  return otherwise === 'refuse' ? REFUSED : firstOf(each, given, context);
 }
 
 /** What `of` produces, where `by` accepts that. */
-function tested(shape: Tested, given: Given, context: Context): Outcome {
+function tested(shape: Tested, given: Given, context: Context): Applied {
   const { kind: _kind, of, by, ...left } = shape;
   nothingElse(left);
   const outcome = apply(of, given, context);
-  const test = { ...context, describing: false, together: false };
-  return outcome.accepted && apply(by, outcome.produced, test).accepted ? outcome : REFUSED;
+  if (!outcome.accepted || outcome.unknown?.stops === true) {
+    return outcome;
+  }
+  const test = apply(by, outcome.produced, { ...context, describing: false, together: false });
+  return test.accepted ? outcome : refusedFor([test.near]);
 }
 
 const WHOLE_TEXT = /^-?\d+$/;
@@ -689,7 +702,7 @@ function isWrittenBy(shape: Template, text: string, context: Context): boolean {
   return reached.includes(text.length);
 }
 
-function when(shape: Extract<Shape, { kind: 'when' }>, given: Given, context: Context): Outcome {
+function when(shape: Extract<Shape, { kind: 'when' }>, given: Given, context: Context): Applied {
   const { kind: _kind, test: condition, then, otherwise, ...left } = shape;
   nothingElse(left);
   const test = apply(condition, given, { ...context, describing: false, together: false });
@@ -702,16 +715,12 @@ function when(shape: Extract<Shape, { kind: 'when' }>, given: Given, context: Co
   return taken.accepted ? accept(taken.produced, merge(tested, taken.notes)) : REFUSED;
 }
 
-function restItems(
-  over: Extract<Outcome, { accepted: true }>,
-  items: Shape,
-  context: Context,
-): Outcome {
+function restItems(over: Accepted, items: Shape, context: Context): Applied {
   const { produced } = over;
   if (!produced.present || !Array.isArray(produced.value)) {
     return over;
   }
-  const gathered: Gathered = { below: new Map(over.notes.below), refused: false };
+  const gathered = gathering(over.notes.below);
   const value = produced.value.map((item: JsonValue, index) => {
     if (over.notes.items.has(index)) {
       return item;
@@ -719,48 +728,48 @@ function restItems(
     const through = child(items, index, { present: true, value: item }, context, gathered);
     return through.present ? through.value : item;
   });
-  if (gathered.refused) {
-    return REFUSED;
+  if (gathered.refusals.length > 0) {
+    return refusedFor(gathered.refusals);
   }
   const every = new Set(value.map((_, index) => index));
-  return accept({ present: true, value }, { ...over.notes, items: every, below: gathered.below });
+  const notes: Notes = { ...over.notes, items: every, below: gathered.below };
+  return { ...over, produced: { present: true, value }, notes };
 }
 
-function restKeys(
-  over: Extract<Outcome, { accepted: true }>,
-  keys: RestShape,
-  given: Given,
-  context: Context,
-): Outcome {
+function restKeys(over: Accepted, keys: RestShape, given: Given, context: Context): Applied {
   const { produced } = over;
-  if (!produced.present || !isObject(produced.value) || over.notes.held !== undefined) {
+  if (!produced.present || !isObject(produced.value) || !isTaken(over)) {
     return over;
   }
-  const held = heldRest(keys, context);
-  if (held !== undefined) {
-    return accept(produced, {
-      ...over.notes,
-      described: over.notes.described || context.describing,
-      held,
-    });
+  const loose = new Set(looseKeys(given, over.notes));
+  if (isClosed(keys)) {
+    const known = Object.entries(produced.value).filter(([key]) => !loose.has(key));
+    const value = objectOf(known);
+    return knowingNot(
+      { ...over, produced: { present: true, value } },
+      { keys: loose, stops: false },
+      context,
+    );
   }
-  const gathered: Gathered = { below: new Map(over.notes.below), refused: false };
-  const value: Record<string, JsonValue> = {};
-  const loose = looseKeys(given, over.notes);
+  const gathered = gathering(over.notes.below);
+  const value = new Map<string, JsonValue>();
   for (const [key, member] of Object.entries(produced.value)) {
-    if (!loose.includes(key)) {
-      value[key] = member;
+    if (!loose.has(key)) {
+      value.set(key, member);
     } else if (keys !== 'dropped') {
       const through = child(keys, key, { present: true, value: member }, context, gathered);
-      value[key] = through.present ? through.value : member;
+      value.set(key, through.present ? through.value : member);
     }
   }
-  if (gathered.refused) {
-    return REFUSED;
+  if (gathered.refusals.length > 0) {
+    return refusedFor(gathered.refusals);
   }
   // A key that was dropped is gone from what is produced, and is accounted for still.
   const every = new Set([...over.notes.keys, ...loose]);
-  return accept({ present: true, value }, { ...over.notes, keys: every, below: gathered.below });
+  return accept(
+    { present: true, value: objectOf(value) },
+    { ...over.notes, keys: every, below: gathered.below },
+  );
 }
 
 /**
@@ -771,7 +780,7 @@ function restOf(
   shape: Extract<Shape, { kind: 'rest-of' }>,
   given: Given,
   context: Context,
-): Outcome {
+): Applied {
   const { kind: _kind, over, keys, items, ...left } = shape;
   nothingElse(left);
   let outcome = apply(over, given, context);
@@ -788,7 +797,7 @@ function absentBecomes(
   shape: Extract<Shape, { kind: 'absent-becomes' }>,
   given: Given,
   context: Context,
-): Outcome {
+): Applied {
   const { kind: _kind, of, value: stated, checked, ...left } = shape;
   nothingElse(left);
   if (given.present) {
@@ -817,7 +826,7 @@ function listed(
   return kind === 'every';
 }
 
-function present(shape: Shape, value: JsonValue, context: Context): Outcome {
+function present(shape: Shape, value: JsonValue, context: Context): Applied {
   const given: Given = { present: true, value };
   switch (shape.kind) {
     case 'every':
@@ -837,7 +846,7 @@ function present(shape: Shape, value: JsonValue, context: Context): Outcome {
     case 'first': {
       const { kind: _kind, of, ...left } = shape;
       nothingElse(left);
-      return accepting(of, given, context)[0] ?? REFUSED;
+      return firstOf(of, given, context);
     }
     case 'by-key':
       return byKey(shape, value, context);
@@ -866,19 +875,18 @@ function present(shape: Shape, value: JsonValue, context: Context): Outcome {
 }
 
 /** What is said of a shape is heard where the shape accepts. It changes no answer. */
-function saidOf(shape: Saying, given: Given, context: Context): Outcome {
+function saidOf(shape: Saying, given: Given, context: Context): Applied {
   const { kind: _kind, said, of, ...left } = shape;
   nothingElse(left);
   const outcome = apply(of, given, context);
   if (!outcome.accepted) {
     return outcome;
   }
-  const { notes, produced } = outcome;
-  return accept(produced, {
-    ...notes,
-    heard: [{ said, through: context.through }, ...notes.heard],
-  });
+  const { notes } = outcome;
+  const heard = [{ said, through: context.through }, ...notes.heard];
+  return { ...outcome, notes: { ...notes, heard } };
 }
+
 type Passing = 'reference' | 'reference-in-scope' | 'absent-becomes' | 'said' | 'tested';
 
 /** The nodes that pass a value, or an absence, to another shape. */
@@ -886,7 +894,7 @@ function through(
   shape: Extract<Shape, { readonly kind: Passing }>,
   given: Given,
   context: Context,
-): Outcome {
+): Applied {
   switch (shape.kind) {
     case 'reference': {
       const { kind: _kind, edge, ...left } = shape;
@@ -907,7 +915,7 @@ function through(
   }
 }
 
-function apply(shape: Shape, given: Given, context: Context): Outcome {
+function apply(shape: Shape, given: Given, context: Context): Applied {
   if (given.present) {
     return present(shape, given.value, context);
   }
@@ -918,6 +926,8 @@ function apply(shape: Shape, given: Given, context: Context): Outcome {
     case 'said':
     case 'tested':
       return through(shape, given, context);
+    case 'first':
+      return firstOf(shape.of, given, context);
     case 'every':
     case 'none':
     case 'by-kind':
@@ -925,7 +935,6 @@ function apply(shape: Shape, given: Given, context: Context): Outcome {
     case 'all':
     case 'some':
     case 'one':
-    case 'first':
     case 'by-key':
     case 'template':
     case 'not':
@@ -966,7 +975,10 @@ export function asStated(model: Model, given: Given): Outcome {
     describing: true,
     together: false,
   };
-  return apply(definitionAt(model, model.entry), given, context);
+  const outcome = apply(definitionAt(model, model.entry), given, context);
+  return outcome.accepted
+    ? { accepted: true, notes: outcome.notes, produced: outcome.produced }
+    : { accepted: false };
 }
 
 /**
@@ -974,5 +986,5 @@ export function asStated(model: Model, given: Given): Outcome {
  */
 export function underProfile(model: Model, value: JsonValue): Outcome {
   const stated = asStated(model, { present: true, value });
-  return stated.accepted && profileRefuses(value, stated.notes) ? REFUSED : stated;
+  return stated.accepted && profileRefuses(value, stated.notes) ? { accepted: false } : stated;
 }

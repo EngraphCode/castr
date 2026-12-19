@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { kindOfPathsKey, readTemplate } from './path-template.js';
+import { kindOfPathsKey, printTemplate, readTemplate } from './path-template.js';
 
 describe('a templated address', () => {
-  it('is its text and its variables, beside the text it was read from', () => {
+  it('is its text and its variables', () => {
     expect(readTemplate('/subjects/{subject}/key-stages')).toEqual({
       ok: true,
-      value: {
-        template: '/subjects/{subject}/key-stages',
-        path: [
-          { part: 'text', text: '/subjects/' },
-          { part: 'variable', name: 'subject' },
-          { part: 'text', text: '/key-stages' },
-        ],
-      },
+      value: [
+        { part: 'text', text: '/subjects/' },
+        { part: 'variable', name: 'subject' },
+        { part: 'text', text: '/key-stages' },
+      ],
     });
   });
 
@@ -28,8 +25,9 @@ describe('a templated address', () => {
         { part: 'variable', name: 'b' },
       ],
     ],
-  ])('may be %s', (_name, template, path) => {
-    expect(readTemplate(template)).toEqual({ ok: true, value: { template, path } });
+  ] as const)('may be %s, and is printed as it was', (_name, template, parts) => {
+    expect(readTemplate(template)).toEqual({ ok: true, value: parts });
+    expect(printTemplate(parts)).toBe(template);
   });
 
   it.each([

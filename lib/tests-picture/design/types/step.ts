@@ -36,6 +36,8 @@ export type Step =
   | { readonly step: 'names' }
   /** The value of each key one pattern matches, by its place among an object's patterns. */
   | { readonly step: 'pattern'; readonly index: number }
+  /** The test of each key, where the one at that place matches keys by a shape. */
+  | { readonly step: 'pattern-keys'; readonly index: number }
   | { readonly step: 'branch'; readonly index: number }
   | { readonly step: 'test' }
   | { readonly step: 'then' }

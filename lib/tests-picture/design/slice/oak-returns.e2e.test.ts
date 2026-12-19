@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 import type { JsonValue } from '../../refusals/judge.js';
 import { isJsonObject } from '../../rows/json.js';
 import type { Shape } from '../model.js';
-import { definitionAt, faultsIn } from '../root.js';
+import { definitionAt, faultsIn, partsOf } from '../root.js';
 import type { Defined, Kind, Root } from '../root.js';
 import { ofValues, saying } from '../shapes.js';
 
@@ -205,7 +205,7 @@ describe('the comparison sees what the model or its writer lost', () => {
     kind: K,
     change: (is: Defined<K>['is']) => Defined<K>['is'],
   ): Root {
-    const all: readonly Defined<K>[] = ROOT.definitions[kind];
+    const all: readonly Defined<K>[] = partsOf<K>(ROOT.definitions[kind]);
     const [first, ...rest] = all;
     if (first === undefined) {
       throw new Error('there is nothing to change');

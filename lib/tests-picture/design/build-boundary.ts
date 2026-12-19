@@ -15,6 +15,7 @@ import type {
   Response,
   Use,
 } from './boundary.js';
+import { at } from './build.js';
 import type {
   DefinitionId,
   MediaRange,
@@ -31,7 +32,7 @@ export const NOTHING = new Map<string, never>();
 
 /** The identity of a part, by where it is in the description. */
 export function placed(...place: Step[]): DefinitionId {
-  return { resource: { resource: 'the description' }, place };
+  return at(...place);
 }
 
 export function use(to: DefinitionId): Use {
@@ -142,7 +143,7 @@ export function described(
     api: {
       title: 'An API',
       version: '1',
-      servers: [{ template: '/', address: address('/'), variables: NOTHING, extensions: NOTHING }],
+      servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
       security: [],
       tags: [],
       paths: [],

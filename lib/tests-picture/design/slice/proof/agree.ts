@@ -36,7 +36,7 @@ import type { InterfaceDeclaration, Node, TypeElement, TypeNode } from 'typescri
 import * as z from 'zod';
 
 import type { Shape } from '../../model.js';
-import { definitionAt, faultsIn } from '../../root.js';
+import { faultsIn, partAt } from '../../root.js';
 import type { Defined, Kind, Root, UseOf } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
 import { readOperation } from '../read/boundary.js';
@@ -125,7 +125,7 @@ export function compileSchemas(
 
 function held<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defined<K> {
   const { target } = edge;
-  const found = target.state === 'resolved' ? definitionAt(root, kind, target.to) : undefined;
+  const found = target.state === 'resolved' ? partAt(root, kind, target.to) : undefined;
   if (found === undefined) {
     throw new Error(`the root holds no such ${kind}`);
   }

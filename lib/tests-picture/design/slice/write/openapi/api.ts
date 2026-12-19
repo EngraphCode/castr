@@ -7,8 +7,10 @@ import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
-import { definitionAt } from '../../../root.js';
+import { definitionAt, partsOf } from '../../../root.js';
 import type { Defined, RootApi, RootOperation, UseOf } from '../../../root.js';
+
+import { printTemplate } from '../../grammar/path-template.js';
 
 import { object, objectOf, placeOf } from './writing.js';
 import type { Writing } from './writing.js';
@@ -67,12 +69,11 @@ export function writeApi(
   };
 }
 
-/** A server by its address's own text, whose parts are there for other writers. */
 function writeServer(writing: Writing, server: Server, api: DefinitionId): JsonValue {
-  const { template, address: _parts, description, variables, name, extensions, ...left } = server;
+  const { address, description, variables, name, extensions, ...left } = server;
   writing.others(placeOf(api), 'a server', { name, extensions }, left);
   return object({
-    url: template,
+    url: printTemplate(address),
     description,
     variables:
       variables.size === 0
@@ -115,8 +116,16 @@ export function writeTagUsed(
   if (tag.target.state !== 'undeclared') {
     return nameAt(writing, 'tag', tag, operation);
   }
-  const { state: _state, name, ...left } = tag.target;
+  const { state: _state, called, ...left } = tag.target;
   nothingElse(left);
+  if (called.by === 'reference') {
+    const { by: _by, reference: _reference, ...others } = called;
+    nothingElse(others);
+    writing.unsayable(placeOf(operation), 'a tag', 'it is referred to, and not named');
+    return null;
+  }
+  const { by: _by, name, ...others } = called;
+  nothingElse(others);
   return name;
 }
 
@@ -174,7 +183,7 @@ function writeTag(writing: Writing, use: UseOf<'tag'>, api: DefinitionId): JsonV
 export function writeComponents(writing: Writing): JsonValue | undefined {
   const { shape, scheme } = writing.root.definitions;
   const schemas = writeShared(writing, shape, ({ id, is }) => writing.shape(is, placeOf(id)));
-  const securitySchemes = writeShared(writing, scheme, (one) => writeScheme(writing, one));
+  const securitySchemes = writeShared(writing, partsOf(scheme), (one) => writeScheme(writing, one));
   return schemas === undefined && securitySchemes === undefined
     ? undefined
     : object({ schemas, securitySchemes });

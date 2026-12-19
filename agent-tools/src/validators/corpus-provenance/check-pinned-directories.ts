@@ -1,6 +1,6 @@
 /**
  * Reads the pinned directories of a repository and checks them: the corpus, each source of the
- * example-input library, and the licence files the notices name. Every path is read from the
+ * example-input library, JSON Schema's official tests, and the licence files the notices name. Every path is read from the
  * root passed in and with `lstat`, so a symbolic link is seen as a link.
  * `validate-corpus-provenance.ts` runs it on this repository.
  *
@@ -29,6 +29,7 @@ import {
   licenceFilesOf,
   NOTICES_FILE,
   resolveCorpusOutcome,
+  TEST_SUITE_DIRECTORY,
   type CheckedDirectory,
   type DocumentOnDisk,
   type PinViolation,
@@ -155,6 +156,7 @@ export function checkPinnedDirectories(
     library.sources.map((source) =>
       checkDirectory(root, path.posix.join(LIBRARY_DIRECTORY, source), headings),
     ),
+    checkDirectory(root, TEST_SUITE_DIRECTORY, headings),
     [...library.violations, ...checkLicenceFiles(root, notices)],
   );
 }

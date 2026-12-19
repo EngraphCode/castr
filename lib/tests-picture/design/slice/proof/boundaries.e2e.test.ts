@@ -10,9 +10,10 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { on } from '../../build-boundary.js';
 import type { StatusCode } from '../../model.js';
-import { faultsIn } from '../../root.js';
+import { faultsIn, partsOf } from '../../root.js';
 import type { Defined, Root } from '../../root.js';
 import { closeObjects } from '../close.js';
+import { printTemplate } from '../grammar/path-template.js';
 import { readDocument } from '../read/boundary.js';
 import { readSchema } from '../read/schema.js';
 import { readText } from '../read/source.js';
@@ -163,7 +164,7 @@ describe("the boundaries of Oak's document", () => {
 
   it('are found to differ where a required parameter is made optional', async () => {
     const name = 'searchTranscriptsSearchTranscripts';
-    const parameter = root.definitions.parameter.map((one) =>
+    const parameter = partsOf(root.definitions.parameter).map((one) =>
       one.id.place.some(
         (step) =>
           step.step === 'path' &&
@@ -188,14 +189,14 @@ describe("the boundaries of Oak's document", () => {
       throw new Error('the document is no API');
     }
     const itemOf = (template: string) =>
-      entry.api.paths?.find((one) => one.template === template)?.item;
+      entry.api.paths?.find(({ path }) => printTemplate(path) === template)?.item;
     const to = new Map([
       ['/subjects', itemOf('/threads')],
       ['/threads', itemOf('/subjects')],
     ]);
     const paths = (entry.api.paths ?? []).map((one) => ({
       ...one,
-      item: to.get(one.template) ?? one.item,
+      item: to.get(printTemplate(one.path)) ?? one.item,
     }));
     const found = await outputs(OAK, {
       ...root,
@@ -229,7 +230,7 @@ describe("the boundaries of Oak's document", () => {
 
   it('are found to differ where a required body is made optional', async () => {
     const name = 'getLessonsPostCheckRestrictedLessons';
-    const body = root.definitions.body.map((one) => ({
+    const body = partsOf(root.definitions.body).map((one) => ({
       ...one,
       is: { ...one.is, required: false },
     }));

@@ -188,14 +188,17 @@ const UNBUILT: readonly (readonly [string, Shape])[] = [
   ['a condition', { kind: 'when', test: STRING }],
   [
     'a reference to nothing',
-    { kind: 'reference', edge: { target: { state: 'undeclared', name: 'a' } } },
+    {
+      kind: 'reference',
+      edge: { target: { state: 'undeclared', called: { by: 'reference', reference: 'a' } } },
+    },
   ],
   [
     'a reference in scope',
     {
       kind: 'reference-in-scope',
       anchor: 'a',
-      edge: { target: { state: 'undeclared', name: 'a' } },
+      edge: { target: { state: 'undeclared', called: { by: 'reference', reference: 'a' } } },
     },
   ],
   ['what is left over', { kind: 'rest-of', over: STRING, keys: NONE }],

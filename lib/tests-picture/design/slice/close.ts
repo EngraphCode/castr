@@ -26,13 +26,14 @@ import type {
   Edge,
   Field,
   HavingOne,
+  MatchedKeys,
   ObjectPart,
   Shape,
   Step,
   Tested,
 } from '../model.js';
 import { nothingElse } from '../nothing-else.js';
-import { definitionAt } from '../root.js';
+import { definitionAt, isPart } from '../root.js';
 import type { Defined, Root, RootCarried } from '../root.js';
 import type { AtLeastOne } from '../types/at-least-one.js';
 import { defaulting, eachOf, resolvedIn, saying, withContent } from '../shapes.js';
@@ -140,14 +141,19 @@ class Closer {
       definitions: {
         ...definitions,
         shape: definitions.shape.map((one) => ({ ...one, is: this.named(one) })),
-        parameter: definitions.parameter.map((one) => ({
-          ...one,
-          is: { ...one.is, carried: this.#carried(carriedByParameter(one), one.id) },
-        })),
-        header: definitions.header.map((one) => ({
-          ...one,
-          is: { ...one.is, carried: this.#carried(carriedByHeader(one), one.id) },
-        })),
+        parameter: definitions.parameter.map((one) =>
+          isPart(one)
+            ? {
+                ...one,
+                is: { ...one.is, carried: this.#carried(carriedByParameter(one), one.id) },
+              }
+            : one,
+        ),
+        header: definitions.header.map((one) =>
+          isPart(one)
+            ? { ...one, is: { ...one.is, carried: this.#carried(carriedByHeader(one), one.id) } }
+            : one,
+        ),
         media: definitions.media.map((one) => ({ ...one, is: this.#media(one) })),
       },
     };
@@ -414,16 +420,24 @@ class Closer {
         ),
       }),
       ...(patterns && {
-        patterns: patterns.map(({ pattern, shape, ...others }, index) => {
-          nothingElse(others);
-          return {
-            pattern,
-            shape: this.#shape(shape, beside(here, REFUSED, { step: 'pattern', index })),
-          };
-        }),
+        patterns: patterns.map((one, index) => this.#matched(one, index, here)),
       }),
       ...(names && { names: this.#shape(names, beside(here, REFUSED, { step: 'names' })) }),
     };
+  }
+
+  #matched(one: MatchedKeys, index: number, here: Here): MatchedKeys {
+    const held = (shape: Shape): Shape =>
+      this.#shape(shape, beside(here, REFUSED, { step: 'pattern', index }));
+    if ('pattern' in one) {
+      const { pattern, shape, ...left } = one;
+      nothingElse(left);
+      return { pattern, shape: held(shape) };
+    }
+    const { keys, shape, ...left } = one;
+    nothingElse(left);
+    const test = this.#shape(keys, beside(here, REFUSED, { step: 'pattern-keys', index }));
+    return { keys: test, shape: held(shape) };
   }
 
   #field({ presence, shape, ...left }: Field, here: Here): Field {

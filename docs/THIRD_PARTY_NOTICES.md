@@ -163,6 +163,21 @@ recorded for them.
 - **Licence:** Apache License 2.0, in
   [third-party-licences/Apache-2.0.txt](third-party-licences/Apache-2.0.txt).
 
+## JSON Schema Test Suite
+
+- **Files:** the 70 files pinned in
+  `lib/tests-transforms/__fixtures__/json-schema-test-suite/`, unchanged, copied on
+  19 December 2026. That directory's `provenance.json` records each file's path in the source,
+  byte count and SHA-256.
+- **Source:**
+  [json-schema-org/JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite),
+  directory `validation/tests/`, at commit `c03f61e290a7f2d36f31ec16d2570c391c594797`.
+- **Licence:** MIT. "Copyright (c) 2012 Julian Berman". The whole notice, copied from the
+  source repository's `LICENSE` at that commit, is in
+  [third-party-licences/json-schema-test-suite-LICENSE.txt](third-party-licences/json-schema-test-suite-LICENSE.txt).
+- **Left out:** the twelve files of that directory that hold no test for Draft 2020-12, and the
+  tests of proposals.
+
 ## Published definitions of the formats
 
 - **Files:** the twenty-one files pinned in `lib/tests-picture/__fixtures__/definitions/`,

@@ -41,7 +41,7 @@ const STYLES: Readonly<Record<Location, Style>> = {
 
 export function writePath(
   writing: Writing,
-  { path, item, ...left }: Omit<RootPath, 'template'>,
+  { path, item, ...left }: RootPath,
   api: DefinitionId,
 ): JsonValue {
   nothingElse(left);

@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { JsonValue } from '../../refusals/judge.js';
 import type { DefinitionId, Shape, Step } from '../model.js';
+import { partsOf } from '../root.js';
 import type { Defined, Root } from '../root.js';
 import type { Steps } from '../types/place.js';
 
@@ -131,7 +132,7 @@ function shapesOf({ definitions }: Root): readonly ShapeAt[] {
   return [
     ...definitions.shape.flatMap(({ id, is }) => held(id, is)),
     ...definitions.media.flatMap(({ id, is }) => held(id, is.whole)),
-    ...[...definitions.parameter, ...definitions.header].flatMap(({ id, is }) =>
+    ...[...partsOf(definitions.parameter), ...partsOf(definitions.header)].flatMap(({ id, is }) =>
       held(id, is.carried.by === 'shape' ? is.carried.shape : undefined),
     ),
   ];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DOCUMENT, at, named } from './build.js';
+import { DOCUMENT, at, identified, named } from './build.js';
 import type { DefinitionId } from './model.js';
 import { positionsOf } from './positions.js';
 
@@ -51,7 +51,7 @@ describe('the positions of what is at a place', () => {
     expect(positionsOf(list, at(named('A')))).toEqual([]);
     expect(positionsOf(list, at(named('A'), { step: 'position', index: 2 }))).toEqual([]);
     expect(
-      positionsOf(list, { ...at({ step: 'field', name: 'A' }), resource: { resource: 'b' } }),
+      positionsOf(list, { ...at({ step: 'field', name: 'A' }), resource: identified('b') }),
     ).toEqual([]);
   });
 });

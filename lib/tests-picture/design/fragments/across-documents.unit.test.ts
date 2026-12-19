@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { JsonValue } from '../../refusals/judge.js';
-import { EVERY, at, inResource, named } from '../build.js';
+import { DOCUMENT, EVERY, at, inResource, named } from '../build.js';
 import { asStated } from '../evaluate.js';
 import type { Model } from '../model.js';
-import { definitionAt, faultsIn } from '../root.js';
+import { definitionAt, faultsIn, partAt } from '../root.js';
 import type { Root } from '../root.js';
 
 import { A15, A17, A19, A7 } from './across-documents.js';
@@ -41,18 +41,20 @@ describe('a reference across documents', () => {
     // Draft-07 ignores `maxLength` beside a reference.
     expect(accepts({ n: 'longer than three' })).toBe(true);
     expect(accepts({ n: 1 })).toBe(false);
-    expect(definitionAt(A15, 'shape', entry)?.aliases).toEqual(['Legacy']);
+    expect(definitionAt(A15, 'shape', entry)?.aliases).toEqual([
+      { kind: 'component', name: 'Legacy', in: DOCUMENT },
+    ]);
   });
 
   it('A17 takes the scheme of the entry, holds the other, and says a reader may differ', () => {
     const [operation] = A17.definitions.operation;
     const [[asked] = []] = operation?.is.security ?? [];
     const named = [at(S), inResource('other.json', S)].map(
-      (id) => definitionAt(A17, 'scheme', id)?.is.by,
+      (id) => partAt(A17, 'scheme', id)?.is.by,
     );
 
     expect(asked?.scheme.target).toEqual({ state: 'resolved', to: at(S) });
-    expect(operation?.id.resource).toEqual({ resource: 'other.json' });
+    expect(operation?.id.resource).toEqual({ resource: 'identified', as: 'other.json' });
     expect(named).toEqual([
       { scheme: 'http', name: 'bearer' },
       { scheme: 'http', name: 'basic' },

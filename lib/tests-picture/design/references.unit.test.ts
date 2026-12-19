@@ -63,6 +63,7 @@ describe('a definition where a test stands', () => {
   const places: readonly (readonly [string, Step])[] = [
     ['the names of keys', { step: 'names' }],
     ['a pattern of keys', { step: 'pattern', index: 0 }],
+    ['the keys a shape matches', { step: 'pattern-keys', index: 0 }],
     ['another pattern', { step: 'pattern', index: 1 }],
     ['the items that are counted', { step: 'contains' }],
   ];
@@ -85,7 +86,7 @@ describe('how a reference was spelt', () => {
     const A = at(named('a'));
     const shape = ofObjects({ fields: fields({ x: ref(A) }) });
     const spelt = (as: string): Model => ({
-      ...model(shape, [[A, STRING, 'here']]),
+      ...model(shape, [[A, STRING, { kind: 'anchor', name: 'here' }]]),
       record: { written: [{ in: ROOT, to: A, as }], places: [], closed: [] },
     });
     const byAnchor = spelt('#here');
@@ -105,7 +106,7 @@ describe('a reference in scope', () => {
     const plain: Model = {
       entry: ROOT,
       definitions: [
-        { id: ROOT, aliases: ['node'], shape: closed(ref(TREE)) },
+        { id: ROOT, aliases: [{ kind: 'anchor', name: 'node' }], shape: closed(ref(TREE)) },
         { id: TREE, aliases: [], shape: tree },
       ],
       resources: [

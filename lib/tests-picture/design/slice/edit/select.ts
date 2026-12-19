@@ -3,8 +3,9 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { positionsOf } from '../../positions.js';
-import type { Dangling, Defined, Definitions, Kind, Root } from '../../root.js';
+import type { Dangling, Defined, Definitions, Filed, Kind, Root } from '../../root.js';
 import { atLeastOne } from '../../shapes.js';
+import { printTemplate } from '../grammar/path-template.js';
 import { THE_DOCUMENT } from '../write/refusal.js';
 
 import {
@@ -48,7 +49,7 @@ function without(root: Root, dropped: ReadonlySet<AtPath>): Root {
   const api = {
     ...entry.api,
     ...(entry.api.paths && {
-      paths: entry.api.paths.filter(({ template }) => !emptied.has(template)),
+      paths: entry.api.paths.filter(({ path }) => !emptied.has(printTemplate(path))),
     }),
   };
   return withEach({ ...root, entry: { ...entry, api } }, 'path-item', (item) => ({
@@ -68,7 +69,7 @@ function isDropped(
   return [...dropped].some((one) => one.item === item && isDeepStrictEqual(one.method, method));
 }
 
-function hasItsOwnName({ id }: Defined<Kind>): boolean {
+function hasItsOwnName({ id }: Filed<Kind>): boolean {
   const [first] = id.place;
   return first?.step === 'named' || first?.step === 'part';
 }
@@ -80,14 +81,10 @@ function anchorsOf(root: Root): readonly Dangling[] {
 }
 
 /** The definitions that stay: what is used, what never was, and what the caller keeps. */
-function staying(
-  before: Root,
-  after: Root,
-  unused: Selection['unused'],
-): ReadonlySet<Defined<Kind>> {
+function staying(before: Root, after: Root, unused: Selection['unused']): ReadonlySet<Filed<Kind>> {
   const used = reachedFrom(before, [...edgesOfEntry(before), ...anchorsOf(before)]);
   const places = [...used].map(({ id }) => id);
-  const wasUsed = ({ id }: Defined<Kind>): boolean =>
+  const wasUsed = ({ id }: Filed<Kind>): boolean =>
     places.some((place) => isDeepStrictEqual(place, id));
   const kept = everyDefinition(after).filter(
     ({ kind, one }) =>
@@ -101,10 +98,10 @@ function staying(
   ]);
 }
 
-function only(root: Root, stays: ReadonlySet<Defined<Kind>>): Root {
+function only(root: Root, stays: ReadonlySet<Filed<Kind>>): Root {
   const gone = everyDefinition(root).flatMap(({ one }) => (stays.has(one) ? [] : [one]));
-  const left = <K extends Kind>(kind: K): readonly Defined<K>[] => {
-    const held: readonly Defined<K>[] = root.definitions[kind];
+  const left = <K extends Kind>(kind: K): readonly Filed<K>[] => {
+    const held: readonly Filed<K>[] = root.definitions[kind];
     return held.filter((one) => stays.has(one));
   };
   const definitions: Definitions = {

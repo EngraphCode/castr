@@ -9,12 +9,12 @@
  */
 
 import { DOCUMENT, NONE } from '../../build.js';
-import type { DefinitionId, Shape, Step } from '../../model.js';
+import type { DefinitionId, Shape, Step, TemplatePart } from '../../model.js';
 import type { Defined, Definitions, Kind, Root, UseOf } from '../../root.js';
 import type { Ignored, Sourced } from '../../types/record.js';
+import type { Version } from '../../types/version.js';
 
 import { readTemplate } from '../grammar/path-template.js';
-import type { Template } from '../grammar/path-template.js';
 
 import { notRead, notYetBuilt } from './source.js';
 import type { ReadShape } from './keywords.js';
@@ -85,7 +85,7 @@ export class Reading {
     this.#readShape = readShape;
   }
 
-  result(entry: Root['entry'], version: string): Read<DocumentRoot> {
+  result(entry: Root['entry'], version: Version): Read<DocumentRoot> {
     const unreadable = this.#failures.filter((failure) => failure.kind === 'NOT-READ');
     const [first, ...rest] = unreadable.length > 0 ? unreadable : this.#failures;
     if (first !== undefined) {
@@ -104,7 +104,7 @@ export class Reading {
           closed: [],
           unsaid: this.#unsaid,
           ignored: this.#ignored,
-          version,
+          versions: [{ of: DOCUMENT, is: version }],
         },
       },
     };
@@ -125,7 +125,7 @@ export class Reading {
   }
 
   /** An address, or nothing where its braces are out of place. */
-  template(node: SourceNode, text: string): Template | undefined {
+  template(node: SourceNode, text: string): readonly TemplatePart[] | undefined {
     const read = readTemplate(text);
     if (read.ok) {
       return read.value;

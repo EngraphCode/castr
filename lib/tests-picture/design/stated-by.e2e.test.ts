@@ -14,6 +14,8 @@ import { statedBy, statedOnlyBy } from './stated-by.js';
  * meaning it is, or that another format states it by a way the computed lists do not show.
  */
 const ONLY_JSON_SCHEMA: Readonly<Record<string, string>> = {
+  'Alias[anchor]': 'a name within a resource, which no document files a thing under',
+  'Alias[identifier]': 'an identifier of a definition, beside the place it is at',
   'ArrayPart.contains': 'that some items, between two counts, satisfy a shape',
   'ArrayPart.distinct': 'that no two items are equal',
   ByKind: 'what a shape says of each kind of value; Zod states it by its kinds of schema',
@@ -33,6 +35,7 @@ const ONLY_JSON_SCHEMA: Readonly<Record<string, string>> = {
   Resource: 'a part of a document with an identifier of its own',
   'Resource.dynamicAnchors': 'a name a reference in scope looks for among the resources entered',
   'Resource.id': 'the identifier of a resource',
+  'Resource.vocabularies': 'the vocabularies a resource declares, for schemas written in it',
   'Said.default': 'a value suggested for a place, which inserts nothing',
   'Said.deprecated':
     'that a shape is no longer to be used; a Zod registry states it, outside the computed lists',
@@ -65,6 +68,7 @@ const ONLY_ZOD: Readonly<Record<string, string>> = {
   'ByKey.otherwise': 'what is done where the key chooses no branch',
   'KeyedBranch.on': 'what the key holds, or its absence, for a branch to be chosen',
   'KeyedBranch.shape': 'the branch that is chosen',
+  KeysByShape: 'that a key is one a shape accepts; an expression alone is how JSON Schema says it',
   'NumberPart.nearMultipleOf': 'that a number is a multiple of another as near as doubles show',
   'Piece[text].text': 'characters a string holds as they stand, among pieces that vary',
   'Piece[value].presence': 'whether a piece of a string may be left out',
@@ -88,9 +92,9 @@ describe('which formats state each element', () => {
     expect(statedOnlyBy('Zod')).toEqual(Object.keys(ONLY_ZOD));
   });
 
-  it('finds 152 elements only OpenAPI states: of an API’s boundaries, of XML, and of its discriminator', () => {
+  it('finds 153 elements only OpenAPI states: of an API’s boundaries, of XML, and of its discriminator', () => {
     // Neither of the other formats describes an API, writes XML or has a discriminator.
-    expect(statedOnlyBy('OpenAPI')).toHaveLength(152);
+    expect(statedOnlyBy('OpenAPI')).toHaveLength(153);
   });
 
   it('finds elements more than one format states', () => {

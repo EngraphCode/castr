@@ -4,7 +4,7 @@
  * reads it.
  */
 
-import type { Step } from '../../model.js';
+import type { ResourceId, Step } from '../../model.js';
 import type { TemplatePart } from '../../types/address.js';
 import type { Place } from '../../types/place.js';
 import type { CloseRefusal } from '../close.js';
@@ -79,6 +79,8 @@ function step(one: Step): string {
       return 'the items after the positions';
     case 'contains':
       return 'the items that are counted';
+    case 'pattern-keys':
+      return `the keys of the pattern ${one.index}`;
     case 'rest':
       return 'the other keys';
     case 'names':
@@ -124,8 +126,12 @@ function step(one: Step): string {
   }
 }
 
+function resource(id: ResourceId): string {
+  return id.resource === 'identified' ? id.as : 'the document';
+}
+
 function modelPlace({ definition, steps }: ModelPlace): string {
-  return [definition.resource.resource, ...[...definition.place, ...steps].map(step)].join(' > ');
+  return [resource(definition.resource), ...[...definition.place, ...steps].map(step)].join(' > ');
 }
 
 function operation(address: OperationAddress): string {

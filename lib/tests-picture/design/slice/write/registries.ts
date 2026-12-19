@@ -3,18 +3,29 @@
  * source's names, whatever the format.
  *
  * An operation is addressed by its path's own text and then its method, two keys that are
- * never joined, so one with no name has an address as any other has. Each name a source gave
- * an operation is a second address, which leads to the same schemas. A schema or a name with
+ * never joined, so one with no name has an address as any other has. The name a source
+ * gives an operation is a second address, which leads to the same schemas. A schema or a name with
  * no address is refused: so is an operation that is at no path, as a webhook's is.
  */
 
 import type { DefinitionId, Shape } from '../../model.js';
+import type { Alias } from '../../types/alias.js';
 import { nothingElse } from '../../nothing-else.js';
 import { resolvedIn } from '../../shapes.js';
-import { definitionAt } from '../../root.js';
-import type { Defined, Kind, Root, RootCarried, RootContent, UseOf } from '../../root.js';
+import { definitionAt, isPart } from '../../root.js';
+import type {
+  Defined,
+  Filed,
+  Kind,
+  Reused,
+  Root,
+  RootCarried,
+  RootContent,
+  UseOf,
+} from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
 import { printMethod } from '../grammar/method.js';
+import { printTemplate } from '../grammar/path-template.js';
 import { printStatus } from '../grammar/status.js';
 import {
   isIgnoredOfResponse,
@@ -22,7 +33,7 @@ import {
   isSameParameter,
   repeatedHeaders,
 } from '../headers.js';
-import { refusedDocuments } from './documents.js';
+import { FILED, refusedOfAny } from './documents.js';
 import { refusedFacts } from './facts.js';
 import type { FatesByKind } from './facts.js';
 import { THE_DOCUMENT, allOf, joined, mapped, notYetBuilt } from './refusal.js';
@@ -146,19 +157,31 @@ function under<T>(key: string, value: Written<T>): Written<Entry<T>> {
   return mapped(value, (written) => [key, written]);
 }
 
+/** The names a document files a thing under. An anchor and an identifier are no such name. */
+function filedNames(aliases: readonly Alias[]): readonly string[] {
+  return aliases.flatMap((one) => {
+    if (one.kind !== 'component') {
+      return [];
+    }
+    const { kind: _kind, name, in: _in, ...left } = one;
+    nothingElse(left);
+    return [name];
+  });
+}
+
 /** Every name of a schema the document names, its own first. */
 function schemaNames({ id, aliases }: Defined<'shape'>): readonly string[] {
   const [step, ...rest] = id.place;
   if (step?.step !== 'named' || rest.length > 0) {
-    return aliases;
+    return filedNames(aliases);
   }
   const { step: _step, name, ...left } = step;
   nothingElse(left);
-  return [...new Set([name, ...aliases])];
+  return [...new Set([name, ...filedNames(aliases)])];
 }
 
-function operationNames({ is, aliases }: Defined<'operation'>): readonly string[] {
-  return is.name === undefined ? aliases : [...new Set([is.name, ...aliases])];
+function operationNames({ is }: Defined<'operation'>): readonly string[] {
+  return is.name === undefined ? [] : [is.name];
 }
 
 /** The refusal of each definition that has no name, or a name of one before it. */
@@ -203,6 +226,13 @@ function misplaced(
   return [notYetBuilt(placeOf(operation), 'addresses', why)];
 }
 
+/** The refusal of each name that is an anchor or an identifier, which no registry says. */
+function misnamedByOthers(definitions: readonly Defined<'shape'>[]): Written<never>[] {
+  return definitions
+    .filter(({ aliases }) => aliases.some(({ kind }) => kind !== 'component'))
+    .map((one) => notYetBuilt(placeOf(one), 'addresses', 'an anchor or an identifier'));
+}
+
 export class RegistryWriter<T> {
   readonly #root: Root;
   readonly #format: Format<T>;
@@ -239,9 +269,9 @@ export class RegistryWriter<T> {
     const paths = entry.entry === 'api' ? (entry.api.paths ?? []) : [];
     const placed = allOf(
       paths.map((stated): Written<PlacedPath> => {
-        const { template, path: _parts, item: use, ...left } = stated;
-        // Its text is an address, and `faultsIn` finds one that is not its parts.
+        const { path, item: use, ...left } = stated;
         nothingElse(left);
+        const template = printTemplate(path);
         const item = this.#found('path-item', use, THE_DOCUMENT);
         if (!item.ok) {
           return item;
@@ -452,10 +482,11 @@ export class RegistryWriter<T> {
     nothingElse(unused);
     nothingElse(left);
     const to = resolvedIn(target);
-    const found = to && definitionAt(this.#root, kind, to);
-    return found === undefined
-      ? notYetBuilt(from, 'references', 'the document does not hold the target')
-      : { ok: true, value: found };
+    const found: Defined<K> | Reused<K> | undefined = to && definitionAt(this.#root, kind, to);
+    if (found === undefined) {
+      return notYetBuilt(from, 'references', 'the document does not hold the target');
+    }
+    return isPart(found) ? { ok: true, value: found } : notYetBuilt(from, 'a use of a part', FILED);
   }
 
   #part<K extends (typeof HOLDERS)[number]>(
@@ -480,7 +511,7 @@ export class RegistryWriter<T> {
     const { definitions, entry } = this.#root;
     const shape = entry.entry === 'shape' ? [{ id: entry.at }] : [];
     return [
-      ...refusedDocuments(this.#root),
+      ...refusedOfAny(this.#root),
       ...shape.map((one) => notYetBuilt(placeOf(one), 'addresses', 'a document of one shape')),
       ...misnamed(definitions.shape, schemaNames),
       ...misnamed(
@@ -496,6 +527,7 @@ export class RegistryWriter<T> {
       ...definitions.operation.flatMap((one) =>
         refusedFacts('operation', one.is, PARTS.operation, placeOf(one)),
       ),
+      ...misnamedByOthers(definitions.shape),
       ...this.#holders()
         .filter(({ aliases }) => aliases.length > 0)
         .map((one) => notYetBuilt(placeOf(one), 'addresses', 'the other names of a part')),
@@ -508,9 +540,9 @@ export class RegistryWriter<T> {
       .map((one) => notYetBuilt(placeOf(one), 'addresses', 'a part that no operation uses'));
   }
 
-  #holders(): readonly Defined<(typeof HOLDERS)[number]>[] {
+  #holders(): readonly Filed<(typeof HOLDERS)[number]>[] {
     return HOLDERS.flatMap(
-      (kind): readonly Defined<(typeof HOLDERS)[number]>[] => this.#root.definitions[kind],
+      (kind): readonly Filed<(typeof HOLDERS)[number]>[] => this.#root.definitions[kind],
     );
   }
 }
