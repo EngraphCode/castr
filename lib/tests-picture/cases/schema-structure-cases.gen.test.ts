@@ -38,6 +38,8 @@ describe.each(JUDGED_GENERATORS)(
       const cells = await runStructureCases(SCHEMA_STRUCTURE_CASES, 'Zod validators', generator);
       const missing = rowsWith(cells, 'missing').map((rowId) => cells.get(rowId)?.detail);
 
+      // A case that did not run has no cell, which would read as a missing one.
+      expect(cells.size).toBe(SCHEMA_STRUCTURE_CASES.length);
       expect(recordedCells(cells)).toEqual(record.cells['Zod validators hold']);
       expect([...new Set(missing)]).toEqual(record.missingBecause['Zod validators']);
     }, 120_000);

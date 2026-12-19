@@ -42,6 +42,8 @@ describe.each(JUDGED_GENERATORS)(
       );
       const missing = rowsWith(cells, 'missing').map((rowId) => cells.get(rowId)?.detail);
 
+      // A case that did not run has no cell, which would read as a missing one.
+      expect(cells.size).toBe(STRUCTURE_CASES.length + ROWS_NO_CASE_ISOLATES.size);
       expect(recordedCells(cells)).toEqual(record.cells['endpoint definitions hold']);
       expect([...new Set(missing)]).toEqual(record.missingBecause['endpoint definitions']);
     }, 120_000);

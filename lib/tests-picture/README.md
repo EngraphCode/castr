@@ -153,7 +153,8 @@ does with it.
 4.0.0` is refused today with "version must be a string". Castr's own words are shown
   beside each verdict for that. `pnpm picture` prints the section, and
   [`refusals/reader-cases.gen.test.ts`](refusals/reader-cases.gen.test.ts) holds, for
-  every input, the case decided, Castr's verdict and Castr's words.
+  every input, the case decided, and holds each generator to its record: the verdict and
+  its own words.
 - **Limits of what is decided.** The line's dialect is taken to be the address its
   publisher gives: `.../oas/3.1/dialect/base` or that with a date for `base`, and for
   3.2 the address with a date. Of those, only an address that some pinned file of the

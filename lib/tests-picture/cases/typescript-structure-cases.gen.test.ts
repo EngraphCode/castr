@@ -43,6 +43,8 @@ describe.each(JUDGED_GENERATORS)(
       const cells = await runStructureCases(cases, 'TypeScript types', generator, notIsolated);
       const missing = rowsWith(cells, 'missing').map((rowId) => cells.get(rowId)?.detail);
 
+      // A case that did not run has no cell, which would read as a missing one.
+      expect(cells.size).toBe(cases.length + notIsolated.size);
       expect(recordedCells(cells)).toEqual(record.cells['TypeScript types hold']);
       expect([...new Set(missing)]).toEqual(record.missingBecause['TypeScript types']);
     }, 120_000);

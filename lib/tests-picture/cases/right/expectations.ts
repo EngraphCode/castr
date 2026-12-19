@@ -1,3 +1,4 @@
+import type { ReaderVerdict } from '../../refusals/reader-cases.js';
 import type { StructureOutput } from '../structure-verdict.js';
 import type { Cell } from '../verdict.js';
 
@@ -47,12 +48,21 @@ export interface DocumentExpectations {
   readonly rowsThatStopOak: readonly string[];
 }
 
+/**
+ * What one generator does with each input of the reader's cases, by the input's name: the
+ * verdict, and its own words.
+ */
+export type ReaderExpectations = Readonly<
+  Record<string, { readonly verdict: ReaderVerdict; readonly says: string }>
+>;
+
 /** Everything one generator is held to. */
 export interface GeneratorRecord {
   readonly cells: Expectations;
   /** Every reason given for a cell that is missing where the output is read for a value. */
   readonly missingBecause: Readonly<Record<StructureOutput, readonly string[]>>;
   readonly documents: DocumentExpectations;
+  readonly reader: ReaderExpectations;
 }
 
 function joinColumn(families: readonly FamilyExpectations[], column: Column): RecordedCells {

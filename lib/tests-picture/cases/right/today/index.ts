@@ -13,6 +13,7 @@ import { NUMBERS_AND_VALUES } from './numbers-and-values.js';
 import { OBJECTS } from './objects.js';
 import { PARAMETERS_RESPONSES_HEADERS } from './parameters-responses-headers.js';
 import { PATHS_AND_COMPONENTS } from './paths-and-components.js';
+import { TODAY_READER } from './reader.js';
 import { REFERENCES } from './references.js';
 import { STRINGS } from './strings.js';
 
@@ -48,4 +49,5 @@ export const TODAY: GeneratorRecord = {
     ],
   },
   documents: TODAY_DOCUMENTS,
+  reader: TODAY_READER,
 };

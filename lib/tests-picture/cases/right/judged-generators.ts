@@ -12,7 +12,7 @@ interface JudgedGenerator {
 }
 
 /**
- * Every generator the picture judges. The tests of the cases and of the whole documents
+ * Every generator the picture judges. `pnpm picture` prints what each does, and the tests
  * run once for each, so a generator added here is held to a record of its own.
  */
 export const JUDGED_GENERATORS: readonly JudgedGenerator[] = [
