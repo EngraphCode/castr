@@ -4,8 +4,9 @@
 
 The destination is [the specification](../../docs/SPECIFICATION.md), ratified and changed
 only by an approved amendment. The [plan for an AST-only Castr](active/ast-only-castr.md),
-approved by the owner on 18 December 2026, is the primary active plan and the one statement
-of what is next. Its companion is the [example-input library](active/example-input-library.md).
+approved by the owner on 18 December 2026, is the primary plan and the one statement
+of what is next. It is paused at the owner's word of 19 December 2026 until the planning
+definitions and skills are in place. Its companion is the [example-input library](active/example-input-library.md).
 The plans it replaced are in the [archive](archive/). The
 [correction thread](../memory/operational/threads/castr-correction.next-session.md)
 owns the next landing. The superseded

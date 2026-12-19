@@ -5,7 +5,16 @@ Read the [thread convention](threads/README.md) before joining a thread.
 
 ## Current state
 
-The destination is [the specification](../../../docs/SPECIFICATION.md). The plan in force is
+**The work is paused at the owner's word of 19 December 2026**: "Yes to pausing the Castr work until we
+have the planning capabilities in place, but bring what you are doing to a safe and sensible stop and
+write up the results". Those capabilities are definitions and skills for strategic, delivery and work
+plans. No unit is running, and none starts until they are in place. Where the work stands, and what
+comes first on resuming, is in the plan under "Order", "State". In short: pull requests 213, 214 and
+216 to 219 are merged; the prototype is on `design/model-prototype` at `SHA:6ef235ae`, with its wave P-14
+not started; the clauses of specification 0.12.0 are drafted in draft pull request 220, not reviewed and
+not approved; the shipped package is unchanged.
+
+The destination is [the specification](../../../docs/SPECIFICATION.md). The plan is
 [the plan for an AST-only Castr](../../plans/active/ast-only-castr.md), which the owner
 approved on 18 December 2026. It replaced four plans, the course among them, which are in the
 archive. On 21 September 2026 the owner wrote
@@ -21,7 +30,7 @@ On 1 November 2026 the owner named two goals: "bringing Castr into a requires co
 and functioning shape" and "migrating Castr into OCE". In the owner's words, "Those
 priorities do not supersede previous plans, they are part of enacting the previous plans".
 The same day, on the owner's word, every linked worktree was deleted. Only the main
-checkout remains; branches and the stash were kept. The record of the deletion is in the
+checkout remained; branches and the stash were kept. The record of the deletion is in the
 napkin. Two facts from that day's review:
 
 - **OCE has started receiving Castr.** On 10 October 2026 the Engraph Open Curriculum
@@ -78,10 +87,10 @@ found, including that most of today's product code is replaced by the constructi
 
 ## Active threads
 
-| Thread                                                       | Role and next step                                                                                                                                                                                                                                                 | Latest identity                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Castr correction](threads/castr-correction.next-session.md) | [The plan for an AST-only Castr](../../plans/active/ast-only-castr.md), step 1: lanes U (unblock) and P (prototype), the baseline of OCE on v1, and the example library. The specification is amended only by the owner's words, which the plan's lane A prepares. | claude-code / claude-fable-5-2 / Firefly binds Tallow / reviewed the repository, found the model's design had no step while the queue changed the model, and wrote its plan at the owner's word; specification 0.11.1 and pull requests to 195 are on `main`, no pull request was open at the start of the day / 2026-11-24 |
-| [Proof programme](threads/proof-programme.next-session.md)   | Programme authority and additive identity history; scheduled execution paused.                                                                                                                                                                                     | claude-code / claude-opus-5-5 / Mussel mends Buoy / Q-30 superseded, links repointed (#110) / 2026-09-23                                                                                                                                                                                                                    |
+| Thread                                                       | Role and next step                                                                                                                                                                                                                                                                                           | Latest identity                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Castr correction](threads/castr-correction.next-session.md) | Paused at the owner's word of 19 December 2026. On resuming, [the plan for an AST-only Castr](../../plans/active/ast-only-castr.md) is read against the planning definitions first; its "State" says what follows. The specification is amended only by the owner's words, which the plan's lane A prepares. | claude-code / claude-fable-5-2 / Firefly binds Tallow / reviewed the repository, found the model's design had no step while the queue changed the model, and wrote its plan at the owner's word; specification 0.11.1 and pull requests to 195 are on `main`, no pull request was open at the start of the day / 2026-11-24 |
+| [Proof programme](threads/proof-programme.next-session.md)   | Programme authority and additive identity history; scheduled execution paused.                                                                                                                                                                                                                               | claude-code / claude-opus-5-5 / Mussel mends Buoy / Q-30 superseded, links repointed (#110) / 2026-09-23                                                                                                                                                                                                                    |
 
 ## Paused threads and historical records
 
@@ -114,8 +123,10 @@ thread convention. Re-read live claims and queue entries before writing/staging.
 ## Next safe steps
 
 0. **What is next is in one place: [the plan for an AST-only Castr](../../plans/active/ast-only-castr.md),
-   under "Order".** Its step 1 is under way. The specification is at 0.11.1, and the plan's
-   lane A prepares the next version for the owner's words. Where anything below says
+   under "Order".** The work is paused, as "Current state" above says. On resuming, the plan is
+   first read against the planning definitions as they then stand, and its part still to do is
+   rewritten. The specification is at 0.11.1, and the plan's lane A holds the drafts of the next
+   version. Where anything below says
    something else about the next step, the plan governs.
 1. **Then read the first section of the
    [thread record](threads/castr-correction.next-session.md).** It is the newest state
