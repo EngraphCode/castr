@@ -45,8 +45,13 @@ function partsOf(shape: Shape): readonly (Shape | undefined)[] {
       return shape.of;
     case 'by-key':
       return shape.branches.map((branch) => branch.shape);
-    case 'not':
+    case 'template':
+      return shape.pieces.map((piece) => (piece.piece === 'value' ? piece.shape : undefined));
+    case 'tested':
+      return [shape.of, shape.by];
     case 'said':
+      return [shape.said.content?.media?.shape, shape.of];
+    case 'not':
     case 'absent-becomes':
       return [shape.of];
     case 'when':

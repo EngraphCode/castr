@@ -134,6 +134,8 @@ function composed(walk: Walk, shape: Shape, here: Here): boolean {
     case 'none':
     case 'by-kind':
     case 'values':
+    case 'template':
+    case 'tested':
     case 'not':
     case 'reference':
     case 'reference-in-scope':
@@ -168,11 +170,14 @@ function visit(walk: Walk, shape: Shape, here: Here): void {
       return;
     case 'absent-becomes':
     case 'said':
+    case 'tested':
+      // What a string holds is no place in the value, and nor is what a test asks of it.
       visit(walk, shape.of, here);
       return;
     case 'every':
     case 'none':
     case 'values':
+    case 'template':
     case 'not':
       // None of these describes an object.
       return;

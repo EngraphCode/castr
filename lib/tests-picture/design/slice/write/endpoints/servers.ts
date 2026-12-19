@@ -46,11 +46,22 @@ function writeServer(server: Stated[number]): Server {
     address: template,
     parts: address,
     ...(name === undefined ? {} : { name }),
-    variables: [...variables].map(([variable, { default: usual, allowed }]) => ({
-      name: variable,
-      default: usual,
-      ...(allowed === undefined ? {} : { allowed }),
-    })),
+    variables: [...variables].map(([variable, stated]) => {
+      const {
+        default: usual,
+        allowed,
+        // Said for a person to read.
+        description: _words,
+        extensions: _beside,
+        ...others
+      } = stated;
+      nothingElse(others);
+      return {
+        name: variable,
+        default: usual,
+        ...(allowed === undefined ? {} : { allowed }),
+      };
+    }),
   };
   return written;
 }

@@ -7,7 +7,8 @@
 
 import type { ByKind, Edge, Shape } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
-import { allOf, notYetBuilt } from '../refusal.js';
+import { resolvedIn } from '../../../shapes.js';
+import { allOf, notYetBuilt, unbuiltShape } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 import { writeArray } from './array.js';
@@ -77,27 +78,70 @@ function writeReference(
   scope: Scope,
 ): Written<JsonSchema> {
   nothingElse(left);
-  return target.state === 'resolved'
-    ? scope.refer(target.to, at)
-    : notYetBuilt(at, 'references', target.state);
+  const to = resolvedIn(target);
+  return to !== undefined ? scope.refer(to, at) : notYetBuilt(at, 'references', target.state);
 }
 
 const SHAPES: ShapeWriters = {
-  every: (_shape, at) => notYetBuilt(at, 'shapes', 'every value is accepted'),
-  none: (_shape, at) => notYetBuilt(at, 'shapes', 'no value is accepted'),
-  'by-kind': ({ kinds }, at, scope) => writeKinds(kinds, at, scope),
-  values: ({ values }, at) => writeValues(values, at),
+  every: (shape, at) => {
+    const { kind: _kind, ...left } = shape;
+    return unbuiltShape(left, at, 'shapes', 'every value is accepted');
+  },
+  none: (shape, at) => {
+    const { kind: _kind, ...left } = shape;
+    return unbuiltShape(left, at, 'shapes', 'no value is accepted');
+  },
+  'by-kind': (shape, at, scope) => {
+    const { kind: _kind, kinds, ...left } = shape;
+    nothingElse(left);
+    return writeKinds(kinds, at, scope);
+  },
+  values: (shape, at) => {
+    const { kind: _kind, values, ...left } = shape;
+    nothingElse(left);
+    return writeValues(values, at);
+  },
   all: writeAll,
   some: writeChoice,
   one: writeChoice,
-  first: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
-  'by-key': ({ kind }, at) => notYetBuilt(at, 'choices', kind),
-  not: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
-  when: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
-  reference: ({ edge }, at, scope) => writeReference(edge, at, scope),
-  'reference-in-scope': (_shape, at) => notYetBuilt(at, 'references', 'a reference in scope'),
+  first: (shape, at) => {
+    const { kind, of: _of, ...left } = shape;
+    return unbuiltShape(left, at, 'choices', kind);
+  },
+  'by-key': (shape, at) => {
+    const { kind, key: _key, branches: _branches, otherwise: _otherwise, ...left } = shape;
+    return unbuiltShape(left, at, 'choices', kind);
+  },
+  template: (shape, at) => {
+    const { kind, pieces: _pieces, ...left } = shape;
+    return unbuiltShape(left, at, 'shapes', kind);
+  },
+  tested: (shape, at) => {
+    const { kind, of: _of, by: _by, ...left } = shape;
+    return unbuiltShape(left, at, 'shapes', kind);
+  },
+  not: (shape, at) => {
+    const { kind, of: _of, ...left } = shape;
+    return unbuiltShape(left, at, 'choices', kind);
+  },
+  when: (shape, at) => {
+    const { kind, test: _test, then: _then, otherwise: _otherwise, ...left } = shape;
+    return unbuiltShape(left, at, 'choices', kind);
+  },
+  reference: (shape, at, scope) => {
+    const { kind: _kind, edge, ...left } = shape;
+    nothingElse(left);
+    return writeReference(edge, at, scope);
+  },
+  'reference-in-scope': (shape, at) => {
+    const { kind: _kind, anchor: _anchor, edge: _edge, ...left } = shape;
+    return unbuiltShape(left, at, 'references', 'a reference in scope');
+  },
   'rest-of': writeClosure,
-  'absent-becomes': (_shape, at) => notYetBuilt(at, 'defaults', 'an absent value becomes another'),
+  'absent-becomes': (shape, at) => {
+    const { kind: _kind, of: _of, value: _value, checked: _checked, ...left } = shape;
+    return unbuiltShape(left, at, 'defaults', 'an absent value becomes another');
+  },
   said: writeSaid,
 };
 

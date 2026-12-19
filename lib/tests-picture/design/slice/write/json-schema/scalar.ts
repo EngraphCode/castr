@@ -39,9 +39,14 @@ export function writeString(part: Part<'string'>, at: ModelPlace): Written<JsonS
 }
 
 export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<JsonSchema> {
-  const { most, whole, least, multipleOf, format, ...left }: NumberPart =
+  const { most, whole, least, multipleOf, nearMultipleOf, format, ...left }: NumberPart =
     part === 'any' ? {} : part;
-  const refused = refuseOthers(at, 'numbers', { whole, least, multipleOf, format }, left);
+  const refused = refuseOthers(
+    at,
+    'numbers',
+    { whole, least, multipleOf, nearMultipleOf, format },
+    left,
+  );
   if (most === undefined) {
     return mapped(allOf(refused), () => ({}));
   }
@@ -55,11 +60,14 @@ export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<JsonS
 
 /** Listed texts. Their type is stated beside them, for a reader that looks for one. */
 export function writeValues(values: readonly Constant[], at: ModelPlace): Written<JsonSchema> {
-  const texts = values.map((value): Written<JsonValue> =>
-    value.kind === 'string'
-      ? { ok: true, value: value.value }
-      : notYetBuilt(at, 'listed values', value.kind),
-  );
+  const texts = values.map((value): Written<JsonValue> => {
+    if (value.kind !== 'string') {
+      return notYetBuilt(at, 'listed values', value.kind);
+    }
+    const { kind: _kind, value: text, ...left } = value;
+    nothingElse(left);
+    return { ok: true, value: text };
+  });
   return mapped(allOf(texts), ([first = null, ...rest]) => ({
     type: 'string',
     ...(rest.length === 0 ? { const: first } : { enum: [first, ...rest] }),

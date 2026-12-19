@@ -35,3 +35,5 @@ export type { Bare, Shape } from './types/shape.js';
 export type { Status, StatusCode } from './types/status.js';
 export type { Step } from './types/step.js';
 export type { StringPart } from './types/string.js';
+export type { Piece, Template } from './types/template.js';
+export type { Tested } from './types/tested.js';

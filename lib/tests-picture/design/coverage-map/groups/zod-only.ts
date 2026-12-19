@@ -6,20 +6,41 @@ export const ZOD_ONLY: Group = {
   unit: 'P8g',
   kinds: {
     'Zod schema': {
-      $ZodEnum: { owed: 'held as `Shape[values]`, which loses the names of the entries' },
-      $ZodExactOptional: { owed: 'a key that may be absent and may not be `undefined`' },
-      $ZodNonOptional: { owed: 'refuses absence after a default has filled it: no element' },
-      $ZodNumber: { owed: 'held as `ByKind.number`, which is exact; Zod tests a double' },
-      $ZodReadonly: { owed: 'freezes what it produces, which no JSON value shows: no element' },
-      $ZodRecord: { owed: 'held as fields or patterns with a rest; a number key schema is not' },
-      $ZodTemplateLiteral: { owed: 'the parts of a template have no element' },
+      $ZodEnum: { held: ['Shape[values]', 'Said.entryNames'] },
+      // What sets it apart from `optional` is that it refuses `undefined`, which no JSON
+      // value holds (SPEC-P-5).
+      $ZodExactOptional: { held: ['Field.presence'] },
+      // The key must be there, and a default inside it never fills it.
+      $ZodNonOptional: { held: ['Field.presence'] },
+      // Doubles keep the order of the decimals that stand for them.
+      $ZodNumber: { held: ['ByKind.number'] },
+      $ZodReadonly: { held: ['Said.frozen'] },
+      $ZodRecord: {
+        held: ['ObjectPart.fields', 'ObjectPart.patterns', 'ObjectPart.names', 'ObjectPart.rest'],
+        refused:
+          'SPEC-P-2: a key schema of numbers renames the keys it takes, as `01` to `1`; Appendix A has no row for it, and is owed one',
+      },
+      $ZodTemplateLiteral: {
+        held: [
+          'Template.pieces',
+          'Piece[text].text',
+          'Piece[value].shape',
+          'Piece[value].presence',
+        ],
+      },
     },
     'Zod check': {
-      $ZodCheckMultipleOf: {
-        owed: 'held exactly as `NumberPart.multipleOf`; Zod tests within a tolerance',
+      $ZodCheckMultipleOf: { held: ['NumberPart.nearMultipleOf'] },
+      $ZodCheckProperties: {
+        held: ['Tested.by', 'ObjectPart.fields'],
+        refused:
+          'SPEC-P-5: a property no JSON value states, as the length of a string in UTF-16 units; Appendix A has no row for it, and is owed one',
       },
-      $ZodCheckProperties: { owed: 'a check on a property of the value: no element' },
-      $ZodCheckProperty: { owed: 'a check on a property of the value: no element' },
+      $ZodCheckProperty: {
+        held: ['Tested.by', 'ObjectPart.fields'],
+        refused:
+          'SPEC-P-5: a property no JSON value states, as the length of a string in UTF-16 units; Appendix A has no row for it, and is owed one',
+      },
     },
   },
 };

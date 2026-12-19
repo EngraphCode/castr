@@ -6,6 +6,7 @@
  */
 
 import type { Exact } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import type { Result } from '../read/source.js';
 
 import { Cursor } from './cursor.js';
@@ -64,7 +65,8 @@ export function readDecimal(text: string): Result<Exact, DecimalFault> {
 }
 
 /** A number as text. It reads as the same coefficient and the same power of ten. */
-export function printDecimal({ coefficient, exponent }: Exact): string {
+export function printDecimal({ coefficient, exponent, ...left }: Exact): string {
+  nothingElse(left);
   return `${String(coefficient)}e${String(exponent)}`;
 }
 

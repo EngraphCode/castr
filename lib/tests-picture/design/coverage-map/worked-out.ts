@@ -6,7 +6,11 @@
  * model cannot show.
  */
 
-/** Where OpenAPI 3.2.1 leaves a construct, as `Unsettled` tells the two apart. */
+/**
+ * Where OpenAPI 3.2.1 leaves a construct: what is undefined may contradict the specification,
+ * and what is left to its reader is any of several ways that all comply ("Undefined and
+ * Implementation-Defined Behavior").
+ */
 type Status = 'undefined' | 'left to its reader';
 
 interface WorkedOut {
@@ -36,6 +40,24 @@ export const WORKED_OUT = {
     status: 'undefined',
     clause: 'Style Examples: "The behavior of combinations marked _n/a_ is undefined."',
     from: ['Styled.style', 'Styled.explode', 'Carried[shape].shape', 'Parameter.location'],
+    by: 'not yet built',
+  },
+  'two transfer encodings that disagree': {
+    status: 'undefined',
+    clause: 'Encoding Object: `Content-Transfer-Encoding` that disallows its `contentEncoding`',
+    from: ['Encoding.headers', 'StringContent.written'],
+    by: 'not yet built',
+  },
+  'a key that chooses in a form not described': {
+    status: 'undefined',
+    clause: 'Discriminator Object: a configuration "that is not described above"',
+    from: ['Discriminator.key', 'Discriminator.mapping', 'Shape[some]', 'Shape[one]', 'Shape[all]'],
+    by: 'not yet built',
+  },
+  'a key that chooses and may be absent': {
+    status: 'undefined',
+    clause: 'Discriminator Object, 3.1 only: "the behavior when the property is absent"',
+    from: ['Discriminator.key', 'Discriminator.otherwise', 'Field.presence'],
     by: 'not yet built',
   },
   'content of no media type': {

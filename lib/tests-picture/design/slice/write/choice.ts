@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { object } from '../../build.js';
 import type { Shape } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
-import { allOf, mapped, notYetBuilt, within } from './refusal.js';
+import { allOf, mapped, notYetBuilt, unbuiltShape, within } from './refusal.js';
 import type { ModelPlace, Written } from './refusal.js';
 
 /** Every shape made of other shapes. Only a choice is built. */
@@ -40,6 +40,7 @@ function takesOnlyObjects(shape: Shape): boolean {
         ([kind, part]) => kind === 'object' || part === undefined,
       );
     case 'said':
+    case 'tested':
       return takesOnlyObjects(shape.of);
     case 'some':
     case 'one':
@@ -51,6 +52,7 @@ function takesOnlyObjects(shape: Shape): boolean {
     case 'every':
     case 'none':
     case 'values':
+    case 'template':
     case 'first':
     case 'not':
     case 'when':
@@ -72,6 +74,19 @@ function leavesKeysUnstated(shape: Shape): boolean {
   }
   const part = shape.kind === 'by-kind' ? shape.kinds.object : undefined;
   return part !== undefined && part !== 'any' && part.rest === 'unstated';
+}
+
+/** The refusal of what is made of other shapes and is neither a choice nor a conjunction. */
+function refusedWhole(
+  shape: Extract<Combined, { readonly kind: 'first' | 'not' | 'when' }>,
+  at: ModelPlace,
+): Written<never> {
+  if (shape.kind === 'when') {
+    const { kind, test: _test, then: _then, otherwise: _otherwise, ...left } = shape;
+    return unbuiltShape(left, at, 'choices', kind);
+  }
+  const { kind, of: _of, ...left } = shape;
+  return unbuiltShape(left, at, 'choices', kind);
 }
 
 function writeBranches<T>(
@@ -105,7 +120,7 @@ export function writeChoiceWith<T>(
     return writeBranches(shape, at, write);
   }
   if (shape.kind !== 'all') {
-    return notYetBuilt(at, 'choices', shape.kind);
+    return refusedWhole(shape, at);
   }
   const { kind, of, unknownKeys, ...left } = shape;
   nothingElse(left);

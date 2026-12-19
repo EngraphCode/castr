@@ -24,8 +24,10 @@ import {
 } from './build.js';
 import { canonical } from './canonical.js';
 import { VALUES } from './cases-as-values.js';
-import type { Shape } from './model.js';
+import type { Constant, Shape } from './model.js';
 
+const TEN = { kind: 'number', value: { coefficient: 1n, exponent: 1n } } as const;
+const TEN_OTHERWISE = { kind: 'number', value: { coefficient: 10n, exponent: 0n } } as const;
 const NULL: Shape = { kind: 'by-kind', kinds: { null: 'any' } };
 
 describe('one meaning written two ways', () => {
@@ -121,6 +123,60 @@ describe('one meaning written two ways', () => {
     });
   });
 
+  it('a value listed twice is listed once', () => {
+    const text = (value: string): Constant => ({ kind: 'string', value });
+    const twice: Shape = { kind: 'values', values: [text('a'), text('b'), text('a')] };
+
+    expect(canonical(twice)).toEqual({ kind: 'values', values: [text('a'), text('b')] });
+    expect(
+      canonical({
+        kind: 'values',
+        values: [TEN, TEN_OTHERWISE, { kind: 'null' }, { kind: 'null' }],
+      }),
+    ).toEqual({ kind: 'values', values: [TEN, { kind: 'null' }] });
+  });
+
+  it('a number is of one form, wherever it stands', () => {
+    const list = (one: Constant): Constant => ({
+      kind: 'array',
+      items: [{ kind: 'object', members: new Map([['a', one]]) }],
+    });
+    const having = (ten: Constant & { kind: 'number' }): Shape => ({
+      kind: 'said',
+      said: { default: list(ten), examples: [list(ten)] },
+      of: {
+        kind: 'absent-becomes',
+        checked: true,
+        value: list(ten),
+        of: {
+          kind: 'by-kind',
+          kinds: {
+            number: {
+              least: { value: ten.value, exclusive: false },
+              most: { value: ten.value, exclusive: true },
+              multipleOf: ten.value,
+            },
+          },
+        },
+      },
+    });
+
+    expect(canonical(having(TEN_OTHERWISE))).toEqual(having(TEN));
+  });
+
+  it('a list or a count that says nothing is none', () => {
+    expect(canonical(object({ fields: new Map(), patterns: [], count: {} }))).toEqual(object({}));
+    expect(canonical(object({ count: { least: 0n, most: 3n } }))).toEqual(
+      object({ count: { most: 3n } }),
+    );
+    expect(canonical(array({ after: STRING, positions: [], length: { least: 0n } }))).toEqual(
+      array({ after: STRING }),
+    );
+    expect(canonical({ kind: 'by-kind', kinds: { string: { length: {}, patterns: [] } } })).toEqual(
+      STRING,
+    );
+  });
+
   it('nothing said of a shape is the shape', () => {
     expect(canonical({ kind: 'said', said: {}, of: STRING })).toEqual(STRING);
   });
@@ -133,6 +189,12 @@ describe('what the rules leave apart', () => {
       over: array({ contains: { shape: STRING, least: 1n } }),
       items: NUMBER,
     };
+
+    expect(canonical(written)).toEqual(written);
+  });
+
+  it('no item that must match, which still accounts for those that do', () => {
+    const written = array({ contains: { shape: STRING, least: 0n } });
 
     expect(canonical(written)).toEqual(written);
   });

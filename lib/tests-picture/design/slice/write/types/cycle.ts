@@ -9,6 +9,7 @@
 
 import type { ArrayPart, DefinitionId, Shape } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
+import { resolvedIn } from '../../../shapes.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root } from '../../../root.js';
 import { allBefore } from '../../referred.js';
@@ -33,8 +34,8 @@ function namedOutsideObjects(shape: Shape, levels = 1): readonly Named<Definitio
   switch (shape.kind) {
     case 'reference':
     case 'reference-in-scope': {
-      const { target } = shape.edge;
-      return target.state === 'resolved' ? [{ to: target.to, levels }] : [];
+      const to = resolvedIn(shape.edge.target);
+      return to === undefined ? [] : [{ to, levels }];
     }
     case 'by-kind': {
       const { array } = shape.kinds;
@@ -47,6 +48,8 @@ function namedOutsideObjects(shape: Shape, levels = 1): readonly Named<Definitio
       return shape.of.flatMap(inside);
     case 'by-key':
       return shape.branches.flatMap((branch) => inside(branch.shape));
+    case 'template':
+      return shape.pieces.flatMap((piece) => (piece.piece === 'value' ? inside(piece.shape) : []));
     case 'when':
       return [shape.test, shape.then, shape.otherwise].flatMap((branch) =>
         branch === undefined ? [] : inside(branch),
@@ -56,6 +59,7 @@ function namedOutsideObjects(shape: Shape, levels = 1): readonly Named<Definitio
     case 'not':
     case 'absent-becomes':
     case 'said':
+    case 'tested':
       return inside(shape.of);
     case 'every':
     case 'none':

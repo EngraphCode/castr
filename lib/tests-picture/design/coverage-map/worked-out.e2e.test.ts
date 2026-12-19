@@ -27,6 +27,9 @@ describe('what OpenAPI does not settle and the model shows', () => {
     ).toEqual([
       'a cookie as a header',
       'a style with no form for the kind of value',
+      'two transfer encodings that disagree',
+      'a key that chooses in a form not described',
+      'a key that chooses and may be absent',
       'an example in a form not stated',
       'a parameter that a link does not tell apart',
       'text that several types read',

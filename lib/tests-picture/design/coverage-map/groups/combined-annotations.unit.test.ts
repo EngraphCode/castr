@@ -164,6 +164,7 @@ describe('what several schemas say of one place', () => {
       deprecated: false,
       readOnly: false,
       writeOnly: false,
+      contents: [],
     });
   });
 

@@ -14,7 +14,7 @@ import { ANY, EVERY, model } from './build.js';
 import { canonical } from './canonical.js';
 import { underProfile } from './evaluate.js';
 import { exact } from './exact.js';
-import type { Bound, ByKind, NumberPart, Shape } from './model.js';
+import type { Bare, Bound, ByKind, NumberPart, Shape } from './model.js';
 import { judgeOf } from './string-formats.js';
 import type { NumberFormat, StringFormat } from './types/format.js';
 
@@ -128,12 +128,18 @@ describe('a format applies to its own kind of value', () => {
 });
 
 describe('a name that decides nothing', () => {
+  const numbers: Bare = { kind: 'by-kind', kinds: { number: 'any' } };
+
   // `type: number` with `format: uri`, a name nobody defines, and a hint.
-  it.each(['uri', 'x-money', 'password'])('%s is said, and refuses nothing', (format) => {
-    const shape: Shape = { kind: 'said', said: { format }, of: EVERY };
+  it.each<[string, Bare, readonly JsonValue[]]>([
+    ['uri', numbers, [5]],
+    ['x-money', EVERY, [5, 'zz', null, { a: 1 }]],
+    ['password', EVERY, [5, 'zz', null, { a: 1 }]],
+  ])('%s is said, and refuses nothing', (format, of, values) => {
+    const shape: Shape = { kind: 'said', said: { format }, of };
 
     expect(canonical(shape)).toEqual(shape);
-    expect([5, 'zz', null, { a: 1 }].filter((value) => !accepts(shape, value))).toEqual([]);
+    expect(values.filter((value) => !accepts(shape, value))).toEqual([]);
   });
 });
 

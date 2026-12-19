@@ -29,12 +29,20 @@ export type Step =
   | { readonly step: 'field'; readonly name: string }
   | { readonly step: 'position'; readonly index: number }
   | { readonly step: 'after' }
+  /** The test of the items that are counted. */
+  | { readonly step: 'contains' }
   | { readonly step: 'rest' }
+  /** The test of the name of each key. */
+  | { readonly step: 'names' }
+  /** The value of each key one pattern matches, by its place among an object's patterns. */
+  | { readonly step: 'pattern'; readonly index: number }
   | { readonly step: 'branch'; readonly index: number }
   | { readonly step: 'test' }
   | { readonly step: 'then' }
   | { readonly step: 'otherwise' }
   | { readonly step: 'negated' }
+  /** What a string holds, read as a value. */
+  | { readonly step: 'content' }
   /** Inside data its source does not read as a schema, by the keys and indexes that lead there. */
   | { readonly step: 'data'; readonly path: readonly (string | number)[] }
   /** A part of a description filed under a name, among the parts of its kind. */

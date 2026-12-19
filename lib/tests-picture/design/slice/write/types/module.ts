@@ -18,6 +18,7 @@ import type { Defined, Root, RootApi, RootPath } from '../../../root.js';
 import { exportedInterface, identifier, print } from '../../tree.js';
 import { refusedDocuments } from '../documents.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
+import { printMethod } from '../../grammar/method.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 import { withNoType } from './cycle.js';
@@ -92,9 +93,12 @@ class ModuleWriter {
 
   write(api: RootApi): Written<string> {
     const operations: Written<Member>[] = [];
-    const paths = (api.paths ?? []).map(({ template, item }) =>
-      mapped(this.#path(item, operations), (type) => required(template, type)),
-    );
+    const paths = (api.paths ?? []).map((stated) => {
+      // Its text is written, and `faultsIn` finds one that is not its parts.
+      const { template, path: _parts, item, ...left } = stated;
+      nothingElse(left);
+      return mapped(this.#path(item, operations), (type) => required(template, type));
+    });
     const exported = (name: string, members: readonly Written<Member>[]): Written<Statement> =>
       mapped(distinct(members, THE_DOCUMENT), (all) => exportedType(name, all));
     const statements = allOf([
@@ -157,7 +161,7 @@ class ModuleWriter {
         operations.push(mapped(type, (written) => required(name, written)));
       }
       return mapped(type, (written) =>
-        required(method.method, name === undefined ? written : typeAt('operations', name)),
+        required(printMethod(method), name === undefined ? written : typeAt('operations', name)),
       );
     });
     const missing = METHODS.filter(

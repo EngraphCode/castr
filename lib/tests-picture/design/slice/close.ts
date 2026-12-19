@@ -23,16 +23,18 @@ import type {
   ByKey,
   ByKind,
   DefinitionId,
+  Edge,
   Field,
   HavingOne,
   ObjectPart,
   Shape,
   Step,
+  Tested,
 } from '../model.js';
 import { nothingElse } from '../nothing-else.js';
 import { definitionAt } from '../root.js';
 import type { Defined, Root, RootCarried } from '../root.js';
-import { defaulting, eachOf, saying } from '../shapes.js';
+import { defaulting, eachOf, resolvedIn, saying, withContent } from '../shapes.js';
 
 import { accountsForKeys, canCloseAlone, isToldApart } from './branches.js';
 import { carriedByHeader, carriedByParameter } from './carrier.js';
@@ -76,6 +78,7 @@ type Composition = Extract<
   { readonly kind: 'all' | 'some' | 'one' | 'first' | 'by-key' | 'not' | 'when' | 'rest-of' }
 >;
 
+type Counted = NonNullable<ArrayPart['contains']>;
 type Conjunction = Extract<Shape, { readonly kind: 'all' }>;
 type Choice = Extract<Shape, { readonly kind: 'some' | 'one' | 'first' }>;
 
@@ -182,24 +185,55 @@ class Closer {
   #shape(shape: Shape, here: Here): Shape {
     switch (shape.kind) {
       case 'every':
-      case 'none':
-      case 'values':
-        return shape;
-      case 'by-kind':
-        return { ...shape, kinds: this.#kinds(shape.kinds, here) };
-      case 'reference':
-      case 'reference-in-scope': {
-        const { target, ...left } = shape.edge;
+      case 'none': {
+        const { kind: _kind, ...left } = shape;
         nothingElse(left);
-        if (target.state === 'resolved') {
-          this.#refer(target.to, here.answer);
-        }
         return shape;
       }
-      case 'said':
-        return saying(shape.said, this.#shape(shape.of, here));
-      case 'absent-becomes':
-        return defaulting(shape, this.#shape(shape.of, here));
+      case 'values': {
+        const { kind: _kind, values: _values, ...left } = shape;
+        nothingElse(left);
+        return shape;
+      }
+      case 'by-kind': {
+        const { kind, kinds, ...left } = shape;
+        nothingElse(left);
+        return { kind, kinds: this.#kinds(kinds, here) };
+      }
+      case 'reference': {
+        const { kind: _kind, edge, ...left } = shape;
+        nothingElse(left);
+        this.#refer(edge, here.answer);
+        return shape;
+      }
+      case 'reference-in-scope': {
+        const { kind: _kind, anchor: _anchor, edge, ...left } = shape;
+        nothingElse(left);
+        this.#refer(edge, here.answer);
+        return shape;
+      }
+      // What is in a piece is a text, and no object has one.
+      case 'template': {
+        const { pieces: _pieces, kind: _kind, ...left } = shape;
+        nothingElse(left);
+        return shape;
+      }
+      case 'tested':
+        return this.#tested(shape, here);
+      case 'said': {
+        const { kind: _kind, said, of, ...left } = shape;
+        nothingElse(left);
+        // What a string holds is a value of its own, beside which nothing else describes it.
+        return saying(
+          withContent(said, (held) => this.#shape(held, beside(here, ALONE, { step: 'content' }))),
+          this.#shape(of, here),
+        );
+      }
+      case 'absent-becomes': {
+        const { kind, of, value, checked, ...left } = shape;
+        nothingElse(left);
+        return defaulting({ kind, value, checked }, this.#shape(of, here));
+      }
       case 'all':
       case 'some':
       case 'one':
@@ -212,8 +246,20 @@ class Closer {
     }
   }
 
-  #refer(to: DefinitionId, answer: Answer): void {
-    const definition = definitionAt(this.#root, 'shape', to);
+  /** A test describes nothing, so an object in it owes no closure and is left as it is. */
+  #tested({ kind, of, by, ...left }: Tested, here: Here): Shape {
+    nothingElse(left);
+    return {
+      kind,
+      of: this.#shape(of, here),
+      by: this.#shape(by, beside(here, AS_IT_STANDS, { step: 'test' })),
+    };
+  }
+
+  #refer({ target, ...left }: Edge, answer: Answer): void {
+    nothingElse(left);
+    const to = resolvedIn(target);
+    const definition = to && definitionAt(this.#root, 'shape', to);
     if (definition !== undefined) {
       this.#reach(definition, answer);
     }
@@ -221,10 +267,14 @@ class Closer {
 
   #composition(shape: Composition, here: Here): Shape {
     switch (shape.kind) {
-      case 'not':
-        return { ...shape, of: this.#shape(shape.of, beside(here, REFUSED, { step: 'negated' })) };
+      case 'not': {
+        const { kind, of, ...left } = shape;
+        nothingElse(left);
+        return { kind, of: this.#shape(of, beside(here, REFUSED, { step: 'negated' })) };
+      }
       case 'when': {
-        const { test, then, otherwise } = shape;
+        const { kind: _kind, test, then, otherwise, ...left } = shape;
+        nothingElse(left);
         return {
           ...shape,
           test: this.#shape(test, beside(here, REFUSED, { step: 'test' })),
@@ -235,7 +285,8 @@ class Closer {
         };
       }
       case 'rest-of': {
-        const { over, keys, items } = shape;
+        const { kind: _kind, over, keys, items, ...left } = shape;
+        nothingElse(left);
         return {
           ...shape,
           over: this.#shape(over, beside(here, keys === undefined ? REFUSED : AS_IT_STANDS)),
@@ -290,7 +341,9 @@ class Closer {
    * for every key. Of any others, all are left where one accounts for every key.
    */
   #conjuncts(shape: Conjunction, answer: Answer): (branch: Shape) => Answer {
-    const says = shape.of.filter((branch) => !isDeepStrictEqual(branch, ANY_OBJECT));
+    const { kind: _kind, of, unknownKeys: _unknownKeys, ...left } = shape;
+    nothingElse(left);
+    const says = of.filter((branch) => !isDeepStrictEqual(branch, ANY_OBJECT));
     const [only, ...others] = says;
     if (only !== undefined && others.length === 0) {
       const wrapper = accountsForKeys(only, this.#look, true) ? AS_IT_STANDS : REFUSED;
@@ -347,12 +400,15 @@ class Closer {
         ),
       }),
       ...(patterns && {
-        patterns: patterns.map((one) => ({
-          ...one,
-          shape: this.#shape(one.shape, beside(here, REFUSED)),
-        })),
+        patterns: patterns.map(({ pattern, shape, ...others }, index) => {
+          nothingElse(others);
+          return {
+            pattern,
+            shape: this.#shape(shape, beside(here, REFUSED, { step: 'pattern', index })),
+          };
+        }),
       }),
-      ...(names && { names: this.#shape(names, beside(here, REFUSED)) }),
+      ...(names && { names: this.#shape(names, beside(here, REFUSED, { step: 'names' })) }),
     };
   }
 
@@ -391,10 +447,14 @@ class Closer {
         ),
       }),
       after: after === 'unstated' ? after : this.#shape(after, into(here, { step: 'after' })),
-      ...(contains && {
-        contains: { ...contains, shape: this.#shape(contains.shape, beside(here, REFUSED)) },
-      }),
+      ...(contains && { contains: this.#contains(contains, here) }),
     };
+  }
+
+  #contains(contains: Counted, here: Here): Counted {
+    const { shape, least: _least, most: _most, ...left } = contains;
+    nothingElse(left);
+    return { ...contains, shape: this.#shape(shape, beside(here, REFUSED, { step: 'contains' })) };
   }
 }
 

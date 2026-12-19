@@ -21,13 +21,18 @@ export function writeString(part: Part<'string'>, at: ModelPlace): Written<TypeN
 }
 
 export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<TypeNode> {
-  const { most, whole, least, multipleOf, format, ...left }: NumberPart =
+  const { most, whole, least, multipleOf, nearMultipleOf, format, ...left }: NumberPart =
     part === 'any' ? {} : part;
   if (most !== undefined) {
     const { value: _value, exclusive: _exclusive, ...unnamed } = most;
     nothingElse(unnamed);
   }
-  const others = refuseOthers(at, 'numbers', { whole, least, multipleOf, format }, left);
+  const others = refuseOthers(
+    at,
+    'numbers',
+    { whole, least, multipleOf, nearMultipleOf, format },
+    left,
+  );
   return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.NumberKeyword));
 }
 
@@ -43,9 +48,12 @@ export function writeNull(part: Part<'null'>, at: ModelPlace): Written<TypeNode>
 }
 
 function writeValue(value: Constant, at: ModelPlace): Written<TypeNode> {
-  return value.kind === 'string'
-    ? { ok: true, value: factory.createLiteralTypeNode(stringNode(value.value)) }
-    : notYetBuilt(at, 'listed values', value.kind);
+  if (value.kind !== 'string') {
+    return notYetBuilt(at, 'listed values', value.kind);
+  }
+  const { kind: _kind, value: text, ...left } = value;
+  nothingElse(left);
+  return { ok: true, value: factory.createLiteralTypeNode(stringNode(text)) };
 }
 
 export function writeValues(values: readonly Constant[], at: ModelPlace): Written<TypeNode> {

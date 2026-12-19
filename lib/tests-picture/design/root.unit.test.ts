@@ -8,8 +8,10 @@ import { describe, it, expect } from 'vitest';
 import {
   DOCUMENT,
   EVERY,
+  NONE,
   NUMBER,
   STRING,
+  array,
   at,
   fields,
   inResource,
@@ -18,7 +20,7 @@ import {
   ref,
 } from './build.js';
 import { NOTHING, address, method, on, range } from './build-boundary.js';
-import type { DefinitionId, Edge, MediaRange, Shape } from './model.js';
+import type { Bare, DefinitionId, Edge, MediaRange, Shape } from './model.js';
 import { danglingEdges, definitionAt, faultsIn } from './root.js';
 import type {
   Defined,
@@ -531,6 +533,96 @@ describe('a key that must be present, said beside a field of that key', () => {
     const shape = one<'shape'>(object({ fields: fields({ a: STRING }), required: new Set(['c']) }));
 
     expect(faultsIn({ ...root({ shape }), resources })).toEqual([]);
+  });
+});
+
+describe('a count below none', () => {
+  const shut = { rest: NONE };
+  const resources = [{ id: DOCUMENT, dynamicAnchors: NOTHING }];
+
+  it.each<[string, Shape]>([
+    ['characters', { kind: 'by-kind', kinds: { string: { length: { least: -5n } } } }],
+    ['items', array({ length: { most: -5n } })],
+    ['items that match', array({ contains: { shape: STRING, least: -5n } })],
+    ['items that match, at most', array({ contains: { shape: STRING, least: 0n, most: -5n } })],
+    ['keys', object({ ...shut, count: { least: -5n } })],
+    ['items inside another', { kind: 'not', of: array({ length: { least: -5n } }) }],
+  ])('is a fault: of %s', (_name, stated) => {
+    expect(faultsIn({ ...root({ shape: one<'shape'>(stated) }), resources })).toEqual([
+      { fault: 'count below none', kind: 'shape', id: at(named('held')), count: -5n },
+    ]);
+  });
+
+  it('is none where nothing is below 0', () => {
+    const stated = array({
+      length: { least: 0n, most: 3n },
+      contains: { shape: STRING, least: 0n },
+    });
+
+    expect(faultsIn({ ...root({ shape: one<'shape'>(stated) }), resources })).toEqual([]);
+  });
+});
+
+describe('a method the formats name, held as another token', () => {
+  const resources = [{ id: DOCUMENT, dynamicAnchors: NOTHING }];
+  const faultsOf = (token: string): ReturnType<typeof faultsIn> => {
+    const operations = [
+      { method: { method: 'other', token } as const, operation: use('operation', 'held') },
+    ];
+    const operation = one<'operation'>(OPERATION);
+    const item = one<'path-item'>({ ...ITEM, operations });
+    return faultsIn({ ...root({ operation, 'path-item': item }), resources });
+  };
+
+  it.each(['get', 'GET', 'query'])('is a fault: %s', (token) => {
+    expect(faultsOf(token)).toEqual([
+      { fault: 'method by another name', id: at(named('held')), token },
+    ]);
+  });
+
+  it('is none where no format names it', () => {
+    expect(faultsOf('PURGE')).toEqual([]);
+  });
+});
+
+type Said = Extract<Shape, { readonly kind: 'said' }>['said'];
+
+describe('what is said under a name that has a place of its own', () => {
+  const resources = [{ id: DOCUMENT, dynamicAnchors: NOTHING }];
+  const faultsOf = (said: Said, of: Bare): ReturnType<typeof faultsIn> => {
+    const shape = one<'shape'>({ kind: 'not', of: { kind: 'said', said, of } });
+    return faultsIn({ ...root({ shape }), resources });
+  };
+  const written = (token: string): Said => ({
+    content: { written: { encoding: 'other', token } },
+  });
+
+  it('is a fault of a content encoding the RFCs name', () => {
+    expect(faultsOf(written('base64'), STRING)).toEqual([
+      { fault: 'encoding by another name', kind: 'shape', id: at(named('held')), token: 'base64' },
+    ]);
+    expect(faultsOf(written('x-uuencode'), STRING)).toEqual([]);
+  });
+
+  it.each<[string, Bare]>([
+    ['date', STRING],
+    ['date', EVERY],
+    ['int32', NUMBER],
+    ['int32', { kind: 'absent-becomes', value: { kind: 'null' }, checked: true, of: NUMBER }],
+  ])('is a fault of a format that decides something of the shape: %s', (name, of) => {
+    expect(faultsOf({ format: name }, of)).toEqual([
+      { fault: 'format only said', kind: 'shape', id: at(named('held')), name },
+    ]);
+  });
+
+  it.each<[string, Bare]>([
+    ['uri', NUMBER],
+    ['int32', STRING],
+    ['password', STRING],
+    ['cuid', STRING],
+    ['date', ref(at(named('held')))],
+  ])('is none where the name decides nothing of it: %s', (name, of) => {
+    expect(faultsOf({ format: name }, of)).toEqual([]);
   });
 });
 

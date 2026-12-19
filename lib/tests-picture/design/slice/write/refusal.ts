@@ -4,6 +4,7 @@
  */
 
 import type { DefinitionId, Step } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import type { Nothing } from '../../nothing-else.js';
 import type { Result } from '../read/source.js';
 
@@ -27,6 +28,17 @@ export function within(at: ModelPlace, ...steps: readonly Step[]): ModelPlace {
 /** The refusal of what Castr has not built a writing of. */
 export function notYetBuilt(at: ModelPlace, capability: string, why: string): Written<never> {
   return { ok: false, error: [{ kind: 'NOT-YET-BUILT', capability, at, why }] };
+}
+
+/** The same, of a whole shape. Its writer takes every field by name, and gives what is left. */
+export function unbuiltShape(
+  left: Nothing,
+  at: ModelPlace,
+  capability: string,
+  why: string,
+): Written<never> {
+  nothingElse(left);
+  return notYetBuilt(at, capability, why);
 }
 
 /** The refusal of what the format written cannot say. */

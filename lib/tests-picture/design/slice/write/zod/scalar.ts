@@ -54,9 +54,9 @@ function writeMost({ value, exclusive, ...left }: Bound, at: ModelPlace): Writte
 }
 
 export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<Expression> {
-  const { most, whole, least, multipleOf, format, ...left }: NumberPart =
+  const { most, whole, least, multipleOf, nearMultipleOf, format, ...left }: NumberPart =
     part === 'any' ? {} : part;
-  const others = { whole, least, multipleOf, format };
+  const others = { whole, least, multipleOf, nearMultipleOf, format };
   const bound = allOf(most === undefined ? [] : [writeMost(most, at)]);
   return joined(bound, allOf(refuseOthers(at, 'numbers', others, left)), (args) =>
     args.length === 0 ? zod('number') : callMethod(zod('number'), 'lte', args),
@@ -75,11 +75,14 @@ export function writeNull(part: Part<'null'>, at: ModelPlace): Written<Expressio
 }
 
 export function writeValues(values: readonly Constant[], at: ModelPlace): Written<Expression> {
-  const texts = values.map((value): Written<Expression> =>
-    value.kind === 'string'
-      ? { ok: true, value: stringNode(value.value) }
-      : notYetBuilt(at, 'listed values', value.kind),
-  );
+  const texts = values.map((value): Written<Expression> => {
+    if (value.kind !== 'string') {
+      return notYetBuilt(at, 'listed values', value.kind);
+    }
+    const { kind: _kind, value: text, ...left } = value;
+    nothingElse(left);
+    return { ok: true, value: stringNode(text) };
+  });
   return mapped(allOf(texts), (nodes) =>
     nodes.length === 1
       ? zod('literal', ...nodes)

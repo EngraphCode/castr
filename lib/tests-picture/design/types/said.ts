@@ -6,12 +6,14 @@
 
 import type { Constant } from './constant.js';
 import type { Discriminator } from './discriminator.js';
+import type { EntryNames } from './entry-names.js';
 import type { Extensions } from './extensions.js';
 import type { Noted } from './note.js';
+import type { WithContent } from './string-content.js';
 import type { InXml } from './xml.js';
 
 /** What a source says about a shape without changing what it accepts. */
-export interface Said extends InXml, Noted {
+export interface Said extends InXml, Noted, WithContent {
   readonly title?: string;
   readonly description?: string;
   readonly default?: Constant;
@@ -28,9 +30,13 @@ export interface Said extends InXml, Noted {
   readonly extensions?: Extensions;
   /**
    * The name of a format that decides nothing of this shape: one no specification of its
-   * source defines, one that is for another kind of value, or one that is only a hint.
+   * source defines, one that is for another kind of value, or one that is only a hint. One that
+   * decides something of a kind of value the shape accepts is a fault.
    */
   readonly format?: string;
   readonly direction?: 'read-only' | 'write-only';
   readonly discriminator?: Discriminator;
+  readonly entryNames?: EntryNames;
+  /** What is produced cannot be changed by the program that has it, as Zod's `readonly`. */
+  readonly frozen?: true;
 }

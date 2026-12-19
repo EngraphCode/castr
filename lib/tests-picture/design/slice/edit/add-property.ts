@@ -20,7 +20,7 @@ import type { ByKind, DefinitionId, Field, ObjectPart, Shape } from '../../model
 import { nothingElse } from '../../nothing-else.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootContent } from '../../root.js';
-import { atLeastOne, ofKinds, saying } from '../../shapes.js';
+import { atLeastOne, ofKinds, resolvedIn, saying } from '../../shapes.js';
 import { readMediaType } from '../grammar/media-type.js';
 import { within } from '../write/refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
@@ -91,12 +91,15 @@ class Adder {
         return this.#toReferred(shape, at);
       case 'none':
         return NO_OBJECT;
+      case 'template':
+        return NO_OBJECT;
       case 'values':
         return shape.values.some(({ kind }) => kind === 'object' || kind === 'array')
           ? notYetBuilt('a list of values that are objects', at)
           : NO_OBJECT;
       case 'every':
       case 'by-key':
+      case 'tested':
       case 'not':
       case 'when':
       case 'reference-in-scope':
@@ -182,8 +185,8 @@ class Adder {
   #toReferred(shape: Extract<Shape, { readonly kind: 'reference' }>, at: ModelPlace): Added {
     const { target, ...left } = shape.edge;
     nothingElse(left);
-    const found =
-      target.state === 'resolved' ? definitionAt(this.#root, 'shape', target.to) : undefined;
+    const to = resolvedIn(target);
+    const found = to && definitionAt(this.#root, 'shape', to);
     if (found === undefined) {
       return notYetBuilt('a reference to nothing the document holds', at);
     }

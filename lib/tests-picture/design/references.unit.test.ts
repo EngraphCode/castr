@@ -9,6 +9,7 @@ import type { JsonValue } from '../refusals/judge.js';
 
 import {
   DOCUMENT,
+  NONE,
   NUMBER,
   ROOT,
   STRING,
@@ -23,7 +24,7 @@ import {
   ref,
 } from './build.js';
 import { asStated } from './evaluate.js';
-import type { DefinitionId, Model, Shape } from './model.js';
+import type { DefinitionId, Model, Shape, Step } from './model.js';
 
 function accepts(value: Model, instance: JsonValue): boolean {
   return asStated(value, { present: true, value: instance }).accepted;
@@ -54,6 +55,28 @@ describe('the identity of a definition', () => {
     expect(accepts(nested, { x: 's', y: 1 })).toBe(true);
     expect(accepts(nested, { y: 's' })).toBe(false);
     expect(accepts(nested, { x: 1 })).toBe(false);
+  });
+});
+
+describe('a definition where a test stands', () => {
+  const A = named('A');
+  const places: readonly (readonly [string, Step])[] = [
+    ['the names of keys', { step: 'names' }],
+    ['a pattern of keys', { step: 'pattern', index: 0 }],
+    ['another pattern', { step: 'pattern', index: 1 }],
+    ['the items that are counted', { step: 'contains' }],
+  ];
+
+  it.each(places)('has an identity of its own, and is found by it: %s', (_what, step) => {
+    const others = places.filter(([, other]) => other !== step);
+    const through = model(ofObjects({ fields: fields({ x: ref(at(A, step)) }) }), [
+      [at(A), NONE],
+      [at(A, step), STRING],
+      ...others.map(([, other]) => [at(A, other), NUMBER] as const),
+    ]);
+
+    expect(accepts(through, { x: 's' })).toBe(true);
+    expect(accepts(through, { x: 1 })).toBe(false);
   });
 });
 

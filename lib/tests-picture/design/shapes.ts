@@ -7,13 +7,35 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { NONE } from './build.js';
-import type { AtLeastOne, Bare, ByKind, Constant, HavingOne, Shape } from './model.js';
+import type {
+  AtLeastOne,
+  Bare,
+  ByKind,
+  Constant,
+  DefinitionId,
+  Edge,
+  HavingOne,
+  Shape,
+} from './model.js';
 import { nothingElse } from './nothing-else.js';
 import { saysNode } from './xml-node.js';
 
 /** A shape of which something is said. */
 export type Saying = Extract<Shape, { readonly kind: 'said' }>;
 type Defaulting = Extract<Shape, { readonly kind: 'absent-becomes' }>;
+
+/**
+ * The one definition an edge points at, where it is resolved. Everyone who follows an edge
+ * asks here, so that a fact added to what it points at is decided once, for all of them.
+ */
+export function resolvedIn(target: Edge['target']): DefinitionId | undefined {
+  if (target.state !== 'resolved') {
+    return undefined;
+  }
+  const { state: _state, to, ...left } = target;
+  nothingElse(left);
+  return to;
+}
 
 /** The same list, known to hold something, or nothing where it is empty. */
 export function atLeastOne<Member>(list: readonly Member[]): AtLeastOne<Member> | undefined {
@@ -75,24 +97,28 @@ function extensionsOf(outer: Extensions = new Map(), inner: Extensions = new Map
  * What two schemas applied to one value say of it, where no reference is between them. JSON
  * Schema collects both. Examples are gathered into one list, the outer first (Validation 9.5),
  * and a place is deprecated if either says so (9.3). Two titles, descriptions, defaults,
- * directions, formats, discriminators, notes, links or nodes of XML are two things said, and neither stands in the place
- * of the other.
+ * directions, formats, discriminators, notes, links, nodes of XML, contents or names of entries
+ * are two things said, and neither stands in the place of the other. An encoding is of the media type stated
+ * with it, so it is never joined to another schema's.
  */
 function joined(outer: Said, inner: Said): Joined {
   const { title, description, default: supplied, examples, ...others } = inner;
-  const { deprecated, direction, extensions, format, discriminator, note, more, asXml, ...left } =
-    others;
+  const { deprecated, direction, extensions, format, discriminator, ...further } = others;
+  const { note, more, asXml, content, entryNames, frozen, ...left } = further;
   nothingElse(left);
   const each = [
     oneOf('title', outer.title, title),
     oneOf('description', outer.description, description),
     oneOf('default', outer.default, supplied),
     oneOf('direction', outer.direction, direction),
+    oneOf('content', outer.content, content),
     extensionsOf(outer.extensions, extensions),
     oneOf('format', outer.format, format),
     oneOf('discriminator', outer.discriminator, discriminator),
     oneOf('note', outer.note, note),
     oneOf('more', outer.more, more),
+    oneOf('entryNames', outer.entryNames, entryNames),
+    oneOf('frozen', outer.frozen, frozen),
     oneOf('asXml', outer.asXml, asXml),
   ];
   const shown = examples === undefined ? outer.examples : [...(outer.examples ?? []), ...examples];
@@ -105,6 +131,17 @@ function joined(outer: Said, inner: Said): Joined {
     ),
     left: Object.assign({}, ...each.map((one) => one.left)),
   };
+}
+
+/** The same things said, with a change to the one shape among them: that of a string's content. */
+export function withContent(said: Said, change: (shape: Shape) => Shape): Said {
+  const { content } = said;
+  return content?.media?.shape === undefined
+    ? said
+    : {
+        ...said,
+        content: { ...content, media: { ...content.media, shape: change(content.media.shape) } },
+      };
 }
 
 /**
@@ -123,11 +160,11 @@ function saidWithin(shape: Bare): Saying | undefined {
 }
 
 /** One thing said of a shape of which another is said already. */
-function sayingWith(said: Said, already: Saying): Shape {
+function sayingWith(said: Said, already: Saying, say: typeof saying): Shape {
   const { once, left } = joined(said, already.said);
   return Object.keys(left).length === 0
-    ? saying(once, already.of)
-    : { kind: 'said', said: once, of: { kind: 'all', of: [saying(left, already.of)] } };
+    ? say(once, already.of)
+    : { kind: 'said', said: once, of: { kind: 'all', of: [say(left, already.of)] } };
 }
 
 /**
@@ -148,11 +185,19 @@ export function saying(said: Said, of: Shape): Shape {
   if (Object.keys(said).length === 0) {
     return of;
   }
-  if (of.kind === 'said') {
-    return sayingWith(said, of);
+  return of.kind === 'said' ? sayingWith(said, of, saying) : { kind: 'said', said, of };
+}
+
+/**
+ * The same, in the one form it has: what is said of the one branch of a composition is joined
+ * too. Only a comparison asks for it, for a model keeps each composition its source stated.
+ */
+export function sayingInOneForm(said: Said, of: Shape): Shape {
+  const already = of.kind === 'said' ? undefined : saidWithin(of);
+  if (already !== undefined) {
+    return sayingWith(said, already, sayingInOneForm);
   }
-  const already = saidWithin(of);
-  return already === undefined ? { kind: 'said', said, of } : sayingWith(said, already);
+  return of.kind === 'said' ? sayingWith(said, of, sayingInOneForm) : saying(said, of);
 }
 
 /** A default over another shape. What is said of that shape is then said of the default. */

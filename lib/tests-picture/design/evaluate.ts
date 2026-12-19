@@ -12,10 +12,10 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { JsonValue } from '../refusals/judge.js';
 
-import { compare, exactOfDouble, isConstant, isMultipleOf, isWhole, jsonOf } from './exact.js';
+import { matches, number, string, within } from './evaluate-scalars.js';
+import { exactOfDouble, exactOfText, isConstant, jsonOf } from './exact.js';
 import type {
   ArrayPart,
-  Bound,
   ByKey,
   ByKind,
   Deciding,
@@ -23,19 +23,18 @@ import type {
   Edge,
   Exact,
   Model,
-  NumberPart,
   ObjectPart,
-  Pattern,
+  Piece,
+  Resource,
   ResourceId,
   RestShape,
   Shape,
-  StringPart,
+  Template,
+  Tested,
 } from './model.js';
 import { nothingElse } from './nothing-else.js';
-import { NUMBER_FORMATS } from './number-formats.js';
+import { resolvedIn } from './shapes.js';
 import type { Saying } from './shapes.js';
-import { judgeOf } from './string-formats.js';
-import type { NumberFormat } from './types/format.js';
 
 /** A value, or the absence of one at a key, a position or the top. */
 export type Given =
@@ -127,17 +126,21 @@ function together(a: JsonValue, b: JsonValue): Given {
 }
 
 function definitionAt(model: Model, id: DefinitionId): Shape {
-  const found = model.definitions.find((definition) => isDeepStrictEqual(definition.id, id));
+  const { definitions, resources: _resources, entry: _entry, record: _record, ...others } = model;
+  nothingElse(others);
+  const found = definitions.find((definition) => isDeepStrictEqual(definition.id, id));
   if (found === undefined) {
     throw new Error(`no definition at ${JSON.stringify(id)}`);
   }
-  return found.shape;
+  const { id: _id, aliases: _aliases, shape, ...left } = found;
+  nothingElse(left);
+  return shape;
 }
 
 /** The one definition an edge points at, where it is resolved. */
 function targetOf({ target, ...left }: Edge): DefinitionId | undefined {
   nothingElse(left);
-  return target.state === 'resolved' ? target.to : undefined;
+  return resolvedIn(target);
 }
 
 function follow(edge: Edge, id: DefinitionId | undefined, given: Given, context: Context): Outcome {
@@ -150,73 +153,21 @@ function follow(edge: Edge, id: DefinitionId | undefined, given: Given, context:
   return apply(definitionAt(context.model, target), given, { ...context, scope, through });
 }
 
+function anchorsOf(resource: Resource): Resource['dynamicAnchors'] {
+  const { id: _id, dynamicAnchors, ...left } = resource;
+  nothingElse(left);
+  return dynamicAnchors;
+}
+
 function inScope(anchor: string, context: Context): DefinitionId | undefined {
   for (const entered of context.scope) {
     const resource = context.model.resources.find((one) => isDeepStrictEqual(one.id, entered));
-    const declared = resource?.dynamicAnchors.get(anchor);
+    const declared = resource && anchorsOf(resource).get(anchor);
     if (declared !== undefined) {
       return declared;
     }
   }
   return undefined;
-}
-
-function matches(pattern: Pattern, text: string): boolean {
-  return new RegExp(pattern.source, pattern.flags.join('')).test(text);
-}
-
-function within(
-  count: number,
-  range: { readonly least?: bigint; readonly most?: bigint },
-): boolean {
-  const n = BigInt(count);
-  return (
-    (range.least === undefined || n >= range.least) && (range.most === undefined || n <= range.most)
-  );
-}
-
-/** Whether a number is on the side of a bound that it must be, or on an inclusive one. */
-function isWithinBound(given: Exact, bound: Bound | undefined, side: 'least' | 'most'): boolean {
-  if (bound === undefined) {
-    return true;
-  }
-  const { value, exclusive, ...left } = bound;
-  nothingElse(left);
-  const inside = side === 'least' ? compare(given, value) : compare(value, given);
-  return inside > 0 || (inside === 0 && !exclusive);
-}
-
-/** Whether a number is one its format takes. Which a format does not say is not guessed. */
-function isOfFormat({ name, ...left }: NumberFormat, value: number): boolean {
-  nothingElse(left);
-  const range = NUMBER_FORMATS[name];
-  if (range === 'its values are not listed') {
-    throw new Error(`no specification says which numbers the format ${name} takes`);
-  }
-  return range === 'takes every double' || number(range, value);
-}
-
-function number(part: NumberPart, value: number): boolean {
-  const { whole, least, most, multipleOf, format, ...left } = part;
-  nothingElse(left);
-  const given = exactOfDouble(value);
-  return (
-    (whole !== true || isWhole(given)) &&
-    isWithinBound(given, least, 'least') &&
-    isWithinBound(given, most, 'most') &&
-    (multipleOf === undefined || isMultipleOf(given, multipleOf)) &&
-    (format === undefined || isOfFormat(format, value))
-  );
-}
-
-function string(part: StringPart, value: string): boolean {
-  const { length, patterns, format, ...left } = part;
-  nothingElse(left);
-  return (
-    (length === undefined || within([...value].length, length)) &&
-    (patterns ?? []).every((pattern) => matches(pattern, value)) &&
-    (format === undefined || judgeOf(format)(value))
-  );
 }
 
 /** Applies a shape to each of some children of a value, gathering what is produced and noted. */
@@ -247,6 +198,7 @@ function fillsAbsence(shape: Shape, context: Context): boolean {
     case 'absent-becomes':
       return true;
     case 'said':
+    case 'tested':
       return fillsAbsence(shape.of, context);
     case 'reference': {
       const target = targetOf(shape.edge);
@@ -261,6 +213,7 @@ function fillsAbsence(shape: Shape, context: Context): boolean {
     case 'one':
     case 'first':
     case 'by-key':
+    case 'template':
     case 'not':
     case 'when':
     case 'reference-in-scope':
@@ -315,7 +268,8 @@ function knownKey(
   if (field !== undefined) {
     produced = child(field.shape, key, { present: true, value }, context, gathered);
   }
-  for (const { pattern, shape } of part.patterns ?? []) {
+  for (const { pattern, shape, ...left } of part.patterns ?? []) {
+    nothingElse(left);
     if (matches(pattern, key)) {
       const through = child(shape, key, { present: true, value }, context, gathered);
       produced ??= through;
@@ -336,13 +290,14 @@ function absentFields(
     if (name in value) {
       continue;
     }
-    if (fillsAbsence(shape, context)) {
+    // A key that must be there is not filled: a default inside its shape is never used.
+    if (presence === 'required') {
+      gathered.refused = true;
+    } else if (fillsAbsence(shape, context)) {
       const filled = child(shape, name, ABSENT, context, gathered);
       if (filled.present) {
         produced[name] = filled.value;
       }
-    } else if (presence === 'required') {
-      gathered.refused = true;
     }
   }
 }
@@ -418,10 +373,12 @@ function contained(
   if (contains === undefined) {
     return [];
   }
+  const { shape, least, most, ...left } = contains;
+  nothingElse(left);
   const matched: number[] = [];
   value.forEach((item, index) => {
     const outcome = apply(
-      contains.shape,
+      shape,
       { present: true, value: item },
       { ...context, describing: false, together: false },
     );
@@ -434,7 +391,9 @@ function contained(
       );
     }
   });
-  return within(matched.length, contains) ? matched : undefined;
+  return within(matched.length, { least, ...(most !== undefined && { most }) })
+    ? matched
+    : undefined;
 }
 
 function array(part: ArrayPart, value: readonly JsonValue[], context: Context): Outcome {
@@ -481,7 +440,9 @@ function byKind(kinds: ByKind, value: JsonValue, context: Context): Outcome {
   }
   if (typeof value === 'number') {
     const part = kinds.number;
-    return part !== undefined && (part === 'any' || number(part, value)) ? accept(same) : REFUSED;
+    return part !== undefined && (part === 'any' || number(part, exactOfDouble(value)))
+      ? accept(same)
+      : REFUSED;
   }
   if (typeof value === 'string') {
     const part = kinds.string;
@@ -532,11 +493,13 @@ function both(a: Given, b: Given): Given | undefined {
 }
 
 function all(shape: Extract<Shape, { kind: 'all' }>, given: Given, context: Context): Outcome {
-  const side = { ...context, together: shape.unknownKeys === 'together' };
+  const { kind: _kind, of, unknownKeys, ...left } = shape;
+  nothingElse(left);
+  const side = { ...context, together: unknownKeys === 'together' };
   let notes = NOTHING;
   let produced: Given | undefined;
   const sides: Notes[] = [];
-  for (const branch of shape.of) {
+  for (const branch of of) {
     const outcome = apply(branch, given, side);
     if (!outcome.accepted) {
       return REFUSED;
@@ -549,9 +512,7 @@ function all(shape: Extract<Shape, { kind: 'all' }>, given: Given, context: Cont
     }
   }
   produced ??= given;
-  return shape.unknownKeys === 'together'
-    ? settleHeld(sides, notes, produced)
-    : accept(produced, notes);
+  return unknownKeys === 'together' ? settleHeld(sides, notes, produced) : accept(produced, notes);
 }
 
 function accepting(
@@ -585,9 +546,12 @@ function unordered(
 }
 
 function isChosenBy(deciding: Deciding, member: JsonValue | undefined): boolean {
-  return deciding.kind === 'absent'
-    ? member === undefined
-    : member !== undefined && isConstant(deciding, member);
+  if (deciding.kind === 'absent') {
+    const { kind: _kind, ...left } = deciding;
+    nothingElse(left);
+    return member === undefined;
+  }
+  return member !== undefined && isConstant(deciding, member);
 }
 
 /** The branch the key chooses, as if it stood alone: no other is asked. */
@@ -609,9 +573,118 @@ function byKey(shape: ByKey, value: JsonValue, context: Context): Outcome {
   return otherwise === 'refuse' ? REFUSED : (accepting(each, given, context)[0] ?? REFUSED);
 }
 
+/** What `of` produces, where `by` accepts that. */
+function tested(shape: Tested, given: Given, context: Context): Outcome {
+  const { kind: _kind, of, by, ...left } = shape;
+  nothingElse(left);
+  const outcome = apply(of, given, context);
+  const test = { ...context, describing: false, together: false };
+  return outcome.accepted && apply(by, outcome.produced, test).accepted ? outcome : REFUSED;
+}
+
+const WHOLE_TEXT = /^-?\d+$/;
+const NUMBER_TEXT = /^-?\d+(?:\.\d+)?$/;
+const LEADING_ZEROS = /^(-?)0+(?=\d)/;
+
+/** The number a text is, as a piece is written: zeros before it are passed over. */
+function numberWritten(text: string): Exact | undefined {
+  const read = NUMBER_TEXT.test(text) ? exactOfText(text.replace(LEADING_ZEROS, '$1')) : undefined;
+  return read?.ok === true ? read.value : undefined;
+}
+
+/** Whether a text is that of a value which what is said by kind accepts. */
+function isTextByKind(kinds: ByKind, text: string): boolean {
+  const { null: ofNull, boolean, number: ofNumber, string: ofString, ...without } = kinds;
+  const { array: _a, object: _o, ...left } = without;
+  nothingElse(left);
+  if (
+    (ofString !== undefined && (ofString === 'any' || string(ofString, text))) ||
+    (ofNull !== undefined && text === 'null') ||
+    (boolean !== undefined && (text === 'true' || text === 'false'))
+  ) {
+    return true;
+  }
+  const written = ofNumber === undefined ? undefined : numberWritten(text);
+  return (
+    written !== undefined &&
+    ofNumber !== undefined &&
+    (ofNumber === 'any' ||
+      (number(ofNumber, written) && (ofNumber.whole !== true || WHOLE_TEXT.test(text))))
+  );
+}
+
+/** Whether a text is that of a value a shape accepts. */
+function isTextOf(shape: Shape, text: string, context: Context): boolean {
+  const inside = (one: Shape): boolean => isTextOf(one, text, context);
+  switch (shape.kind) {
+    case 'every':
+      return true;
+    case 'none':
+      return false;
+    case 'by-kind':
+      return isTextByKind(shape.kinds, text);
+    case 'values':
+      return shape.values.some((stated) => {
+        const value = jsonOf(stated);
+        return value.ok && !(value.value instanceof Object) && String(value.value) === text;
+      });
+    case 'template':
+      return isWrittenBy(shape, text, context);
+    case 'some':
+    case 'first':
+      return shape.of.some(inside);
+    case 'said':
+      return inside(shape.of);
+    case 'reference': {
+      const target = targetOf(shape.edge);
+      return target !== undefined && inside(definitionAt(context.model, target));
+    }
+    case 'all':
+    case 'one':
+    case 'by-key':
+    case 'not':
+    case 'when':
+    case 'tested':
+    case 'reference-in-scope':
+    case 'rest-of':
+    case 'absent-becomes':
+      throw new Error(
+        `the text of a value is not worked out for a shape of the kind ${shape.kind}`,
+      );
+  }
+}
+
+function isPiece(piece: Piece, text: string, context: Context): boolean {
+  if (piece.piece === 'text') {
+    const { piece: _piece, text: stated, ...left } = piece;
+    nothingElse(left);
+    return text === stated;
+  }
+  const { piece: _piece, shape, presence, ...left } = piece;
+  nothingElse(left);
+  return (presence === 'optional' && text === '') || isTextOf(shape, text, context);
+}
+
+/** Whether a string can be cut into the pieces: after each, every place it may have ended. */
+function isWrittenBy(shape: Template, text: string, context: Context): boolean {
+  const { kind: _kind, pieces, ...left } = shape;
+  nothingElse(left);
+  const places = Array.from({ length: text.length + 1 }, (_, place) => place);
+  let reached: readonly number[] = [0];
+  for (const piece of pieces) {
+    const from = reached;
+    reached = places.filter((end) =>
+      from.some((start) => start <= end && isPiece(piece, text.slice(start, end), context)),
+    );
+  }
+  return reached.includes(text.length);
+}
+
 function when(shape: Extract<Shape, { kind: 'when' }>, given: Given, context: Context): Outcome {
-  const test = apply(shape.test, given, { ...context, describing: false, together: false });
-  const branch = test.accepted ? shape.then : shape.otherwise;
+  const { kind: _kind, test: condition, then, otherwise, ...left } = shape;
+  nothingElse(left);
+  const test = apply(condition, given, { ...context, describing: false, together: false });
+  const branch = test.accepted ? then : otherwise;
   const tested = test.accepted ? test.notes : NOTHING;
   if (branch === undefined) {
     return accept(given, tested);
@@ -675,13 +748,15 @@ function restOf(
   given: Given,
   context: Context,
 ): Outcome {
+  const { kind: _kind, over, keys, items, ...left } = shape;
+  nothingElse(left);
   const side = { ...context, together: false };
-  let outcome = apply(shape.over, given, side);
-  if (outcome.accepted && shape.keys !== undefined) {
-    outcome = restKeys(outcome, shape.keys, side);
+  let outcome = apply(over, given, side);
+  if (outcome.accepted && keys !== undefined) {
+    outcome = restKeys(outcome, keys, side);
   }
-  if (outcome.accepted && shape.items !== undefined) {
-    outcome = restItems(outcome, shape.items, side);
+  if (outcome.accepted && items !== undefined) {
+    outcome = restItems(outcome, items, side);
   }
   return outcome;
 }
@@ -691,41 +766,69 @@ function absentBecomes(
   given: Given,
   context: Context,
 ): Outcome {
+  const { kind: _kind, of, value: stated, checked, ...left } = shape;
+  nothingElse(left);
   if (given.present) {
-    return apply(shape.of, given, context);
+    return apply(of, given, context);
   }
-  const value = jsonOf(shape.value);
+  const value = jsonOf(stated);
   if (!value.ok) {
     throw new Error('a default holds a number that no JavaScript number stands for');
   }
   const filled: Given = { present: true, value: value.value };
-  return shape.checked ? apply(shape.of, filled, context) : accept(filled);
+  return checked ? apply(of, filled, context) : accept(filled);
+}
+
+/** Whether a shape that looks at a value whole accepts it. */
+function listed(
+  shape: Extract<Shape, { kind: 'every' | 'none' | 'values' }>,
+  value: JsonValue,
+): boolean {
+  if (shape.kind === 'values') {
+    const { kind: _kind, values, ...left } = shape;
+    nothingElse(left);
+    return values.some((stated) => isConstant(stated, value));
+  }
+  const { kind, ...left } = shape;
+  nothingElse(left);
+  return kind === 'every';
 }
 
 function present(shape: Shape, value: JsonValue, context: Context): Outcome {
   const given: Given = { present: true, value };
   switch (shape.kind) {
     case 'every':
-      return accept(given);
     case 'none':
-      return REFUSED;
-    case 'by-kind':
-      return byKind(shape.kinds, value, context);
     case 'values':
-      return shape.values.some((stated) => isConstant(stated, value)) ? accept(given) : REFUSED;
+      return listed(shape, value) ? accept(given) : REFUSED;
+    case 'by-kind': {
+      const { kind: _kind, kinds, ...left } = shape;
+      nothingElse(left);
+      return byKind(kinds, value, context);
+    }
     case 'all':
       return all(shape, given, context);
     case 'some':
     case 'one':
       return unordered(shape, given, context);
-    case 'first':
-      return accepting(shape.of, given, context)[0] ?? REFUSED;
+    case 'first': {
+      const { kind: _kind, of, ...left } = shape;
+      nothingElse(left);
+      return accepting(of, given, context)[0] ?? REFUSED;
+    }
     case 'by-key':
       return byKey(shape, value, context);
-    case 'not':
-      return apply(shape.of, given, { ...context, describing: false, together: false }).accepted
+    case 'template':
+      return typeof value === 'string' && isWrittenBy(shape, value, context)
+        ? accept(given)
+        : REFUSED;
+    case 'not': {
+      const { kind: _kind, of, ...left } = shape;
+      nothingElse(left);
+      return apply(of, given, { ...context, describing: false, together: false }).accepted
         ? REFUSED
         : accept(given);
+    }
     case 'when':
       return when(shape, given, context);
     case 'rest-of':
@@ -734,12 +837,15 @@ function present(shape: Shape, value: JsonValue, context: Context): Outcome {
     case 'reference-in-scope':
     case 'absent-becomes':
     case 'said':
+    case 'tested':
       return through(shape, given, context);
   }
 }
 
 /** What is said of a shape is heard where the shape accepts. It changes no answer. */
-function saidOf({ said, of }: Saying, given: Given, context: Context): Outcome {
+function saidOf(shape: Saying, given: Given, context: Context): Outcome {
+  const { kind: _kind, said, of, ...left } = shape;
+  nothingElse(left);
   const outcome = apply(of, given, context);
   if (!outcome.accepted) {
     return outcome;
@@ -750,22 +856,31 @@ function saidOf({ said, of }: Saying, given: Given, context: Context): Outcome {
     heard: [{ said, through: context.through }, ...notes.heard],
   });
 }
+type Passing = 'reference' | 'reference-in-scope' | 'absent-becomes' | 'said' | 'tested';
 
 /** The nodes that pass a value, or an absence, to another shape. */
 function through(
-  shape: Extract<Shape, { kind: 'reference' | 'reference-in-scope' | 'absent-becomes' | 'said' }>,
+  shape: Extract<Shape, { readonly kind: Passing }>,
   given: Given,
   context: Context,
 ): Outcome {
   switch (shape.kind) {
-    case 'reference':
-      return follow(shape.edge, undefined, given, context);
-    case 'reference-in-scope':
-      return follow(shape.edge, inScope(shape.anchor, context), given, context);
+    case 'reference': {
+      const { kind: _kind, edge, ...left } = shape;
+      nothingElse(left);
+      return follow(edge, undefined, given, context);
+    }
+    case 'reference-in-scope': {
+      const { kind: _kind, anchor, edge, ...left } = shape;
+      nothingElse(left);
+      return follow(edge, inScope(anchor, context), given, context);
+    }
     case 'absent-becomes':
       return absentBecomes(shape, given, context);
     case 'said':
       return saidOf(shape, given, context);
+    case 'tested':
+      return tested(shape, given, context);
   }
 }
 
@@ -778,6 +893,7 @@ function apply(shape: Shape, given: Given, context: Context): Outcome {
     case 'reference-in-scope':
     case 'absent-becomes':
     case 'said':
+    case 'tested':
       return through(shape, given, context);
     case 'every':
     case 'none':
@@ -788,6 +904,7 @@ function apply(shape: Shape, given: Given, context: Context): Outcome {
     case 'one':
     case 'first':
     case 'by-key':
+    case 'template':
     case 'not':
     case 'when':
     case 'rest-of':

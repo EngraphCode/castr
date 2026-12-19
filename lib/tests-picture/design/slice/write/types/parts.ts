@@ -6,6 +6,7 @@
 import type { TypeNode } from 'typescript';
 
 import { nothingElse } from '../../../nothing-else.js';
+import { resolvedIn } from '../../../shapes.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
@@ -74,8 +75,8 @@ export class PartWriter {
     const { kind: _kind, target, ...left } = edge;
     nothingElse(unused);
     nothingElse(left);
-    const found =
-      target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
+    const to = resolvedIn(target);
+    const found = to && definitionAt(this.#root, kind, to);
     if (found === undefined) {
       return notYetBuilt(from, 'references', 'the document does not hold the target');
     }

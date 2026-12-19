@@ -17,6 +17,8 @@ import { nothingElse } from './nothing-else.js';
 import type { Discriminator } from './types/discriminator.js';
 import type { Link } from './types/link.js';
 
+type Content = NonNullable<Heard['said']['content']>;
+
 interface Together {
   readonly titles: readonly string[];
   readonly descriptions: readonly string[];
@@ -33,6 +35,8 @@ interface Together {
   readonly deprecated: boolean;
   readonly readOnly: boolean;
   readonly writeOnly: boolean;
+  /** What a string holds, by each schema that says it. */
+  readonly contents: readonly Content[];
   /** Every value given to each keyword no format defines. What they mean together is not known. */
   readonly extensions: ReadonlyMap<string, readonly Constant[]>;
 }
@@ -54,7 +58,8 @@ function distinct<T>(list: readonly (T | undefined)[]): readonly T[] {
 export function heardTogether(heard: readonly Heard[]): Together {
   const each = heard.map(({ said }) => {
     const { title, description, default: supplied, examples, ...others } = said;
-    // A note is never an annotation, and a node of XML is of its own schema alone.
+    // A note is never an annotation, and a node of XML is of its own schema alone. What a program
+    // calls a value, and whether it may change it, are of the program and not of the value.
     const {
       deprecated,
       direction,
@@ -63,7 +68,10 @@ export function heardTogether(heard: readonly Heard[]): Together {
       discriminator,
       more,
       note: _note,
+      content,
       asXml: _asXml,
+      entryNames: _entryNames,
+      frozen: _frozen,
       ...left
     } = others;
     nothingElse(left);
@@ -78,6 +86,7 @@ export function heardTogether(heard: readonly Heard[]): Together {
       format,
       discriminator,
       more,
+      content,
     };
   });
   return {
@@ -91,6 +100,7 @@ export function heardTogether(heard: readonly Heard[]): Together {
     deprecated: each.some(({ deprecated }) => deprecated === true),
     readOnly: each.some(({ direction }) => direction === 'read-only'),
     writeOnly: each.some(({ direction }) => direction === 'write-only'),
+    contents: distinct(each.map(({ content }) => content)),
     extensions: valuesByName(each.map((one) => one.extensions)),
   };
 }

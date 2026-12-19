@@ -89,6 +89,8 @@ export function acceptsBytes(
     case 'one':
     case 'first':
     case 'by-key':
+    case 'template':
+    case 'tested':
     case 'not':
     case 'when':
     case 'reference-in-scope':

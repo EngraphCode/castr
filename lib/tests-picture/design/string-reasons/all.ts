@@ -44,6 +44,8 @@ export { SECURITY_REASONS } from './security.js';
 export { SERVER_REASONS } from './server.js';
 export { SHAPE_REASONS } from './shape.js';
 export { STEP_REASONS } from './step.js';
+export { STRING_CONTENT_REASONS } from './string-content.js';
 export { TAG_REASONS } from './tag.js';
+export { TEMPLATE_REASONS } from './template.js';
 export { WORDS_REASONS } from './words.js';
 export { XML_REASONS } from './xml.js';

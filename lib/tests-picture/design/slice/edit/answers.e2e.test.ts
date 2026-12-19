@@ -228,7 +228,12 @@ describe('a property that would change another answer', () => {
   it.each<readonly [string, Shape, Field['presence'], object]>([
     ['a negation', { kind: 'not', of: A }, 'optional', { steps: [{ step: 'negated' }] }],
     ['a condition', { kind: 'when', test: A }, 'optional', { steps: [{ step: 'test' }] }],
-    ['items that are counted', array({ contains: { shape: A, least: 1n } }), 'optional', {}],
+    [
+      'items that are counted',
+      array({ contains: { shape: A, least: 1n } }),
+      'optional',
+      { steps: [{ step: 'contains' }] },
+    ],
     ['shapes that must all hold', all(A, WITHOUT_P), 'required', {}],
     ['a rule for what is left over', closed(A), 'optional', {}],
   ])('is refused where another schema puts this one in %s', (_what, shape, presence, where) => {

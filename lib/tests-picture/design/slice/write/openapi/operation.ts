@@ -6,6 +6,7 @@
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Method, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
+import { resolvedIn } from '../../../shapes.js';
 import type {
   Defined,
   RootCarried,
@@ -16,6 +17,7 @@ import type {
 } from '../../../root.js';
 
 import { printMediaType } from '../../grammar/media-type.js';
+import { printMethod } from '../../grammar/method.js';
 import { printStatus } from '../../grammar/status.js';
 import { isIgnoredOfResponse, isIgnoredParameter, repeatedHeaders } from '../../headers.js';
 
@@ -66,7 +68,7 @@ export function writePath(
 }
 
 function methodKey(writing: Writing, method: Method, path: DefinitionId): string {
-  const key = method.method === 'other' ? method.token : method.method;
+  const key = printMethod(method);
   if (method.method === 'other' || method.method === 'query') {
     writing.unsayable(placeOf(path), 'methods', key);
   }
@@ -132,7 +134,7 @@ function writeParameter(
   holder: DefinitionId,
 ): JsonValue {
   const { target } = use.edge;
-  const step = target.state === 'resolved' ? target.to.place.at(-1) : undefined;
+  const step = resolvedIn(target)?.place.at(-1);
   const found = writing.part('parameter', use, holder, ...(step === undefined ? [] : [step]));
   if (found === undefined) {
     return null;

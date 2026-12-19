@@ -6,6 +6,7 @@ import { SyntaxKind, factory } from 'typescript';
 import type { PropertySignature, TypeNode } from 'typescript';
 
 import type { DefinitionId, Status } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { printStatus } from '../../grammar/status.js';
 import { property, stringNode } from '../../tree.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
@@ -19,7 +20,12 @@ export interface Member {
 }
 
 export function keyOf(on: Status): string | number {
-  return on.status === 'code' ? on.code : printStatus(on);
+  if (on.status !== 'code') {
+    return printStatus(on);
+  }
+  const { status: _status, code, ...left } = on;
+  nothingElse(left);
+  return code;
 }
 
 export function placeOf({ id }: { readonly id: DefinitionId }): ModelPlace {

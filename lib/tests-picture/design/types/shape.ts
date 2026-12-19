@@ -14,6 +14,8 @@ import type { Constant } from './constant.js';
 import type { Edge } from './edge.js';
 import type { RestShape } from './object.js';
 import type { Said } from './said.js';
+import type { Template } from './template.js';
+import type { Tested } from './tested.js';
 
 /**
  * A shape of which nothing is said. What is said of one shape is said once, so that no
@@ -42,6 +44,8 @@ export type Shape =
       readonly then?: Shape;
       readonly otherwise?: Shape;
     }
+  | Template
+  | Tested
   | { readonly kind: 'reference'; readonly edge: Edge }
   | { readonly kind: 'reference-in-scope'; readonly anchor: string; readonly edge: Edge }
   | {

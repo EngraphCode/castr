@@ -6,6 +6,7 @@
 import type { TypeNode } from 'typescript';
 
 import type { Shape } from '../../../model.js';
+import { nothingElse } from '../../../nothing-else.js';
 import { allOf, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -28,6 +29,10 @@ const EFFECTS: { readonly [K in keyof Said]-?: 'no effect on a type' | 'not yet 
   more: 'no effect on a type',
   note: 'no effect on a type',
   discriminator: 'no effect on a type',
+  // The type is of the string itself, which is never decoded.
+  content: 'no effect on a type',
+  entryNames: 'no effect on a type',
+  frozen: 'not yet built',
 };
 
 function refusedOf(said: Said, at: ModelPlace): Written<never>[] {
@@ -41,11 +46,9 @@ function refusedOf(said: Said, at: ModelPlace): Written<never>[] {
   return refused;
 }
 
-export function writeSaid(
-  { said, of }: Commented,
-  at: ModelPlace,
-  scope: Scope,
-): Written<TypeNode> {
+export function writeSaid(shape: Commented, at: ModelPlace, scope: Scope): Written<TypeNode> {
+  const { kind: _kind, said, of, ...left } = shape;
+  nothingElse(left);
   const type = scope.write(of, at);
   const written = allOf([type, ...refusedOf(said, at)]);
   return written.ok ? type : written;

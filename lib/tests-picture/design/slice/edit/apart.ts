@@ -9,6 +9,7 @@
  */
 
 import type { ByKind, Constant, ObjectPart, Shape } from '../../model.js';
+import { resolvedIn } from '../../shapes.js';
 import { isToldApart } from '../branches.js';
 import type { Look } from '../look.js';
 
@@ -24,10 +25,8 @@ function resolved(shape: Shape, look: Look, met: ReadonlySet<Shape> = new Set())
   if (shape.kind === 'said') {
     return resolved(shape.of, look, met);
   }
-  if (shape.kind !== 'reference' || shape.edge.target.state !== 'resolved') {
-    return shape;
-  }
-  const found = look(shape.edge.target.to);
+  const to = shape.kind === 'reference' ? resolvedIn(shape.edge.target) : undefined;
+  const found = to && look(to);
   return found === undefined || met.has(found)
     ? shape
     : resolved(found, look, new Set([...met, found]));
@@ -76,10 +75,13 @@ function branchesApart(shape: Shape, isApart: (branch: Shape) => boolean): boole
       return shape.of.some(isApart);
     case 'by-key':
       return shape.branches.every((branch) => isApart(branch.shape));
+    case 'tested':
+      return isApart(shape.of);
     case 'every':
     case 'none':
     case 'by-kind':
     case 'values':
+    case 'template':
     case 'not':
     case 'when':
     case 'reference':

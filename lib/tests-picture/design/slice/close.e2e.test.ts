@@ -33,6 +33,7 @@ import {
   fields,
   named,
   object,
+  pattern,
   ref,
 } from '../build.js';
 import { constantOf } from '../exact.js';
@@ -298,6 +299,18 @@ describe('where each answer is given', () => {
       : { refused: result.error.map((refusal) => refusal.at) };
   }
 
+  it('leaves what is said where it was stated, beside a composition and inside it', () => {
+    const shut = object({ fields: fields({ a: STRING }), rest: NONE });
+    const inside: Shape = { kind: 'said', said: { title: 'Inside' }, of: shut };
+    const is: Shape = { kind: 'said', said: { description: 'Beside' }, of: all(inside) };
+    const shape = [{ id: A, aliases: [], is }];
+    const closedRoot = given(
+      closeObjects({ ...empty, definitions: { ...empty.definitions, shape } }),
+    ).root;
+
+    expect(closedRoot.definitions.shape).toEqual(shape);
+  });
+
   it.each<readonly [string, Shape, readonly unknown[]]>([
     ['an object beside closed branches', all(object({}), one(strict('a'), strict('b'))), []],
     ['an object with keys of its own', all(loose('a'), one(strict('a'), strict('a', 'b'))), []],
@@ -347,6 +360,23 @@ describe('where each answer is given', () => {
       ],
     ],
     ['in a negation', { kind: 'not', of: loose('a') }, [[{ step: 'negated' }]]],
+    ['in the names of keys', object({ rest: NONE, names: loose('a') }), [[{ step: 'names' }]]],
+    [
+      'in a pattern of keys',
+      object({
+        rest: NONE,
+        patterns: [
+          { pattern: pattern('^a'), shape: STRING },
+          { pattern: pattern('^b'), shape: loose('a') },
+        ],
+      }),
+      [[{ step: 'pattern', index: 1 }]],
+    ],
+    [
+      'in the items that are counted',
+      array({ contains: { shape: loose('a'), least: 1n } }),
+      [[{ step: 'contains' }]],
+    ],
   ])('refuses, and says where: %s', (_what, shape, steps) => {
     expect(answer({ A: shape })).toEqual({
       refused: steps.map((each) => ({ definition: A, steps: each })),

@@ -5,6 +5,7 @@
  */
 
 import type { Status, StatusCode } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 
 const FIRST_CODE = 100;
 const LAST_CODE = 599;
@@ -32,11 +33,20 @@ export function readStatus(key: string): Status | undefined {
 /** The key of a status. */
 export function printStatus(on: Status): string {
   switch (on.status) {
-    case 'code':
-      return String(on.code);
-    case 'class':
-      return CLASSES[on.hundreds];
-    case 'rest':
+    case 'code': {
+      const { status: _status, code, ...left } = on;
+      nothingElse(left);
+      return String(code);
+    }
+    case 'class': {
+      const { status: _status, hundreds, ...left } = on;
+      nothingElse(left);
+      return CLASSES[hundreds];
+    }
+    case 'rest': {
+      const { status: _status, ...left } = on;
+      nothingElse(left);
       return REST;
+    }
   }
 }

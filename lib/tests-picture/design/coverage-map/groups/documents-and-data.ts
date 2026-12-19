@@ -6,7 +6,7 @@ export const DOCUMENTS_AND_DATA: Group = {
   unit: 'P8j',
   kinds: {
     'OpenAPI text': {
-      'OT-003': { held: ['Unsettled[undefined]', 'Unsettled[left to its reader]'] },
+      'OT-003': { held: ['Unsettled.construct'] },
       'OT-014': {
         held: ['DefinitionId.resource', 'Documents[of several]', 'OtherDocument.says'],
       },

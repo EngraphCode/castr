@@ -5,11 +5,14 @@
 import type { JsonValue } from '../refusals/judge.js';
 
 import type { Constant, Exact } from './model.js';
+import { nothingElse } from './nothing-else.js';
 import { decimalOfDouble, doubleOfDecimal, readDecimal } from './slice/grammar/decimal.js';
 import type { DecimalFault } from './slice/grammar/decimal.js';
 import type { Result } from './slice/read/source.js';
 
-function canonical({ coefficient, exponent }: Exact): Exact {
+/** The one form of a number. */
+export function ofOneForm({ coefficient, exponent, ...left }: Exact): Exact {
+  nothingElse(left);
   if (coefficient === 0n) {
     return { coefficient: 0n, exponent: 0n };
   }
@@ -24,7 +27,7 @@ function canonical({ coefficient, exponent }: Exact): Exact {
 
 /** An exact number from its coefficient and its power of ten. */
 export function exact(coefficient: bigint, exponent = 0n): Exact {
-  return canonical({ coefficient, exponent });
+  return ofOneForm({ coefficient, exponent });
 }
 
 /**
@@ -33,13 +36,13 @@ export function exact(coefficient: bigint, exponent = 0n): Exact {
  * indistinguishable from it once parsed.
  */
 export function exactOfDouble(value: number): Exact {
-  return canonical(decimalOfDouble(value));
+  return ofOneForm(decimalOfDouble(value));
 }
 
 /** The exact number a text is, by the grammar of a JSON number. */
 export function exactOfText(text: string): Result<Exact, DecimalFault> {
   const read = readDecimal(text);
-  return read.ok ? { ok: true, value: canonical(read.value) } : read;
+  return read.ok ? { ok: true, value: ofOneForm(read.value) } : read;
 }
 
 /** The number a finite double is, every digit of it: no double needs more than these. */
@@ -50,7 +53,7 @@ function exactlyOfDouble(value: number): Exact {
     whole *= 2;
     halvings += 1n;
   }
-  return canonical({ coefficient: BigInt(whole) * 5n ** halvings, exponent: -halvings });
+  return ofOneForm({ coefficient: BigInt(whole) * 5n ** halvings, exponent: -halvings });
 }
 
 function isSame(a: Exact, b: Exact): boolean {
@@ -63,10 +66,11 @@ function isSame(a: Exact, b: Exact): boolean {
  * number.
  */
 export function toDouble(value: Exact): Result<number, { readonly nearest: number }> {
-  const nearest = doubleOfDecimal(value);
+  const stated = ofOneForm(value);
+  const nearest = doubleOfDecimal(stated);
   const stands =
     Number.isFinite(nearest) &&
-    (isSame(exactOfDouble(nearest), value) || isSame(exactlyOfDouble(nearest), value));
+    (isSame(exactOfDouble(nearest), stated) || isSame(exactlyOfDouble(nearest), stated));
   return stands ? { ok: true, value: nearest } : { ok: false, error: { nearest } };
 }
 
@@ -107,7 +111,7 @@ export function compare(a: Exact, b: Exact): number {
 }
 
 export function isWhole(value: Exact): boolean {
-  return value.exponent >= 0n;
+  return ofOneForm(value).exponent >= 0n;
 }
 
 /** The remainder of `10 ** power` by a divisor, with no number greater than its square. */
@@ -125,7 +129,9 @@ function powerOfTenModulo(power: bigint, divisor: bigint): bigint {
  * Whether a number is a whole number of steps. Nothing is a multiple of 0. A number whose
  * last digit stands below the step's last digit is none, since neither digit is 0.
  */
-export function isMultipleOf(value: Exact, step: Exact): boolean {
+export function isMultipleOf(number: Exact, divisor: Exact): boolean {
+  const value = ofOneForm(number);
+  const step = ofOneForm(divisor);
   if (step.coefficient === 0n || value.coefficient === 0n) {
     return step.coefficient !== 0n;
   }
@@ -157,6 +163,54 @@ export function constantOf(value: JsonValue): Constant {
     kind: 'object',
     members: new Map(Object.entries(value).map(([key, member]) => [key, constantOf(member)])),
   };
+}
+
+/** Names each field of each kind of stated value, for those here who read them all. */
+function statesNothingElse(constant: Constant): void {
+  switch (constant.kind) {
+    case 'null': {
+      const { kind: _kind, ...left } = constant;
+      nothingElse(left);
+      return;
+    }
+    case 'boolean':
+    case 'number':
+    case 'string': {
+      const { kind: _kind, value: _value, ...left } = constant;
+      nothingElse(left);
+      return;
+    }
+    case 'array': {
+      const { kind: _kind, items: _items, ...left } = constant;
+      nothingElse(left);
+      return;
+    }
+    case 'object': {
+      const { kind: _kind, members: _members, ...left } = constant;
+      nothingElse(left);
+    }
+  }
+}
+
+/** A stated value whose every number is of one form. */
+export function constantOfOneForm(constant: Constant): Constant {
+  statesNothingElse(constant);
+  switch (constant.kind) {
+    case 'null':
+    case 'boolean':
+    case 'string':
+      return constant;
+    case 'number':
+      return { ...constant, value: ofOneForm(constant.value) };
+    case 'array':
+      return { ...constant, items: constant.items.map((item) => constantOfOneForm(item)) };
+    case 'object': {
+      const members = [...constant.members].map(
+        ([key, member]) => [key, constantOfOneForm(member)] as const,
+      );
+      return { ...constant, members: new Map(members) };
+    }
+  }
 }
 
 /** A number that no double stands for, and the double nearest it. */
@@ -194,6 +248,7 @@ function jsonMembers(members: ReadonlyMap<string, Constant>): Result<JsonValue, 
  * number in it has no double, and the first such number is the error.
  */
 export function jsonOf(constant: Constant): Result<JsonValue, NoDouble> {
+  statesNothingElse(constant);
   switch (constant.kind) {
     case 'null':
       return { ok: true, value: null };
@@ -234,6 +289,7 @@ function isDouble(stated: Exact, value: number): boolean {
 
 /** Whether a JSON value is the stated value: a number is the double that stands for it. */
 export function isConstant(constant: Constant, value: JsonValue): boolean {
+  statesNothingElse(constant);
   switch (constant.kind) {
     case 'null':
       return value === null;

@@ -37,7 +37,11 @@ import type {
   Shape,
   TemplatePart,
 } from './model.js';
+import { ANY } from './build.js';
 import { positionsOf } from './positions.js';
+import { isNamedEncoding } from './slice/grammar/content-encoding.js';
+import { decidesOfNumber, decidesOfString } from './slice/grammar/format-name.js';
+import { isNamedMethod } from './slice/grammar/method.js';
 import { printMediaType, readMediaType } from './slice/grammar/media-type.js';
 import { readTemplate } from './slice/grammar/path-template.js';
 import type { Documents } from './types/documents.js';
@@ -367,6 +371,8 @@ type Fault =
       readonly address: readonly TemplatePart[];
     }
   | { readonly fault: 'no media type'; readonly range: MediaRange }
+  /** A string holds content of one media type, and not of a range of them. */
+  | { readonly fault: 'content of a range'; readonly range: MediaRange }
   | {
       /** A field says whether its key must be present, and a second list says it again. */
       readonly fault: 'required beside its field';
@@ -392,6 +398,40 @@ type Fault =
       readonly id: DefinitionId;
       readonly key: string;
       readonly on: Deciding;
+    }
+  | {
+      /** A name for an entry of a list of values, and the value is not in the list. */
+      readonly fault: 'names no entry';
+      readonly kind: Kind;
+      readonly id: DefinitionId;
+      readonly name: string;
+    }
+  | {
+      /** A length or a count says how many, and no number below 0 does. */
+      readonly fault: 'count below none';
+      readonly kind: Kind;
+      readonly id: DefinitionId;
+      readonly count: bigint;
+    }
+  | {
+      /** A path has it under the formats' own name for it, or under this token: two values. */
+      readonly fault: 'method by another name';
+      readonly id: DefinitionId;
+      readonly token: string;
+    }
+  | {
+      /** The same of a way to write bytes as text, which the RFCs name. */
+      readonly fault: 'encoding by another name';
+      readonly kind: Kind;
+      readonly id: DefinitionId;
+      readonly token: string;
+    }
+  | {
+      /** The name of a format that decides something of the shape, and is only said of it. */
+      readonly fault: 'format only said';
+      readonly kind: Kind;
+      readonly id: DefinitionId;
+      readonly name: string;
     };
 
 type ChosenTwice = Extract<Fault, { readonly fault: 'chosen twice' }>;
@@ -496,18 +536,55 @@ function serversOfOthers(root: Root): readonly Fault[] {
     .map(({ template, address }) => ({ fault: 'template of another server', template, address }));
 }
 
-/** The media types, of a content or of what carries a value, whose parts no text has. */
+type Saying = Extract<Shape, { readonly kind: 'said' }>;
+
+function isSaid(value: object): value is Saying {
+  return 'kind' in value && value.kind === 'said';
+}
+
+/** Every shape of which something is said, at any depth of a value. */
+function sayingsIn(value: unknown): readonly Saying[] {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+  const own = isSaid(value) ? [value] : [];
+  return [...own, ...membersOf(value).flatMap((member) => sayingsIn(member))];
+}
+
+/** The media types said of what strings hold, at any depth of a value. */
+function typesOfContentIn(value: unknown): readonly MediaRange[] {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+  const type = isSaid(value) ? value.said.content?.media?.type : undefined;
+  return [
+    ...(type === undefined ? [] : [type]),
+    ...membersOf(value).flatMap((member) => typesOfContentIn(member)),
+  ];
+}
+
+function contentsOfRanges({ definitions }: Root): readonly Fault[] {
+  return typesOfContentIn(definitions)
+    .filter(({ type, subtype }) => type === '*' || subtype === '*')
+    .map((range) => ({ fault: 'content of a range', range }));
+}
+
+/** Whether no text has the parts of a media type. */
+function isOfNoText(range: MediaRange): boolean {
+  const read = readMediaType(printMediaType(range));
+  return !read.ok || !isDeepStrictEqual(read.value, range);
+}
+
+/** The media types, of a content, of what carries a value or of a string, whose parts no text has. */
 function rangesOfNothing({ definitions }: Root): readonly Fault[] {
   const { body, response, parameter, header } = definitions;
   const carried = [...parameter, ...header].map(({ is }) => is.carried);
   return [
     ...[...body, ...response].flatMap(({ is }) => is.content),
     ...carried.filter((one) => one.by === 'media'),
+    ...typesOfContentIn(definitions).map((range) => ({ range })),
   ]
-    .filter(({ range }) => {
-      const read = readMediaType(printMediaType(range));
-      return !read.ok || !isDeepStrictEqual(read.value, range);
-    })
+    .filter(({ range }) => isOfNoText(range))
     .map(({ range }) => ({ fault: 'no media type', range }));
 }
 
@@ -515,29 +592,120 @@ function isByKind(value: object): value is { readonly kinds: ByKind } {
   return 'kinds' in value && 'kind' in value && value.kind === 'by-kind';
 }
 
-/** The keys that an object says twice must be present, at any depth of a value. */
-function requiredTwiceIn(value: unknown): readonly string[] {
+/** All that is said by kind, at any depth of a value. */
+function kindsIn(value: unknown): readonly ByKind[] {
   if (typeof value !== 'object' || value === null) {
     return [];
   }
-  const part = isByKind(value) ? value.kinds.object : undefined;
-  const own =
-    part === undefined || part === 'any'
-      ? []
-      : [...(part.required ?? [])].filter((key) => part.fields?.has(key) === true);
-  return [...own, ...membersOf(value).flatMap((member) => requiredTwiceIn(member))];
+  const own = isByKind(value) ? [value.kinds] : [];
+  return [...own, ...membersOf(value).flatMap((member) => kindsIn(member))];
 }
 
-function requiredTwice({ definitions }: Root): readonly Fault[] {
+/** The keys that an object says twice must be present. */
+function requiredTwice({ object: part }: ByKind): readonly string[] {
+  return part === undefined || part === 'any'
+    ? []
+    : [...(part.required ?? [])].filter((key) => part.fields?.has(key) === true);
+}
+
+/** Every count of characters, items or keys that is below 0. */
+function belowNone({ string, array, object }: ByKind): readonly bigint[] {
+  const ranges = [
+    ...(string === undefined || string === 'any' ? [] : [string.length]),
+    ...(array === undefined || array === 'any' ? [] : [array.length, array.contains]),
+    ...(object === undefined || object === 'any' ? [] : [object.count]),
+  ];
+  return ranges
+    .flatMap((range) => [range?.least, range?.most])
+    .filter((count) => count !== undefined)
+    .filter((count) => count < 0n);
+}
+
+/** The faults of what is said by kind, anywhere in a definition. */
+function faultsByKind({ definitions }: Root): readonly Fault[] {
   return Object.values(KINDS).flatMap((kind) =>
-    definitions[kind].flatMap(({ id, is }) =>
-      distinct(requiredTwiceIn(is)).map((key) => ({
-        fault: 'required beside its field' as const,
-        kind,
-        id,
-        key,
-      })),
+    definitions[kind].flatMap(({ id, is }): readonly Fault[] => {
+      const said = kindsIn(is);
+      return [
+        ...distinct(said.flatMap(requiredTwice)).map((key) => ({
+          fault: 'required beside its field' as const,
+          kind,
+          id,
+          key,
+        })),
+        ...distinct(said.flatMap(belowNone)).map((count) => ({
+          fault: 'count below none' as const,
+          kind,
+          id,
+          count,
+        })),
+      ];
+    }),
+  );
+}
+
+/** The methods a path holds as tokens of their own that the formats name. */
+function methodsByOtherNames({ definitions }: Root): readonly Fault[] {
+  return definitions['path-item'].flatMap(({ id, is }) =>
+    is.operations.flatMap(({ method }) =>
+      method.method === 'other' && isNamedMethod(method.token)
+        ? [{ fault: 'method by another name' as const, id, token: method.token }]
+        : [],
     ),
+  );
+}
+
+/** What is said of a content's encoding under a token of its own that the RFCs name. */
+function encodingByAnotherName({ said }: Saying): readonly string[] {
+  const written = said.content?.written;
+  return written?.encoding === 'other' && isNamedEncoding(written.token) ? [written.token] : [];
+}
+
+/** What a shape says by kind, under what is said of it and a value for its absence. */
+function kindsUnder(shape: Shape): ByKind {
+  if (shape.kind === 'said' || shape.kind === 'absent-becomes') {
+    return kindsUnder(shape.of);
+  }
+  if (shape.kind === 'every') {
+    return ANY;
+  }
+  return shape.kind === 'by-kind' ? shape.kinds : {};
+}
+
+/**
+ * The name of a format that decides something of a kind of value the shape accepts. It is then
+ * held by that kind. One that is for another kind is in its place, and so is one said of a
+ * shape that does not say its values by kind.
+ */
+function formatOnlySaid({ said: { format }, of }: Saying): readonly string[] {
+  const { string, number } = kindsUnder(of);
+  return format !== undefined &&
+    ((string !== undefined && decidesOfString(format)) ||
+      (number !== undefined && decidesOfNumber(format)))
+    ? [format]
+    : [];
+}
+
+/** The faults of what is said of shapes, anywhere in a definition. */
+function faultsOfWords({ definitions }: Root): readonly Fault[] {
+  return Object.values(KINDS).flatMap((kind) =>
+    definitions[kind].flatMap(({ id, is }): readonly Fault[] => {
+      const sayings = sayingsIn(is);
+      return [
+        ...distinct(sayings.flatMap(encodingByAnotherName)).map((token) => ({
+          fault: 'encoding by another name' as const,
+          kind,
+          id,
+          token,
+        })),
+        ...distinct(sayings.flatMap(formatOnlySaid)).map((name) => ({
+          fault: 'format only said' as const,
+          kind,
+          id,
+          name,
+        })),
+      ];
+    }),
   );
 }
 
@@ -626,6 +794,39 @@ function chosenTwice({ definitions }: Root): readonly Fault[] {
   );
 }
 
+/** The names given to values that the shape they are said of does not list, at any depth. */
+function namesOfNothingIn(value: unknown): readonly string[] {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+  const own = isSaid(value) ? namesOfNothing(value) : [];
+  return [...own, ...membersOf(value).flatMap((member) => namesOfNothingIn(member))];
+}
+
+function namesOfNothing({
+  said,
+  of,
+}: Extract<Shape, { readonly kind: 'said' }>): readonly string[] {
+  const shape = of.kind === 'absent-becomes' ? of.of : of;
+  const listed = shape.kind === 'values' ? shape.values : [];
+  return [...(said.entryNames ?? [])]
+    .filter(([, named]) => !listed.some((one) => isDeepStrictEqual(one, named)))
+    .map(([name]) => name);
+}
+
+function entriesNotListed({ definitions }: Root): readonly Fault[] {
+  return Object.values(KINDS).flatMap((kind) =>
+    definitions[kind].flatMap(({ id, is }) =>
+      distinct(namesOfNothingIn(is)).map((name) => ({
+        fault: 'names no entry' as const,
+        kind,
+        id,
+        name,
+      })),
+    ),
+  );
+}
+
 function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
   const read = readTemplate(template);
   return read.ok && isDeepStrictEqual(read.value.path, parts);
@@ -645,11 +846,15 @@ export function faultsIn(root: Root): readonly Fault[] {
     ...templatesOfOthers(root),
     ...serversOfOthers(root),
     ...rangesOfNothing(root),
-    ...requiredTwice(root),
+    ...contentsOfRanges(root),
+    ...faultsByKind(root),
+    ...methodsByOtherNames(root),
+    ...faultsOfWords(root),
     ...nothingBeside(root),
     ...takesItselfIn(root),
     ...fieldsOfNothing(root),
     ...examplesTwice(root),
     ...chosenTwice(root),
+    ...entriesNotListed(root),
   ];
 }

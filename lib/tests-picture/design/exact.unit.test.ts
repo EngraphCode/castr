@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   compare,
   constantOf,
+  exact,
   exactOfDouble,
   exactOfText,
   isConstant,
   isMultipleOf,
+  isWhole,
   jsonOf,
   toDouble,
 } from './exact.js';
@@ -112,6 +114,17 @@ describe('the JSON value a stated value is', () => {
     } as const;
     expect(jsonOf(number)).toEqual({ ok: false, error: { value, nearest } });
     expect(jsonOf(deep)).toEqual({ ok: false, error: { value, nearest } });
+  });
+});
+
+describe('a number in another form than its own', () => {
+  const ten = { coefficient: 100n, exponent: -1n };
+
+  it('is the same number to all that ask', () => {
+    expect(toDouble(ten)).toEqual({ ok: true, value: 10 });
+    expect(isWhole(ten)).toBe(true);
+    expect(isMultipleOf(exact(10n), { coefficient: 50n, exponent: -1n })).toBe(true);
+    expect(isMultipleOf(ten, exact(5n))).toBe(true);
   });
 });
 

@@ -8,6 +8,7 @@
  */
 
 import type { MediaRange } from '../../model.js';
+import { nothingElse } from '../../nothing-else.js';
 import type { Result } from '../read/source.js';
 
 import { Cursor } from './cursor.js';
@@ -159,7 +160,8 @@ function printValue(value: string): string {
  * The text of a media type or a range of them, which reads as the same parts. Parts that no
  * text reads as, which only an edit can make, are found by `faultsIn`.
  */
-export function printMediaType({ type, subtype, parameters }: MediaRange): string {
+export function printMediaType({ type, subtype, parameters, ...left }: MediaRange): string {
+  nothingElse(left);
   let text = `${type}/${subtype}`;
   for (const [name, value] of parameters) {
     text += `;${name}=${printValue(value)}`;

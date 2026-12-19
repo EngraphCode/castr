@@ -11,6 +11,8 @@ export type Coverage =
   | { readonly held: readonly string[] }
   /** Held by these elements, but not all of it: what is missing is not yet held. */
   | { readonly held: readonly string[]; readonly owed: string }
+  /** Held by these elements, but not all of it: the rest is outside, by this clause. */
+  | { readonly held: readonly string[]; readonly refused: string }
   /** Decides how a document is read. The model holds what was read, not this. */
   | { readonly reading: string }
   /** Outside the model, by this clause of the specification. */

@@ -6,6 +6,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Shape } from './model.js';
+import { nothingElse } from './nothing-else.js';
 
 type Said = Extract<Shape, { readonly kind: 'said' }>['said'];
 type XmlNode = NonNullable<Said['asXml']>['node'];
@@ -28,6 +29,7 @@ function nodeUnsaid(shape: Shape): XmlNode {
       return array !== undefined && Object.keys(others).length === 0 ? NO_NODE : ELEMENT;
     }
     case 'absent-becomes':
+    case 'tested':
     case 'said':
       return nodeUnsaid(shape.of);
     case 'rest-of':
@@ -44,6 +46,7 @@ function nodeUnsaid(shape: Shape): XmlNode {
     case 'one':
     case 'first':
     case 'by-key':
+    case 'template':
     case 'not':
     case 'when':
       return ELEMENT;
@@ -53,8 +56,12 @@ function nodeUnsaid(shape: Shape): XmlNode {
 /** What is said of a shape, without a node that is the one it has unsaid. */
 export function withoutUnsaidNode(said: Said, of: Shape): Said {
   const { asXml, ...others } = said;
-  const isUnsaid = asXml?.extensions.size === 0 && isDeepStrictEqual(asXml.node, nodeUnsaid(of));
-  return isUnsaid ? others : said;
+  if (asXml === undefined) {
+    return said;
+  }
+  const { node, extensions, ...left } = asXml;
+  nothingElse(left);
+  return extensions.size === 0 && isDeepStrictEqual(node, nodeUnsaid(of)) ? others : said;
 }
 
 /** Whether a shape says what it is in XML. What it says is of it alone, not of what holds it. */

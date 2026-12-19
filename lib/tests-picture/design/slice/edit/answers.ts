@@ -15,8 +15,9 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { object } from '../../build.js';
-import type { Field, ObjectPart, Shape, Step } from '../../model.js';
+import type { Field, ObjectPart, Piece, Shape, Step } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
+import { resolvedIn } from '../../shapes.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Root } from '../../root.js';
 import { lookIn } from '../look.js';
@@ -57,21 +58,30 @@ function innerOfBranch(shape: Shape, index: number): Inner {
 function innerOf(shape: Shape): readonly Inner[] {
   switch (shape.kind) {
     case 'every':
-    case 'none':
-    case 'values':
-    case 'reference':
-    case 'reference-in-scope':
+    case 'none': {
+      const { kind: _kind, ...left } = shape;
+      nothingElse(left);
       return [];
+    }
+    case 'values': {
+      const { kind: _kind, values: _values, ...left } = shape;
+      nothingElse(left);
+      return [];
+    }
+    case 'reference': {
+      const { kind: _kind, edge: _edge, ...left } = shape;
+      nothingElse(left);
+      return [];
+    }
+    case 'reference-in-scope': {
+      const { kind: _kind, anchor: _anchor, edge: _edge, ...left } = shape;
+      nothingElse(left);
+      return [];
+    }
     case 'by-kind': {
-      const {
-        object: part,
-        array,
-        null: _n,
-        boolean: _b,
-        number: _d,
-        string: _s,
-        ...left
-      } = shape.kinds;
+      const { kind: _kind, kinds, ...others } = shape;
+      nothingElse(others);
+      const { object: part, array, null: _n, boolean: _b, number: _d, string: _s, ...left } = kinds;
       nothingElse(left);
       return [
         ...(part === undefined || part === 'any' ? [] : innerOfObject(part)),
@@ -99,22 +109,47 @@ function innerOf(shape: Shape): readonly Inner[] {
         return { ...innerOfBranch(inner, index), use: 'a property of a choice decided by a key' };
       });
     }
-    case 'said':
-      return [{ shape: shape.of, steps: [] }];
-    case 'absent-becomes':
-      return [{ shape: shape.of, steps: [], use: 'a property of what has a default' }];
-    case 'not':
-      return [{ shape: shape.of, steps: [{ step: 'negated' }], use: 'a property of a negation' }];
-    case 'when':
+    case 'template': {
+      const { kind: _kind, pieces, ...left } = shape;
+      nothingElse(left);
+      return pieces.flatMap(innerOfPiece);
+    }
+    case 'tested': {
+      const { kind: _kind, of, by, ...left } = shape;
+      nothingElse(left);
       return [
-        { shape: shape.test, steps: [{ step: 'test' }], use: 'a property of a condition' },
-        ...(shape.then ? [{ shape: shape.then, steps: [{ step: 'then' } as const] }] : []),
-        ...(shape.otherwise
-          ? [{ shape: shape.otherwise, steps: [{ step: 'otherwise' } as const] }]
-          : []),
+        { shape: of, steps: [] },
+        { shape: by, steps: [{ step: 'test' }], use: 'a property of a test' },
       ];
+    }
+    case 'said': {
+      // The shape of a string's content is said and decides nothing, so an edit of it changes no answer.
+      const { kind: _kind, said: _said, of, ...left } = shape;
+      nothingElse(left);
+      return [{ shape: of, steps: [] }];
+    }
+    case 'absent-becomes': {
+      const { kind: _kind, of, value: _value, checked: _checked, ...left } = shape;
+      nothingElse(left);
+      return [{ shape: of, steps: [], use: 'a property of what has a default' }];
+    }
+    case 'not': {
+      const { kind: _kind, of, ...left } = shape;
+      nothingElse(left);
+      return [{ shape: of, steps: [{ step: 'negated' }], use: 'a property of a negation' }];
+    }
+    case 'when': {
+      const { kind: _kind, test, then, otherwise, ...left } = shape;
+      nothingElse(left);
+      return [
+        { shape: test, steps: [{ step: 'test' }], use: 'a property of a condition' },
+        ...(then ? [{ shape: then, steps: [{ step: 'then' } as const] }] : []),
+        ...(otherwise ? [{ shape: otherwise, steps: [{ step: 'otherwise' } as const] }] : []),
+      ];
+    }
     case 'rest-of': {
-      const { over, keys, items } = shape;
+      const { kind: _kind, over, keys, items, ...left } = shape;
+      nothingElse(left);
       return [over, keys, items].flatMap((one) =>
         one === undefined || one === 'dropped'
           ? []
@@ -122,6 +157,15 @@ function innerOf(shape: Shape): readonly Inner[] {
       );
     }
   }
+}
+
+function innerOfPiece(piece: Piece, index: number): readonly Inner[] {
+  if (piece.piece === 'text') {
+    return [];
+  }
+  const { piece: _piece, shape, presence: _presence, ...left } = piece;
+  nothingElse(left);
+  return [{ shape, steps: [{ step: 'position', index }], use: 'a property of a piece of a text' }];
 }
 
 function innerOfField(name: string, field: Field): Inner {
@@ -135,8 +179,12 @@ function innerOfObject(part: ObjectPart): readonly Inner[] {
   nothingElse(left);
   return [
     ...[...(fields ?? [])].map(([name, field]) => innerOfField(name, field)),
-    ...(patterns ?? []).map(({ shape }) => ({ shape, steps: [] })),
-    ...(names ? [{ shape: names, steps: [] }] : []),
+    ...(patterns ?? []).map((one, index): Inner => {
+      const { pattern: _pattern, shape, ...others } = one;
+      nothingElse(others);
+      return { shape, steps: [{ step: 'pattern', index }] };
+    }),
+    ...(names ? [{ shape: names, steps: [{ step: 'names' } as const] }] : []),
     ...(typeof rest === 'object' ? [{ shape: rest, steps: [{ step: 'rest' } as const] }] : []),
   ];
 }
@@ -155,10 +203,14 @@ function innerOfArray(part: ArrayPart): readonly Inner[] {
       steps: [{ step: 'position', index }],
     })),
     ...(after === 'unstated' ? [] : [{ shape: after, steps: [{ step: 'after' } as const] }]),
-    ...(contains
-      ? [{ shape: contains.shape, steps: [], use: 'a property of items that are counted' }]
-      : []),
+    ...(contains ? [innerOfCounted(contains)] : []),
   ];
+}
+
+function innerOfCounted(contains: NonNullable<ArrayPart['contains']>): Inner {
+  const { shape, least: _least, most: _most, ...left } = contains;
+  nothingElse(left);
+  return { shape, steps: [{ step: 'contains' }], use: 'a property of items that are counted' };
 }
 
 /** One look through a document that has been edited. */
@@ -183,10 +235,11 @@ class Answers {
   }
 
   #targetOf(shape: Shape): Defined<'shape'> | undefined {
-    return (shape.kind === 'reference' || shape.kind === 'reference-in-scope') &&
-      shape.edge.target.state === 'resolved'
-      ? definitionAt(this.#addition.after, 'shape', shape.edge.target.to)
-      : undefined;
+    if (shape.kind !== 'reference' && shape.kind !== 'reference-in-scope') {
+      return undefined;
+    }
+    const to = resolvedIn(shape.edge.target);
+    return to && definitionAt(this.#addition.after, 'shape', to);
   }
 
   #hasPart(shape: Shape): boolean {
@@ -304,6 +357,7 @@ class Answers {
   #seenAlike(shape: Shape): boolean {
     switch (shape.kind) {
       case 'none':
+      case 'template':
         return true;
       case 'values':
         return shape.values.every(({ kind }) => kind !== 'object' && kind !== 'array');
@@ -333,6 +387,7 @@ class Answers {
       }
       case 'every':
       case 'by-key':
+      case 'tested':
       case 'not':
       case 'when':
       case 'reference-in-scope':

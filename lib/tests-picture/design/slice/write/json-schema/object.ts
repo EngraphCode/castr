@@ -58,7 +58,7 @@ function writeRest(rest: ObjectPart['rest'], at: ModelPlace, scope: Scope): Writ
 function writeNames(names: Shape | undefined, at: ModelPlace, scope: Scope): Written<JsonSchema> {
   return names === undefined
     ? { ok: true, value: {} }
-    : mapped(scope.writeWithin(names, within(at, { step: 'test' })), (schema) => ({
+    : mapped(scope.writeWithin(names, within(at, { step: 'names' })), (schema) => ({
         propertyNames: schema,
       }));
 }

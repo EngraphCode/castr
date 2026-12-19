@@ -19,6 +19,24 @@ export const ROOT_REASONS: Reasons = {
       grammar: ANCHOR,
     },
     'Fault[chosen twice].key': { why: 'data', what: 'the key of an object that decides a choice' },
+    'Fault[names no entry].name': {
+      why: 'data',
+      what: 'what a program calls a value that its list does not hold',
+    },
+    'Fault[method by another name].token': {
+      why: 'grammar',
+      what: 'the token of a method the formats name',
+      grammar: HTTP_TOKEN,
+    },
+    'Fault[encoding by another name].token': {
+      why: 'grammar',
+      what: 'the token of an encoding the RFCs name',
+      grammar: 'RFC 2045 section 6.1',
+    },
+    'Fault[format only said].name': {
+      why: 'data',
+      what: 'the name of a format that decides something of the shape it is said of',
+    },
     'Fault[required beside its field].key': {
       why: 'data',
       what: 'the name of a key that an object says twice must be present',
@@ -58,6 +76,8 @@ export const ROOT_REASONS: Reasons = {
   asks: [
     'Defined.aliases',
     'Fault[anchor of nothing].anchor',
+    'Fault[encoding by another name].token',
+    'Fault[method by another name].token',
     'Fault[template of another path].template',
     'Fault[template of another server].template',
     'RootEncoding.headers',

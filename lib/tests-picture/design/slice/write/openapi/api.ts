@@ -6,6 +6,7 @@
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
+import { resolvedIn } from '../../../shapes.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, RootApi, RootOperation, UseOf } from '../../../root.js';
 
@@ -111,9 +112,12 @@ export function writeTagUsed(
   tag: RootOperation['tags'][number],
   operation: DefinitionId,
 ): JsonValue {
-  return tag.target.state === 'undeclared'
-    ? tag.target.name
-    : nameAt(writing, 'tag', tag, operation);
+  if (tag.target.state !== 'undeclared') {
+    return nameAt(writing, 'tag', tag, operation);
+  }
+  const { state: _state, name, ...left } = tag.target;
+  nothingElse(left);
+  return name;
 }
 
 /** The name of a scheme or a tag that the document holds. */
@@ -125,8 +129,8 @@ function nameAt<K extends 'scheme' | 'tag'>(
 ): string {
   const { kind: _kind, target, ...left } = edge;
   nothingElse(left);
-  const found =
-    target.state === 'resolved' ? definitionAt(writing.root, kind, target.to) : undefined;
+  const to = resolvedIn(target);
+  const found = to && definitionAt(writing.root, kind, to);
   const name = found && sharedName(found.id);
   if (name === undefined) {
     writing.owed(placeOf(from), 'a name of nothing', kind);
@@ -156,7 +160,7 @@ function nameIn(step: Step | undefined): string | undefined {
 
 function writeTag(writing: Writing, use: UseOf<'tag'>, api: DefinitionId): JsonValue {
   const { target } = use.edge;
-  const step = target.state === 'resolved' ? target.to.place : [];
+  const step = resolvedIn(target)?.place ?? [];
   const found = writing.part('tag', use, api, ...step);
   if (found === undefined) {
     return null;

@@ -8,8 +8,9 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { ByKey, ByKind, Constant, Field, ObjectPart, Shape } from '../model.js';
+import type { ByKey, ByKind, Constant, Field, ObjectPart, Shape, Tested } from '../model.js';
 import { nothingElse } from '../nothing-else.js';
+import { resolvedIn } from '../shapes.js';
 
 import { Answers } from './certain.js';
 import type { Question } from './certain.js';
@@ -57,15 +58,18 @@ class Asked {
         return undefined;
       }
       met.add(shape);
-      shape = shape.kind === 'said' ? shape.of : this.#target(shape);
+      shape = shape.kind === 'said' ? saidOf(shape) : this.#target(shape);
     }
     return shape;
   }
 
-  #target({ edge }: Extract<Shape, { readonly kind: 'reference' }>): Shape | undefined {
+  #target(shape: Extract<Shape, { readonly kind: 'reference' }>): Shape | undefined {
+    const { kind: _kind, edge, ...others } = shape;
     const { target, ...left } = edge;
+    nothingElse(others);
     nothingElse(left);
-    return target.state === 'resolved' ? this.#look(target.to) : undefined;
+    const to = resolvedIn(target);
+    return to && this.#look(to);
   }
 
   accountsForKeys(shape: Shape, unstated: boolean): Question {
@@ -114,6 +118,27 @@ function askedBy(look: Look): Asked {
   return asked;
 }
 
+/** The shape something is said of. What is said of it refuses no value and names no key. */
+function saidOf(shape: Extract<Shape, { readonly kind: 'said' }>): Shape {
+  const { kind: _kind, said: _said, of, ...left } = shape;
+  nothingElse(left);
+  return of;
+}
+
+/** The kinds of value a shape by kind speaks of. */
+function kindsIn(shape: Extract<Shape, { readonly kind: 'by-kind' }>): ByKind {
+  const { kind: _kind, kinds, ...left } = shape;
+  nothingElse(left);
+  return kinds;
+}
+
+/** The values a shape lists. */
+function valuesIn(shape: Extract<Shape, { readonly kind: 'values' }>): readonly Constant[] {
+  const { kind: _kind, values, ...left } = shape;
+  nothingElse(left);
+  return values;
+}
+
 /** The branches of a choice. */
 function branchesOf(choice: Choice): Choice['of'] {
   const { kind: _kind, of, ...left } = choice;
@@ -130,6 +155,13 @@ function keyedBranchesOf(choice: ByKey): readonly Shape[] {
     nothingElse(others);
     return shape;
   });
+}
+
+/** The shape whose values are tested again. The test only refuses, and accounts for no key. */
+function testedIn(shape: Tested): Shape {
+  const { kind: _kind, of, by: _by, ...left } = shape;
+  nothingElse(left);
+  return of;
 }
 
 /** The branches that must all accept. How they share unknown keys makes no answer here a yes. */
@@ -158,11 +190,21 @@ export function accountsForKeys(shape: Shape, look: Look, unstated: boolean): bo
 
 function accounts(is: Shape, unstated: boolean, branch: (one: Shape) => boolean): boolean {
   switch (is.kind) {
-    case 'none':
-    case 'values':
+    case 'template': {
+      // What it accepts is a text, and no object is one.
+      const { kind: _kind, pieces: _pieces, ...left } = is;
+      nothingElse(left);
       return true;
+    }
+    case 'none': {
+      const { kind: _kind, ...left } = is;
+      nothingElse(left);
+      return true;
+    }
+    case 'values':
+      return valuesIn(is).length > 0;
     case 'by-kind':
-      return partAccounts(objectIn(is.kinds), unstated);
+      return partAccounts(objectIn(kindsIn(is)), unstated);
     case 'all':
       return partsOf(is).some(branch);
     case 'some':
@@ -170,6 +212,8 @@ function accounts(is: Shape, unstated: boolean, branch: (one: Shape) => boolean)
       return branchesOf(is).every(branch);
     case 'by-key':
       return keyedBranchesOf(is).every(branch);
+    case 'tested':
+      return branch(testedIn(is));
     // Not seen to: a key may be let through that none of these names.
     case 'every':
     case 'first':
@@ -207,13 +251,13 @@ function apart(left: Shape, right: Shape, areApart: Apart): boolean {
     return byBranch;
   }
   if (left.kind === 'values') {
-    return left.values.every((value) => refuses(right, value));
+    return valuesIn(left).every((value) => refuses(right, value));
   }
   if (right.kind === 'values') {
-    return right.values.every((value) => refuses(left, value));
+    return valuesIn(right).every((value) => refuses(left, value));
   }
   return left.kind === 'by-kind' && right.kind === 'by-kind'
-    ? kindsApart(left.kinds, right.kinds, areApart)
+    ? kindsApart(kindsIn(left), kindsIn(right), areApart)
     : false;
 }
 
@@ -226,6 +270,8 @@ function branchesApart(shape: Shape, other: Shape, areApart: Apart): boolean | u
       return branchesOf(shape).every(isApart);
     case 'by-key':
       return keyedBranchesOf(shape).every(isApart);
+    case 'tested':
+      return isApart(testedIn(shape));
     case 'all':
       return partsOf(shape).some(isApart);
     case 'every':
@@ -233,6 +279,7 @@ function branchesApart(shape: Shape, other: Shape, areApart: Apart): boolean | u
     case 'by-kind':
     case 'values':
     case 'first':
+    case 'template':
     case 'not':
     case 'when':
     case 'reference':
@@ -247,9 +294,9 @@ function branchesApart(shape: Shape, other: Shape, areApart: Apart): boolean | u
 /** Whether a shape is seen to refuse a value, by its list of values or the value's kind. */
 function refuses(shape: Shape, value: Constant): boolean {
   if (shape.kind === 'values') {
-    return !shape.values.some((one) => isDeepStrictEqual(one, value));
+    return !valuesIn(shape).some((one) => isDeepStrictEqual(one, value));
   }
-  return shape.kind === 'by-kind' && shape.kinds[value.kind] === undefined;
+  return shape.kind === 'by-kind' && kindsIn(shape)[value.kind] === undefined;
 }
 
 function kindsApart(one: ByKind, other: ByKind, areApart: Apart): boolean {
@@ -316,7 +363,7 @@ function keysOf(shape: Shape, look: Look): Keys | undefined {
   if (is?.kind !== 'by-kind') {
     return undefined;
   }
-  const object = objectIn(is.kinds);
+  const object = objectIn(kindsIn(is));
   if (object === undefined) {
     return { names: new Set(), stated: true };
   }

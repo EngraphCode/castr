@@ -8,6 +8,7 @@
 
 import type { DefinitionId, Shape } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
+import { resolvedIn } from '../../shapes.js';
 import { definitionAt } from '../../root.js';
 import type { Defined, Kind, Root, RootCarried, RootContent, UseOf } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
@@ -335,7 +336,8 @@ export class RegistryWriter<T> {
     const { kind: _kind, target, ...left } = edge;
     nothingElse(unused);
     nothingElse(left);
-    return target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
+    const to = resolvedIn(target);
+    return to && definitionAt(this.#root, kind, to);
   }
 
   #part<K extends Opened>(kind: K, use: UseOf<K>, at: ModelPlace): Written<Defined<K>> {

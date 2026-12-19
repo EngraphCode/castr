@@ -14,6 +14,7 @@ import { isJsonValue } from '../../../../refusals/judge.js';
 import { DOCUMENT } from '../../../build.js';
 import type { TemplatePart } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
+import { resolvedIn } from '../../../shapes.js';
 import { definitionAt } from '../../../root.js';
 import type {
   Defined,
@@ -25,6 +26,7 @@ import type {
   UseOf,
 } from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
+import { printMethod } from '../../grammar/method.js';
 import { printStatus } from '../../grammar/status.js';
 import {
   isIgnoredOfResponse,
@@ -172,7 +174,29 @@ class EndpointWriter {
   }
 
   write(): Written<readonly Endpoint[]> {
-    const { paths = [], webhooks } = this.#api;
+    const {
+      paths = [],
+      webhooks,
+      // Each endpoint has these from the API where it states none of its own.
+      servers: _servers,
+      security: _security,
+      // Said for a person to read.
+      title: _title,
+      version: _version,
+      summary: _summary,
+      description: _description,
+      terms: _terms,
+      contact: _contact,
+      licence: _licence,
+      more: _more,
+      tags: _tags,
+      extensions: _extensions,
+      informationExtensions: _ofInformation,
+      pathsExtensions: _ofPaths,
+      componentsExtensions: _ofComponents,
+      ...left
+    } = this.#api;
+    nothingElse(left);
     const refused = [
       ...refusedDocuments(this.#root),
       ...[...webhooks.keys()].map((name) => notYetBuilt(THE_DOCUMENT, 'webhooks', name)),
@@ -187,8 +211,8 @@ class EndpointWriter {
     const { kind: _kind, target, ...left } = edge;
     nothingElse(unused);
     nothingElse(left);
-    const found =
-      target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
+    const to = resolvedIn(target);
+    const found = to && definitionAt(this.#root, kind, to);
     return found === undefined
       ? notYetBuilt(from, 'references', 'the document does not hold the target')
       : mapped(allOf(refusedFacts(kind, found.is, PARTS[kind], placeOf(found))), () => found);
@@ -204,7 +228,8 @@ class EndpointWriter {
     );
   }
 
-  #path({ template, path, item }: RootPath): Written<readonly Endpoint[]> {
+  #path({ template, path, item, ...others }: RootPath): Written<readonly Endpoint[]> {
+    nothingElse(others);
     const used = this.#used('path-item', item, THE_DOCUMENT);
     if (!used.ok) {
       return used;
@@ -217,7 +242,7 @@ class EndpointWriter {
         shared,
         this.#operation(operation, used.value),
         (given, { parameters, ...rest }): Endpoint => ({
-          method: method.method === 'other' ? method.token : method.method,
+          method: printMethod(method),
           path: template,
           parts: path,
           ...rest,

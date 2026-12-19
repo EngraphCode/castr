@@ -9,6 +9,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Shape, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
+import { resolvedIn } from '../../../shapes.js';
 import type { Nothing } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Kind, Root, UseOf } from '../../../root.js';
@@ -91,8 +92,8 @@ export class Writing {
     this.others(at, 'a use of a part', { instead }, unused);
     const { kind: _kind, target, ...left } = edge;
     nothingElse(left);
-    const found =
-      target.state === 'resolved' ? definitionAt(this.root, kind, target.to) : undefined;
+    const to = resolvedIn(target);
+    const found = to && definitionAt(this.root, kind, to);
     const here = { ...holder, place: [...holder.place, ...steps] };
     if (found === undefined || !isDeepStrictEqual(found.id, here)) {
       this.owed(at, 'a part that stands elsewhere', kind);

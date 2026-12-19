@@ -8,6 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { DefinitionId, Method } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
+import { resolvedIn } from '../../shapes.js';
 import { danglingEdges, definitionAt, faultsIn } from '../../root.js';
 import type { Dangling, Defined, Definitions, EdgeTo, Kind, Root, UseOf } from '../../root.js';
 import type { ModelPlace } from '../write/refusal.js';
@@ -30,7 +31,8 @@ export function targetOf<K extends Kind>(root: Root, use: UseOf<K>): Defined<K> 
   const { kind, target, ...left }: EdgeTo<K> = edge;
   nothingElse(unused);
   nothingElse(left);
-  return target.state === 'resolved' ? definitionAt(root, kind, target.to) : undefined;
+  const to = resolvedIn(target);
+  return to && definitionAt(root, kind, to);
 }
 
 export function operationsOf(root: Root): readonly AtPath[] {

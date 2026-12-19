@@ -65,9 +65,7 @@ describe('a construct the model cannot show', () => {
   if (body === undefined) {
     throw new Error('the document has a body');
   }
-  const unsettled = [
-    { of: body.id, status: 'left to its reader', construct: 'one value read as two kinds' },
-  ] as const;
+  const unsettled = [{ of: body.id, construct: 'one value read as two kinds' }] as const;
   const recorded: Root = { ...root, record: { ...root.record, unsettled } };
 
   it('is recorded, and leaves the record with the operation it was in', () => {
