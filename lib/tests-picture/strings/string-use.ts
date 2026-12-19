@@ -302,13 +302,8 @@ function conversionUse(call: CallExpression): Found | undefined {
   return makes ? { kind: 'S', name: called, wider: true } : undefined;
 }
 
-/** A method call is at most one use: the first of these that it is. */
-function methodUse(call: CallExpression, checker: TypeChecker): Found | undefined {
-  if (!isPropertyAccessExpression(call.expression)) {
-    return undefined;
-  }
-  const { expression: of } = call.expression;
-  const name = call.expression.name.text;
+/** The methods that their own name, or `JSON` before it, is enough to know. */
+function namedMethodUse(of: Node, name: string): Found | undefined {
   if (name === 'getText' || name === 'getFullText') {
     return { kind: 'G', name };
   }
@@ -317,6 +312,35 @@ function methodUse(call: CallExpression, checker: TypeChecker): Found | undefine
   }
   if (name === 'parse' && of.getText() === 'JSON') {
     return { kind: 'Y', name: 'JSON.parse', wider: true };
+  }
+  return undefined;
+}
+
+/** The methods that make text, and the methods of a string. */
+function textMethodUse(of: Node, name: string, checker: TypeChecker): Found | undefined {
+  if (MAKING_METHODS.has(name) && textIn(of, checker) !== 'all') {
+    return { kind: 'S', name, wider: true };
+  }
+  if (NEUTRAL_METHODS.has(name)) {
+    return undefined;
+  }
+  const kind = CHARACTER_METHODS.has(name) ? 'I' : 'S';
+  if (isString(of, checker)) {
+    return { kind, name };
+  }
+  return isStringMethodOfAny(of, name, checker) ? { kind, name, wider: true } : undefined;
+}
+
+/** A method call is at most one use: the first of these that it is. */
+function methodUse(call: CallExpression, checker: TypeChecker): Found | undefined {
+  if (!isPropertyAccessExpression(call.expression)) {
+    return undefined;
+  }
+  const { expression: of } = call.expression;
+  const name = call.expression.name.text;
+  const named = namedMethodUse(of, name);
+  if (named !== undefined) {
+    return named;
   }
   if (name === 'test' || name === 'exec') {
     return typeNameOf(of, checker).includes('RegExp') ? { kind: 'R', name } : undefined;
@@ -339,17 +363,7 @@ function methodUse(call: CallExpression, checker: TypeChecker): Found | undefine
   if (name === 'addStatements') {
     return { kind: 'M', name };
   }
-  if (MAKING_METHODS.has(name) && textIn(of, checker) !== 'all') {
-    return { kind: 'S', name, wider: true };
-  }
-  if (NEUTRAL_METHODS.has(name)) {
-    return undefined;
-  }
-  const kind = CHARACTER_METHODS.has(name) ? 'I' : 'S';
-  if (isString(of, checker)) {
-    return { kind, name };
-  }
-  return isStringMethodOfAny(of, name, checker) ? { kind, name, wider: true } : undefined;
+  return textMethodUse(of, name, checker);
 }
 
 function isAddition(node: Node): node is BinaryExpression {

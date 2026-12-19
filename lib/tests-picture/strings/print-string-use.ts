@@ -8,6 +8,8 @@
  * `--all` it counts every use it can see, in every TypeScript file but a `.test.ts` one,
  * and prints one total, which is the one to hold at zero.
  *
+ * The directory must lie inside the one the command is run in, links followed.
+ *
  * The compiler options are the project's own: those of the nearest `tsconfig.json`. The
  * whole of that project is loaded, since its other files bring in types that the counted
  * files rely on. A type that is missing changes the count and gives no other sign, so a
@@ -15,8 +17,8 @@
  * checked too, whatever the project says; those of its packages are not.
  */
 
-import { readdirSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { readdirSync, realpathSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import {
@@ -37,6 +39,16 @@ import {
   totalsOf,
   type StringUse,
 } from './string-use.js';
+
+/** The real path of a folder given on the command line, which may not lie outside this one. */
+function folderInside(directory: string): string {
+  const base = realpathSync(process.cwd());
+  const folder = realpathSync(directory);
+  if (!folder.startsWith(base + sep)) {
+    throw new Error(`${folder} is not inside ${base}`);
+  }
+  return folder;
+}
 
 function countedFilesIn(directory: string, all: boolean): string[] {
   return readdirSync(directory, { recursive: true, encoding: 'utf8' })
@@ -113,5 +125,5 @@ if (directory === undefined || others.length > 0) {
   console.error('Say which one directory to count: pnpm strings src');
   process.exitCode = 1;
 } else {
-  console.log(report(resolve(directory), values.all));
+  console.log(report(folderInside(directory), values.all));
 }

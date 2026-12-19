@@ -3,7 +3,7 @@
  */
 
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -81,6 +81,15 @@ describe('the count of string use', { timeout: 30_000 }, () => {
 
   it('refuses an option it does not have', async () => {
     await expect(count('source', '--al')).rejects.toMatchObject({ code: 1 });
+  });
+
+  it('refuses a folder outside the one it is run in, reached through a link too', async () => {
+    const outside = fileURLToPath(new URL('../../..', import.meta.url));
+    await symlink(outside, join(project, 'link'));
+
+    const refused = { code: 1, stderr: expect.stringContaining('is not inside') };
+    await expect(count('../../../..')).rejects.toMatchObject(refused);
+    await expect(count('link')).rejects.toMatchObject(refused);
   });
 
   it('refuses a folder with no source, which would otherwise count as none', async () => {
