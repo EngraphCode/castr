@@ -8,6 +8,7 @@
  */
 
 import type { AtLeastOne, HavingOne } from './at-least-one.js';
+import type { ByKey } from './by-key.js';
 import type { ByKind } from './by-kind.js';
 import type { Constant } from './constant.js';
 import type { Edge } from './edge.js';
@@ -33,6 +34,7 @@ export type Shape =
   | { readonly kind: 'some'; readonly of: AtLeastOne<Shape> }
   | { readonly kind: 'one'; readonly of: AtLeastOne<Shape> }
   | { readonly kind: 'first'; readonly of: AtLeastOne<Shape> }
+  | ByKey
   | { readonly kind: 'not'; readonly of: Shape }
   | {
       readonly kind: 'when';

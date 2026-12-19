@@ -20,6 +20,8 @@ export interface Operation extends Words {
   readonly body?: Use;
   /** Absent where the operation states none, which is not to state an empty list of them. */
   readonly responses?: readonly { readonly on: Status; readonly response: Use }[];
+  /** Those given among the responses. There are none where the operation states none. */
+  readonly responsesExtensions: Extensions;
   readonly callbacks: ReadonlyMap<string, Use>;
   readonly deprecated: boolean;
   /** Absent where the operation says nothing and the API's own applies. */

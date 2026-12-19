@@ -7,6 +7,7 @@ import type { Extensions } from './extensions.js';
 interface Flow {
   readonly scopes: ReadonlyMap<string, string>;
   readonly refresh?: string;
+  readonly extensions: Extensions;
 }
 
 export interface Scheme {
@@ -24,6 +25,8 @@ export interface Scheme {
     | {
         readonly scheme: 'oauth2';
         readonly metadata?: string;
+        /** Those given among the flows, and not on one of them. */
+        readonly flowsExtensions: Extensions;
         readonly implicit?: Flow & { readonly authorise: string };
         readonly password?: Flow & { readonly token: string };
         readonly clientCredentials?: Flow & { readonly token: string };

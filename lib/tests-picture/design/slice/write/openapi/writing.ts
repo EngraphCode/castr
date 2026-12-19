@@ -12,6 +12,7 @@ import { nothingElse } from '../../../nothing-else.js';
 import type { Nothing } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Kind, Root, UseOf } from '../../../root.js';
+import { refusedDocuments } from '../documents.js';
 import { notYetBuilt, refuseOthers, unexpressible } from '../refusal.js';
 import type { ModelPlace, Written, WriterRefusal } from '../refusal.js';
 
@@ -106,6 +107,13 @@ export class Writing {
     this.#written.add(definition);
     const { id, aliases, is: _is, ...left } = definition;
     this.others(placeOf(id), 'a definition', { aliases }, left);
+  }
+
+  /** Refuses what is said of the documents the description is made of. */
+  refuseDocuments(): void {
+    refusedDocuments(this.root).forEach((refused) => {
+      this.#refuse(refused);
+    });
   }
 
   /** Refuses each definition that nothing written has used, so that none is dropped. */

@@ -15,13 +15,19 @@ export interface Api extends Words {
   readonly title: string;
   readonly version: string;
   readonly terms?: string;
-  readonly contact?: { readonly name?: string; readonly url?: string; readonly email?: string };
+  readonly contact?: {
+    readonly name?: string;
+    readonly url?: string;
+    readonly email?: string;
+    readonly extensions: Extensions;
+  };
   readonly licence?: {
     readonly name: string;
     readonly held:
       | { readonly as: 'identifier'; readonly spdx: string }
       | { readonly as: 'url'; readonly url: string }
       | { readonly as: 'unsaid' };
+    readonly extensions: Extensions;
   };
   readonly more?: Link;
   /** Always at least one: a description that names none has one, at `/`. */
@@ -37,4 +43,10 @@ export interface Api extends Words {
   /** Requests the provider may send that answer no call, by name. */
   readonly webhooks: ReadonlyMap<string, Use>;
   readonly extensions: Extensions;
+  /** Those given beside the title and the version, and not on the description as a whole. */
+  readonly informationExtensions: Extensions;
+  /** Those given among the parts a description names. */
+  readonly componentsExtensions: Extensions;
+  /** Those given among the paths. There are none where the description states no paths. */
+  readonly pathsExtensions: Extensions;
 }

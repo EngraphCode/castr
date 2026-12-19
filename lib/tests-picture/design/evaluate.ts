@@ -16,7 +16,9 @@ import { compare, exactOfDouble, isConstant, isMultipleOf, isWhole, jsonOf } fro
 import type {
   ArrayPart,
   Bound,
+  ByKey,
   ByKind,
+  Deciding,
   DefinitionId,
   Edge,
   Exact,
@@ -30,14 +32,26 @@ import type {
   StringPart,
 } from './model.js';
 import { nothingElse } from './nothing-else.js';
-import type { Format } from './types/format.js';
+import { NUMBER_FORMATS } from './number-formats.js';
+import type { Saying } from './shapes.js';
+import { judgeOf } from './string-formats.js';
+import type { NumberFormat } from './types/format.js';
 
 /** A value, or the absence of one at a key, a position or the top. */
 export type Given =
   { readonly present: true; readonly value: JsonValue } | { readonly present: false };
 
-/** What the shapes applied at one place of a value accounted for. */
+/** Something said of a place of a value, by a shape that was applied there and accepted it. */
+export interface Heard {
+  readonly said: Saying['said'];
+  /** The definitions the references followed on the way led to. None is beside the entry. */
+  readonly through: readonly DefinitionId[];
+}
+
+/** What the shapes applied at one place of a value accounted for, and what they say of it. */
 interface Notes {
+  /** The words nearest the entry first. What a shape that refused says is not here. */
+  readonly heard: readonly Heard[];
   readonly keys: ReadonlySet<string>;
   readonly items: ReadonlySet<number>;
   /** Whether an object part in a describing position accepted the value here. */
@@ -55,6 +69,7 @@ interface Context {
   readonly model: Model;
   /** The resources entered, outermost first. */
   readonly scope: readonly ResourceId[];
+  readonly through: readonly DefinitionId[];
   /** False inside a test, where nothing describes the value. */
   readonly describing: boolean;
   /** True for a side of a Zod intersection, until its object part is reached. */
@@ -62,7 +77,13 @@ interface Context {
 }
 
 const REFUSED: Outcome = { accepted: false };
-const NOTHING: Notes = { keys: new Set(), items: new Set(), described: false, below: new Map() };
+const NOTHING: Notes = {
+  heard: [],
+  keys: new Set(),
+  items: new Set(),
+  described: false,
+  below: new Map(),
+};
 const ABSENT: Given = { present: false };
 
 function accept(produced: Given, notes: Notes = NOTHING): Outcome {
@@ -76,6 +97,7 @@ function merge(a: Notes, b: Notes): Notes {
     below.set(at, already === undefined ? notes : merge(already, notes));
   }
   return {
+    heard: [...a.heard, ...b.heard],
     keys: new Set([...a.keys, ...b.keys]),
     items: new Set([...a.items, ...b.items]),
     described: a.described || b.described,
@@ -124,7 +146,8 @@ function follow(edge: Edge, id: DefinitionId | undefined, given: Given, context:
     throw new Error('a reference with no one target was followed');
   }
   const scope = [...context.scope, target.resource];
-  return apply(definitionAt(context.model, target), given, { ...context, scope });
+  const through = [...context.through, target];
+  return apply(definitionAt(context.model, target), given, { ...context, scope, through });
 }
 
 function inScope(anchor: string, context: Context): DefinitionId | undefined {
@@ -163,34 +186,36 @@ function isWithinBound(given: Exact, bound: Bound | undefined, side: 'least' | '
   return inside > 0 || (inside === 0 && !exclusive);
 }
 
-/** What a format accepts is for a validator to say: here its value is accepted unchecked. */
-function formatIsNotChecked(format: Format | undefined): void {
-  if (format !== undefined) {
-    const { name: _name, asserted: _asserted, ...left } = format;
-    nothingElse(left);
+/** Whether a number is one its format takes. Which a format does not say is not guessed. */
+function isOfFormat({ name, ...left }: NumberFormat, value: number): boolean {
+  nothingElse(left);
+  const range = NUMBER_FORMATS[name];
+  if (range === 'its values are not listed') {
+    throw new Error(`no specification says which numbers the format ${name} takes`);
   }
+  return range === 'takes every double' || number(range, value);
 }
 
 function number(part: NumberPart, value: number): boolean {
   const { whole, least, most, multipleOf, format, ...left } = part;
   nothingElse(left);
-  formatIsNotChecked(format);
   const given = exactOfDouble(value);
   return (
     (whole !== true || isWhole(given)) &&
     isWithinBound(given, least, 'least') &&
     isWithinBound(given, most, 'most') &&
-    (multipleOf === undefined || isMultipleOf(given, multipleOf))
+    (multipleOf === undefined || isMultipleOf(given, multipleOf)) &&
+    (format === undefined || isOfFormat(format, value))
   );
 }
 
 function string(part: StringPart, value: string): boolean {
   const { length, patterns, format, ...left } = part;
   nothingElse(left);
-  formatIsNotChecked(format);
   return (
     (length === undefined || within([...value].length, length)) &&
-    (patterns ?? []).every((pattern) => matches(pattern, value))
+    (patterns ?? []).every((pattern) => matches(pattern, value)) &&
+    (format === undefined || judgeOf(format)(value))
   );
 }
 
@@ -235,6 +260,7 @@ function fillsAbsence(shape: Shape, context: Context): boolean {
     case 'some':
     case 'one':
     case 'first':
+    case 'by-key':
     case 'not':
     case 'when':
     case 'reference-in-scope':
@@ -372,6 +398,7 @@ function object(part: ObjectPart, value: Record<string, JsonValue>, context: Con
     return REFUSED;
   }
   const notes: Notes = {
+    heard: [],
     keys,
     items: new Set(),
     described: context.describing,
@@ -557,6 +584,31 @@ function unordered(
   return accept(first.produced, outcomes.map((outcome) => outcome.notes).reduce(merge));
 }
 
+function isChosenBy(deciding: Deciding, member: JsonValue | undefined): boolean {
+  return deciding.kind === 'absent'
+    ? member === undefined
+    : member !== undefined && isConstant(deciding, member);
+}
+
+/** The branch the key chooses, as if it stood alone: no other is asked. */
+function byKey(shape: ByKey, value: JsonValue, context: Context): Outcome {
+  const { kind: _kind, key, branches, otherwise, ...left } = shape;
+  nothingElse(left);
+  if (!isObject(value)) {
+    return REFUSED;
+  }
+  const member = Object.hasOwn(value, key) ? value[key] : undefined;
+  const given: Given = { present: true, value };
+  for (const { on, shape: branch, ...others } of branches) {
+    nothingElse(others);
+    if (on.some((deciding) => isChosenBy(deciding, member))) {
+      return apply(branch, given, context);
+    }
+  }
+  const each = branches.map((branch) => branch.shape);
+  return otherwise === 'refuse' ? REFUSED : (accepting(each, given, context)[0] ?? REFUSED);
+}
+
 function when(shape: Extract<Shape, { kind: 'when' }>, given: Given, context: Context): Outcome {
   const test = apply(shape.test, given, { ...context, describing: false, together: false });
   const branch = test.accepted ? shape.then : shape.otherwise;
@@ -668,6 +720,8 @@ function present(shape: Shape, value: JsonValue, context: Context): Outcome {
       return unordered(shape, given, context);
     case 'first':
       return accepting(shape.of, given, context)[0] ?? REFUSED;
+    case 'by-key':
+      return byKey(shape, value, context);
     case 'not':
       return apply(shape.of, given, { ...context, describing: false, together: false }).accepted
         ? REFUSED
@@ -684,6 +738,19 @@ function present(shape: Shape, value: JsonValue, context: Context): Outcome {
   }
 }
 
+/** What is said of a shape is heard where the shape accepts. It changes no answer. */
+function saidOf({ said, of }: Saying, given: Given, context: Context): Outcome {
+  const outcome = apply(of, given, context);
+  if (!outcome.accepted) {
+    return outcome;
+  }
+  const { notes, produced } = outcome;
+  return accept(produced, {
+    ...notes,
+    heard: [{ said, through: context.through }, ...notes.heard],
+  });
+}
+
 /** The nodes that pass a value, or an absence, to another shape. */
 function through(
   shape: Extract<Shape, { kind: 'reference' | 'reference-in-scope' | 'absent-becomes' | 'said' }>,
@@ -698,7 +765,7 @@ function through(
     case 'absent-becomes':
       return absentBecomes(shape, given, context);
     case 'said':
-      return apply(shape.of, given, context);
+      return saidOf(shape, given, context);
   }
 }
 
@@ -720,6 +787,7 @@ function apply(shape: Shape, given: Given, context: Context): Outcome {
     case 'some':
     case 'one':
     case 'first':
+    case 'by-key':
     case 'not':
     case 'when':
     case 'rest-of':
@@ -754,6 +822,7 @@ export function asStated(model: Model, given: Given): Outcome {
   const context: Context = {
     model,
     scope: [model.entry.resource],
+    through: [],
     describing: true,
     together: false,
   };

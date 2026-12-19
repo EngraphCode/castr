@@ -158,6 +158,7 @@ function readOperationAt(
     ...(body === undefined ? {} : { body: readBody(reading, body, place) }),
     ...(responses === undefined ? {} : { responses: readResponses(reading, responses, place) }),
     callbacks: new Map(),
+    responsesExtensions: NO_EXTENSIONS,
     deprecated: false,
     ...(security === undefined ? {} : { security }),
     extensions: NO_EXTENSIONS,

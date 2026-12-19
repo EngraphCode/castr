@@ -5,6 +5,7 @@ import { ADDRESS, type Reasons } from './reason.js';
 export const LINK_REASONS: Reasons = {
   leaves: {
     'Link.description': { why: 'text', what: 'words for a person' },
+    'Link.extensions': { why: 'data', what: 'the names of fields no format defines' },
     'Link.url': {
       why: 'grammar',
       what: 'an address',

@@ -17,6 +17,7 @@
 export type { TemplatePart } from './types/address.js';
 export type { ArrayPart } from './types/array.js';
 export type { AtLeastOne, HavingOne } from './types/at-least-one.js';
+export type { ByKey, Deciding } from './types/by-key.js';
 export type { ByKind } from './types/by-kind.js';
 export type { Constant } from './types/constant.js';
 export type { Resource } from './types/definition.js';

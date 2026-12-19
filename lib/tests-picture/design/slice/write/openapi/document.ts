@@ -36,6 +36,7 @@ export function writeDocument(root: Root, writeShape: WriteShape): Written<JsonV
       writing.owed(placeOf({ resource: id, place: [] }), 'resources', id.resource);
     }
   }
+  writing.refuseDocuments();
   const { version } = root.record;
   const { paths, ...api } = root.entry.api;
   const value = object({

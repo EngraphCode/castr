@@ -175,7 +175,7 @@ export const SETTLED_JSON_SCHEMA: KindsByList = {
     'JT-082': { held: ['ArrayPart.contains'] },
     'JT-083': { held: ['ObjectPart.required'] },
     'JT-084': { held: ['Shape[when]'] },
-    'JT-086': { held: ['Format.asserted'] },
+    'JT-086': { held: ['StringPart.format', 'NumberPart.format', 'Said.format'] },
     'JT-097': { held: ['Said.title', 'Said.description', 'Said.default'] },
     'JT-103': { held: ['Shape[said]'] },
     'JT-105': { reading: 'the category of a keyword decides what a reader makes of it' },

@@ -2,19 +2,21 @@
 
 import type { Group } from '../kinds.js';
 
+/** What a fact of the format adds to the elements that hold a kind is in the file named. */
 export const FORMS_OF_DATA: Group = {
   unit: 'P8k',
   kinds: {
     'OpenAPI text': {
-      'OT-098': { owed: 'the character set assumed for an example held elsewhere: no element' },
-      'OT-107': { owed: 'how a `Set-Cookie` value is laid out in an example: no element' },
-      'OT-108': {
-        owed: 'a media type described through a schema for another form of it: no element',
-      },
-      'OT-117': { owed: 'the three forms of data, and which one a shape describes: no element' },
-      'OT-121': {
-        owed: 'a choice of stated values each with words of its own, read as an enumeration: no element',
-      },
+      // Stated by the media type or assumed to be UTF-8: `characterSetOf` in `data-forms.ts`.
+      'OT-098': { held: ['Example.value', 'MediaRange.parameters'] },
+      // The header's name says that its text has a value to a line: `valuesOf`, the same file.
+      'OT-107': { held: ['Response.headers', 'Example.value'] },
+      // The media type says that the shape is of the JSON form: `formOf`, the same file.
+      'OT-108': { held: ['MediaRange', 'Media.whole'] },
+      // A shape is of the data form. The application's own form is beyond what OpenAPI says.
+      'OT-117': { held: ['Media.whole', 'Media.each', 'Example.value', 'Styled'] },
+      // Held as the choice it is, and read as a list by `annotated-values.ts`.
+      'OT-121': { held: ['Shape[one]', 'Shape[some]', 'Shape[values]', 'Shape[said]'] },
     },
   },
 };

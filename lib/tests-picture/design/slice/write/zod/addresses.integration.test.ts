@@ -69,6 +69,7 @@ function operation(name: string, more: Partial<Defined<'operation'>['is']>): Def
     parameters: [],
     responses: [],
     callbacks: NOTHING,
+    responsesExtensions: NOTHING,
     deprecated: false,
     extensions: NOTHING,
     ...more,

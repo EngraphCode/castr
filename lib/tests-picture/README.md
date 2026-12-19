@@ -221,6 +221,9 @@ hash and refuses bytes that do not match.
 | The keywords OpenAPI adds to a schema      | the OpenAPI 3.1 base vocabulary and the 3.2 one |
 | Every other object and field of a document | the OpenAPI 3.1 and 3.2 document schemas        |
 
+One file there gives no rows: the copy of OpenAPI's registry of formats, whose entries
+[`design/coverage-map/format-registry.ts`](design/coverage-map/format-registry.ts) places.
+
 A published definition is evidence about a format. It is not the format. Revision
 2022-10-07 of the OpenAPI 3.1 document schema spelt the Link Object's `server` field as
 `body`, and revision 2025-09-17 of the 3.2 one gave a Media Type Object a `description`

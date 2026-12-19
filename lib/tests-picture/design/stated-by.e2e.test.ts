@@ -18,7 +18,10 @@ const ONLY_JSON_SCHEMA: Readonly<Record<string, string>> = {
   'ArrayPart.distinct': 'that no two items are equal',
   ByKind: 'what a shape says of each kind of value; Zod states it by its kinds of schema',
   'ByKind.number': 'that a number is accepted; Zod states it too, and its entry is owed',
-  'Format.asserted': 'whether a format is checked or only said; Zod always checks',
+  'Definition.id':
+    'where a definition is, which tells whose words are whose; every format states it, outside the computed lists',
+  'Noted.note':
+    'words for whoever maintains a schema, which no output shows as an annotation; Zod’s registries have no such thing',
   'NumberPart.multipleOf':
     'that a number is a multiple of another; Zod states it too, and its entry is owed',
   'ObjectPart.count': 'how many keys an object may have',
@@ -35,6 +38,7 @@ const ONLY_JSON_SCHEMA: Readonly<Record<string, string>> = {
   'Said.description': 'words about a shape; a Zod registry states them, outside the computed lists',
   'Said.examples':
     'values given to show what a shape accepts, which assert nothing; OpenAPI states them too, outside the computed lists',
+  'Said.format': 'the name of a format that decides nothing of a shape',
   'Said.title': 'a name for a person; a Zod registry states it, outside the computed lists',
   Shape: 'that a composition asserts nothing of its own; true of every format',
   'Shape[not]': 'that a value must not satisfy a shape',
@@ -42,17 +46,20 @@ const ONLY_JSON_SCHEMA: Readonly<Record<string, string>> = {
   'Shape[rest-of]': 'a closure over what a composition accounts for',
   'Shape[rest-of].items': 'a shape for the items a composition does not account for',
   'Shape[rest-of].keys': 'a shape for the keys a composition does not account for',
-  'Shape[said]': 'something said of a shape that changes nothing it accepts',
-  'Shape[some]': 'a choice with no order; Zod’s choices are all ordered or exclusive',
   'Shape[when]': 'a shape that applies only where a test holds',
   'Step[data]': 'the place of a schema inside data its dialect does not read',
   'Step[named]': 'the place of a definition filed under a name',
   'StringPart.patterns':
-    'that a string matches a pattern; Zod states it as a format, and its entry is owed',
+    'that a string matches a pattern; Zod states it by formats, outside the computed lists',
 };
 
 /** The same for Zod. */
 const ONLY_ZOD: Readonly<Record<string, string>> = {
+  ByKey: 'a choice that one key decides before any branch is asked',
+  'ByKey.key': 'the key that decides; OpenAPI names one too, which decides nothing',
+  'ByKey.otherwise': 'what is done where the key chooses no branch',
+  'KeyedBranch.on': 'what the key holds, or its absence, for a branch to be chosen',
+  'KeyedBranch.shape': 'the branch that is chosen',
   'Shape[absent-becomes]': 'that an absent value becomes a stated one: a default that inserts',
   'Shape[absent-becomes].checked': 'whether the inserted value is checked against the shape first',
   'Shape[all].unknownKeys': 'that the sides of a conjunction reckon unknown keys together',
@@ -68,9 +75,9 @@ describe('which formats state each element', () => {
     expect(statedOnlyBy('Zod')).toEqual(Object.keys(ONLY_ZOD));
   });
 
-  it('finds 126 elements only OpenAPI states: what a description says of an API’s boundaries', () => {
-    // Neither of the other formats describes an API, so the boundary half is OpenAPI's alone.
-    expect(statedOnlyBy('OpenAPI')).toHaveLength(126);
+  it('finds 153 elements only OpenAPI states: of an API’s boundaries, of XML, and of its discriminator', () => {
+    // Neither of the other formats describes an API, writes XML or has a discriminator.
+    expect(statedOnlyBy('OpenAPI')).toHaveLength(153);
   });
 
   it('finds elements more than one format states', () => {

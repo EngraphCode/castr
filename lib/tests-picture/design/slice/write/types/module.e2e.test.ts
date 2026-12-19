@@ -120,6 +120,7 @@ function operation(more: Partial<Is<'operation'>>): Is<'operation'> {
     parameters: [],
     responses: [],
     callbacks: NOTHING,
+    responsesExtensions: NOTHING,
     deprecated: false,
     extensions: NOTHING,
     ...more,
@@ -167,6 +168,9 @@ const API: RootApi = {
     },
   ],
   webhooks: NOTHING,
+  informationExtensions: NOTHING,
+  componentsExtensions: NOTHING,
+  pathsExtensions: NOTHING,
   extensions: NOTHING,
 };
 
@@ -602,10 +606,11 @@ const UNBUILT: readonly (readonly [string, Partial<Definitions>, Partial<RootApi
     instead(
       'operation',
       'change things',
-      ({ tags, parameters: own, callbacks, deprecated, extensions }) => ({
+      ({ tags, parameters: own, callbacks, responsesExtensions, deprecated, extensions }) => ({
         tags,
         parameters: own,
         callbacks,
+        responsesExtensions,
         deprecated,
         extensions,
       }),

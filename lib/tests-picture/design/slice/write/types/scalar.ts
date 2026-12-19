@@ -13,13 +13,9 @@ import type { ModelPlace, Written } from '../refusal.js';
 
 type Part<K extends keyof ByKind> = NonNullable<ByKind[K]>;
 
-/** A type says which kind of value, and nothing of a format or a bound: Zod checks those. */
+/** A text of any format is a `string`. A type says which kind of value, and nothing of a format or a bound: Zod checks those. */
 export function writeString(part: Part<'string'>, at: ModelPlace): Written<TypeNode> {
-  const { format, length, patterns, ...left }: StringPart = part === 'any' ? {} : part;
-  if (format !== undefined) {
-    const { name: _name, asserted: _asserted, ...unnamed } = format;
-    nothingElse(unnamed);
-  }
+  const { format: _format, length, patterns, ...left }: StringPart = part === 'any' ? {} : part;
   const others = refuseOthers(at, 'strings', { length, patterns }, left);
   return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.StringKeyword));
 }

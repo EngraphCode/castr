@@ -59,6 +59,9 @@ const API: RootApi = {
   tags: [],
   paths: [],
   webhooks: NOTHING,
+  informationExtensions: NOTHING,
+  componentsExtensions: NOTHING,
+  pathsExtensions: NOTHING,
   extensions: NOTHING,
 };
 
@@ -121,6 +124,7 @@ const OPERATION: RootOperation = {
   parameters: [],
   responses: [],
   callbacks: NOTHING,
+  responsesExtensions: NOTHING,
   deprecated: false,
   extensions: NOTHING,
 };

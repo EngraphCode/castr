@@ -4,7 +4,13 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { boundariesOf, parametersInForce, securityInForce, serversInForce } from './boundaries.js';
+import {
+  boundariesOf,
+  neverUnescaped,
+  parametersInForce,
+  securityInForce,
+  serversInForce,
+} from './boundaries.js';
 import type {
   Api,
   Boundaries,
@@ -45,6 +51,7 @@ function operation(more: Partial<Operation> = {}): Part {
       parameters: [],
       responses: [],
       callbacks: NOTHING,
+      responsesExtensions: NOTHING,
       deprecated: false,
       extensions: NOTHING,
       ...more,
@@ -106,6 +113,9 @@ function description(
       tags: [],
       paths,
       webhooks: NOTHING,
+      informationExtensions: NOTHING,
+      componentsExtensions: NOTHING,
+      pathsExtensions: NOTHING,
       extensions: NOTHING,
       ...api,
     },
@@ -205,5 +215,12 @@ describe('security', () => {
     const optional: Security = [[]];
 
     expect(none).not.toEqual(optional);
+  });
+});
+
+describe('the text of a parameter in a path', () => {
+  it('never holds a character that divides an address, and no other parameter says so', () => {
+    expect(neverUnescaped('path')).toEqual(['/', '?', '#']);
+    expect(neverUnescaped('query')).toEqual([]);
   });
 });

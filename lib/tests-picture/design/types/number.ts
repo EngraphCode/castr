@@ -3,7 +3,7 @@
  */
 
 import type { Exact } from './exact.js';
-import type { Format } from './format.js';
+import type { NumberFormat } from './format.js';
 
 export interface Bound {
   readonly value: Exact;
@@ -15,5 +15,5 @@ export interface NumberPart {
   readonly least?: Bound;
   readonly most?: Bound;
   readonly multipleOf?: Exact;
-  readonly format?: Format;
+  readonly format?: NumberFormat;
 }

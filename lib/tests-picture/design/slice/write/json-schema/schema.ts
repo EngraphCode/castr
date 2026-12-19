@@ -91,6 +91,7 @@ const SHAPES: ShapeWriters = {
   some: writeChoice,
   one: writeChoice,
   first: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
+  'by-key': ({ kind }, at) => notYetBuilt(at, 'choices', kind),
   not: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
   when: ({ kind }, at) => notYetBuilt(at, 'choices', kind),
   reference: ({ edge }, at, scope) => writeReference(edge, at, scope),

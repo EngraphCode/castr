@@ -104,7 +104,9 @@ export function edgesOf<K extends Kind>(
 ): readonly Dangling[] {
   const alone: Definitions = { ...NO_DEFINITIONS, [kind]: [definition] };
   const entry: Root['entry'] = { entry: 'shape', at: definition.id };
-  return danglingEdges({ ...root, entry, definitions: alone }).filter(
+  // What its documents say is of the whole, and no edge of this one.
+  const { documents: _documents, ...rest } = root;
+  return danglingEdges({ ...rest, entry, definitions: alone }).filter(
     (one) => !(one.kind === 'shape' && isDeepStrictEqual(one.to, definition.id)),
   );
 }

@@ -30,7 +30,7 @@ const CONSUMERS = {
   closing: ['slice/close.ts', 'slice/carrier.ts'],
   editing: ['slice/edit/', 'slice/carrier.ts'],
   canonical: ['canonical.ts'],
-  evaluate: ['evaluate.ts'],
+  evaluate: ['evaluate.ts', 'string-formats.ts'],
 } as const;
 
 /** It answers for two of them, so what it loses would be lost in both. */
@@ -62,6 +62,15 @@ const A_SHAPE: Row = {
   editing: 'fails',
   canonical: 'fails',
   evaluate: 'fails',
+};
+
+/** A kind of shape that no writer writes yet. */
+const REFUSED_BY_WRITERS: Row = {
+  ...A_SHAPE,
+  Zod: 'refused whole',
+  types: 'refused whole',
+  'JSON Schema': 'refused whole',
+  OpenAPI: 'refused whole',
 };
 
 /** A bound or a format: closing and editing change objects, and copy the rest. */
@@ -97,12 +106,31 @@ const UNWRITTEN: Row = {
 
 const TABLE: Readonly<Record<PlantedIn, Row>> = {
   Field: A_SHAPE,
-  Bound: A_SCALAR,
+  Bound: { ...A_SCALAR, canonical: 'fails' },
   ObjectPart: A_SHAPE,
   ArrayPart: A_SHAPE,
   some: A_SHAPE,
   ByKind: A_SHAPE,
-  Format: A_SCALAR,
+  StringFormat: { ...A_SCALAR, types: 'not of its concern' },
+  // Nothing reads or writes one yet: each writer refuses a number's format, whatever it holds.
+  NumberFormat: {
+    ...A_SCALAR,
+    Zod: 'refused whole',
+    types: 'refused whole',
+    'JSON Schema': 'refused whole',
+    OpenAPI: 'refused whole',
+    canonical: 'fails',
+  },
+  ByKey: REFUSED_BY_WRITERS,
+  KeyedBranch: REFUSED_BY_WRITERS,
+  Discriminator: {
+    ...REFUSED_BY_WRITERS,
+    types: 'changes no answer',
+    closing: 'kept whole',
+    editing: 'kept whole',
+    canonical: 'kept whole',
+    evaluate: 'changes no answer',
+  },
   Said: { ...A_SCALAR, evaluate: 'changes no answer' },
   Edge: { ...A_SHAPE, endpoints: 'fails', canonical: 'kept whole' },
   // A step is part of an identity, which these compare whole or add to.
@@ -201,7 +229,15 @@ describe('a fact added to the model', () => {
  * of the source that it does not take, and it refuses each of those where it stands.
  */
 describe('a fact every value must state', () => {
-  const UNREAD = ['Example', 'Follow', 'Callback'];
+  const UNREAD = [
+    'Example',
+    'Follow',
+    'Callback',
+    'NumberFormat',
+    'ByKey',
+    'KeyedBranch',
+    'Discriminator',
+  ];
 
   it.each(Object.keys(TABLE).filter((one) => isPlanted(one) && !UNREAD.includes(one)))(
     'in %s stops the reader',

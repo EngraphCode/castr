@@ -1,4 +1,4 @@
-/** Parts whose places the model cannot tell apart, or that have no place in it. */
+/** Parts of a description that need a place of their own to be told apart. */
 
 import type { Group } from '../kinds.js';
 
@@ -7,16 +7,13 @@ export const PLACES_AND_ABSENCES: Group = {
   kinds: {
     OpenAPI: {
       'path-item.$ref': {
-        held: ['Use.edge', 'Use.instead'],
-        owed: 'held alone or with words beside it; parameters or any other field beside it have no place',
+        held: ['Use.edge', 'PathItem.from'],
       },
       'media-type.itemSchema': {
-        held: ['Media.each'],
-        owed: 'its shape and the one of `schema` beside it have one identity: no step tells them apart',
+        held: ['Media.each', 'Step[each]'],
       },
       'encoding.headers': {
-        held: ['Encoding.headers'],
-        owed: 'two encodings of one body that each have a header of one name give both one identity: no step says which encoding',
+        held: ['Encoding.headers', 'Step[encoding]'],
       },
     },
   },

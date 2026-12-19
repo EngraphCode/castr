@@ -117,6 +117,11 @@ function composed(walk: Walk, shape: Shape, here: Here): boolean {
         visit(walk, branch, { ...here, chosen: true });
       });
       return true;
+    case 'by-key':
+      shape.branches.forEach((branch) => {
+        visit(walk, branch.shape, { ...here, chosen: true });
+      });
+      return true;
     case 'when':
       // The test describes nothing; the branch taken does.
       [shape.then, shape.otherwise].forEach((branch) => {
@@ -175,6 +180,7 @@ function visit(walk: Walk, shape: Shape, here: Here): void {
     case 'some':
     case 'one':
     case 'first':
+    case 'by-key':
     case 'when':
       throw new Error('a composition is gone through before the other kinds');
   }

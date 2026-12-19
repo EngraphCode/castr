@@ -4,6 +4,7 @@ import { ADDRESS, HTTP_TOKEN, type Reasons } from './reason.js';
 
 export const SCHEME_REASONS: Reasons = {
   leaves: {
+    'Flow.extensions': { why: 'data', what: 'the names of fields no format defines' },
     'Flow.refresh': {
       why: 'grammar',
       what: 'an address',
@@ -41,6 +42,7 @@ export const SCHEME_REASONS: Reasons = {
       what: 'an address',
       grammar: ADDRESS,
     },
+    'Scheme.by.flowsExtensions': { why: 'data', what: 'the names of fields no format defines' },
     'Scheme.by.implicit.authorise': {
       why: 'grammar',
       what: 'an address',

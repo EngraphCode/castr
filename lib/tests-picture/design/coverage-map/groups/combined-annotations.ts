@@ -2,22 +2,24 @@
 
 import type { Group } from '../kinds.js';
 
+/**
+ * Each schema's words stay with its own shape, in the definition that holds it, and what is
+ * said of one place of a value is computed from them: `heard.ts` takes them together.
+ */
 export const COMBINED_ANNOTATIONS: Group = {
   unit: 'P8h',
   kinds: {
     'JSON Schema text': {
-      'JT-025': { owed: 'several values of one annotation at one place: no combining rule' },
-      'JT-026': { owed: 'where in a schema an annotation came from: no element' },
-      'JT-027': {
-        owed: 'an annotation reached across a reference told from one beside it: no element',
-      },
-      'JT-051': {
-        owed: 'the branches of a composition are a list in the prototype; the text gives them no order',
-      },
-      'JT-098': { owed: 'several `deprecated` values at one place: no combining rule' },
-      'JT-099': { owed: 'several directions at one place: no combining rule' },
-      'JT-100': { owed: 'the examples of several schemas at one place: no combining rule' },
-      'JT-134': { owed: 'several directions at one place: no combining rule' },
+      'JT-025': { held: ['Shape[said]', 'Shape[all]'] },
+      // The keyword is the fact's name. The place is the shape's, in its definition.
+      'JT-026': { held: ['Shape[said]', 'Definition.id'] },
+      'JT-027': { held: ['Shape[said]', 'Shape[reference]'] },
+      // A list, which canonical puts in one order. The branches of `first` keep theirs.
+      'JT-051': { held: ['Shape[all]', 'Shape[some]', 'Shape[one]'] },
+      'JT-098': { held: ['Said.deprecated'] },
+      'JT-099': { held: ['Said.direction'] },
+      'JT-100': { held: ['Said.examples'] },
+      'JT-134': { held: ['Said.direction'] },
     },
   },
 };

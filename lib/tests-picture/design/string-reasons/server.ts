@@ -19,6 +19,7 @@ export const SERVER_REASONS: Reasons = {
       what: 'the value a variable takes unless another is given',
     },
     'Server.variables.description': { why: 'text', what: 'words for a person' },
+    'Server.variables.extensions': { why: 'data', what: 'the names of fields no format defines' },
   },
   asks: ['Server.template'],
 };

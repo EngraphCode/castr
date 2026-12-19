@@ -8,7 +8,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { ByKind, Constant, Field, ObjectPart, Shape } from '../model.js';
+import type { ByKey, ByKind, Constant, Field, ObjectPart, Shape } from '../model.js';
 import { nothingElse } from '../nothing-else.js';
 
 import { Answers } from './certain.js';
@@ -121,6 +121,17 @@ function branchesOf(choice: Choice): Choice['of'] {
   return of;
 }
 
+/** The branches of a choice decided by a key. A value it accepts, one of them accepts. */
+function keyedBranchesOf(choice: ByKey): readonly Shape[] {
+  const { kind: _kind, key: _key, branches, otherwise: _otherwise, ...left } = choice;
+  nothingElse(left);
+  return branches.map((branch) => {
+    const { on: _on, shape, ...others } = branch;
+    nothingElse(others);
+    return shape;
+  });
+}
+
 /** The branches that must all accept. How they share unknown keys makes no answer here a yes. */
 function partsOf(shape: Extract<Shape, { readonly kind: 'all' }>): Choice['of'] {
   const { kind: _kind, of, unknownKeys: _unknownKeys, ...left } = shape;
@@ -157,6 +168,8 @@ function accounts(is: Shape, unstated: boolean, branch: (one: Shape) => boolean)
     case 'some':
     case 'one':
       return branchesOf(is).every(branch);
+    case 'by-key':
+      return keyedBranchesOf(is).every(branch);
     // Not seen to: a key may be let through that none of these names.
     case 'every':
     case 'first':
@@ -211,6 +224,8 @@ function branchesApart(shape: Shape, other: Shape, areApart: Apart): boolean | u
     case 'some':
     case 'one':
       return branchesOf(shape).every(isApart);
+    case 'by-key':
+      return keyedBranchesOf(shape).every(isApart);
     case 'all':
       return partsOf(shape).some(isApart);
     case 'every':

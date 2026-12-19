@@ -46,6 +46,13 @@ export type Step =
   | { readonly step: 'body' }
   | { readonly step: 'response'; readonly on: Status }
   | { readonly step: 'media'; readonly range: MediaRange }
+  /** Each value of content that is a sequence of them. The whole content is at the media itself. */
+  | { readonly step: 'each' }
+  /**
+   * Among the encodings of content, or of one part of it. A `field`, a `position` or `after`
+   * follows, and says which.
+   */
+  | { readonly step: 'encoding' }
   | { readonly step: 'header'; readonly name: string }
   | { readonly step: 'example'; readonly name: string }
   | { readonly step: 'follow'; readonly name: string }

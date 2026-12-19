@@ -5,6 +5,8 @@ import type { Reasons } from './reason.js';
 export const SAID_REASONS: Reasons = {
   leaves: {
     'Said.description': { why: 'text', what: 'words for a person' },
+    'Said.extensions': { why: 'data', what: 'the names of fields no format defines' },
+    'Said.format': { why: 'data', what: 'the name of a format that decides nothing of a shape' },
     'Said.title': { why: 'text', what: 'words for a person' },
   },
   asks: [],

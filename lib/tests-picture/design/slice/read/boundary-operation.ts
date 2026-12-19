@@ -158,10 +158,12 @@ function readRequired(reading: Reading, { members }: Fields, place: Place): bool
 export function readBody(reading: Reading, node: SourceNode, operation: Place): UseOf<'body'> {
   const fields = reading.fields(node, 'a body', ['description', 'required', 'content']);
   const place: Place = [...operation, { step: 'body' }];
+  const stated = reading.required(fields, 'content');
+  const content = readContent(reading, stated, place);
   return reading.define('body', place, {
     ...reading.description(fields),
     required: readRequired(reading, fields, place),
-    content: readContent(reading, reading.required(fields, 'content'), place),
+    content,
     extensions: NO_EXTENSIONS,
   });
 }

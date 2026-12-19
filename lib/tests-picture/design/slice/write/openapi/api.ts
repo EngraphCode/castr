@@ -14,6 +14,7 @@ import type { Writing } from './writing.js';
 
 type Server = RootApi['servers'][number];
 type Variable = Server['variables'] extends ReadonlyMap<string, infer V> ? V : never;
+type Link = NonNullable<RootApi['more']>;
 type Security = RootApi['security'];
 
 /** A server a document has where it names none. */
@@ -39,16 +40,29 @@ export function writeApi(
     licence,
     webhooks,
     extensions,
+    informationExtensions,
+    componentsExtensions,
+    pathsExtensions,
     ...left
   } = api;
-  writing.others(placeOf(id), 'an API', { terms, contact, licence, webhooks, extensions }, left);
+  const others = {
+    terms,
+    contact,
+    licence,
+    webhooks,
+    extensions,
+    informationExtensions,
+    componentsExtensions,
+    pathsExtensions,
+  };
+  writing.others(placeOf(id), 'an API', others, left);
   const written = servers.map((server) => writeServer(writing, server, id));
   return {
     info: object({ title, version, summary, description }),
     servers: written.length === 0 ? undefined : writing.fact(id, 'servers', written, NO_SERVER),
     security: security.length === 0 ? undefined : writeSecurity(writing, security, id),
     tags: tags.length === 0 ? undefined : tags.map((tag) => writeTag(writing, tag, id)),
-    externalDocs: more && object({ ...more }),
+    externalDocs: more && writeLink(writing, more, id),
   };
 }
 
@@ -62,12 +76,21 @@ function writeServer(writing: Writing, server: Server, api: DefinitionId): JsonV
     variables:
       variables.size === 0
         ? undefined
-        : objectOf([...variables].map(([key, variable]) => [key, writeVariable(variable)])),
+        : objectOf(
+            [...variables].map(([key, variable]) => [key, writeVariable(writing, variable, api)]),
+          ),
   });
 }
 
-function writeVariable({ default: usual, allowed, description, ...left }: Variable): JsonValue {
-  nothingElse(left);
+function writeLink(writing: Writing, link: Link, of: DefinitionId): JsonValue {
+  const { url, description, extensions, ...left } = link;
+  writing.others(placeOf(of), 'external documentation', { extensions }, left);
+  return object({ url, description });
+}
+
+function writeVariable(writing: Writing, variable: Variable, api: DefinitionId): JsonValue {
+  const { default: usual, allowed, description, extensions, ...left } = variable;
+  writing.others(placeOf(api), 'a variable of a server', { extensions }, left);
   return object({ default: usual, enum: allowed && [...allowed], description });
 }
 

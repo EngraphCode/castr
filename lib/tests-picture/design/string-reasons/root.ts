@@ -18,6 +18,7 @@ export const ROOT_REASONS: Reasons = {
       what: 'the dynamic anchor that leads to nothing',
       grammar: ANCHOR,
     },
+    'Fault[chosen twice].key': { why: 'data', what: 'the key of an object that decides a choice' },
     'Fault[required beside its field].key': {
       why: 'data',
       what: 'the name of a key that an object says twice must be present',

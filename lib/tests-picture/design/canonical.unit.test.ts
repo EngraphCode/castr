@@ -63,8 +63,8 @@ describe('one meaning written two ways', () => {
     expect(canonical({ kind: 'not', of: { kind: 'by-kind', kinds: ANY } })).toEqual(NONE);
   });
 
-  it('nested compositions are one composition', () => {
-    expect(canonical(all(all(STRING, NUMBER), NULL))).toEqual(all(STRING, NUMBER, NULL));
+  it('nested compositions are one composition, its branches in the one order', () => {
+    expect(canonical(all(all(STRING, NUMBER), NULL))).toEqual(all(NULL, NUMBER, STRING));
   });
 
   it('a key that must be present and has a field is a field that must be present', () => {
@@ -86,7 +86,17 @@ describe('one meaning written two ways', () => {
     expect(canonical(having())).toEqual(object({ fields: fields({ a: STRING }, ['a']) }));
   });
 
-  it('what is said round the one shape of a composition is said once, the outer words first', () => {
+  it('what is said round the one shape of a composition is said once, where it is said once', () => {
+    const inner: Shape = { kind: 'said', said: { description: 'inner' }, of: STRING };
+
+    expect(canonical({ kind: 'said', said: { title: 'outer' }, of: all(inner) })).toEqual({
+      kind: 'said',
+      said: { title: 'outer', description: 'inner' },
+      of: STRING,
+    });
+  });
+
+  it('two titles of one place are both kept, and what is said once is said of the whole', () => {
     const inner: Shape = {
       kind: 'said',
       said: { title: 'inner', description: 'kept' },
@@ -96,7 +106,7 @@ describe('one meaning written two ways', () => {
     expect(canonical({ kind: 'said', said: { title: 'outer' }, of: all(inner) })).toEqual({
       kind: 'said',
       said: { title: 'outer', description: 'kept' },
-      of: STRING,
+      of: all({ kind: 'said', said: { title: 'inner' }, of: STRING }),
     });
   });
 

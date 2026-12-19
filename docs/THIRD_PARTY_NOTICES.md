@@ -101,9 +101,9 @@ recorded for them.
 
 ## Published definitions of the formats
 
-- **Files:** the twenty files pinned in `lib/tests-picture/__fixtures__/definitions/`,
+- **Files:** the twenty-one files pinned in `lib/tests-picture/__fixtures__/definitions/`,
   unchanged from the bytes their publishers served on the day each was fetched (20, 22
-  or 24 November 2026). That directory's `provenance.json` records each file's identifier, URL,
+  or 24 November 2026), and the registry of formats named below. That directory's `provenance.json` records each file's identifier, URL,
   fetch time and SHA-256, and [the picture's README](../lib/tests-picture/README.md) says
   what reads them.
 
@@ -118,6 +118,17 @@ recorded for them.
   maintained in [OAI/OpenAPI-Specification](https://github.com/OAI/OpenAPI-Specification).
 - **Licence:** Apache License 2.0, the licence of that repository (its `LICENSE` at commit
   `b9ab1c11c2a295ad7104488b10acdb3bb26828fe`). The licence text is in
+  [third-party-licences/Apache-2.0.txt](third-party-licences/Apache-2.0.txt).
+
+### OpenAPI Initiative registry of formats
+
+- **File:** `oas-format-registry-2026-12-17.json`: the text of each of the 53 entries of the
+  registry, unchanged, gathered into one JSON file under the name of the entry.
+- **Source:** [OAI/spec.openapis.org](https://github.com/OAI/spec.openapis.org/tree/20c5433b4dbc51e5052207ab9b88565bfa96d81c/registries/_format),
+  directory `registries/_format/` at commit `20c5433b4dbc51e5052207ab9b88565bfa96d81c` of
+  17 December 2026, published at <https://spec.openapis.org/registry/format/>.
+- **Licence:** Apache License 2.0, the licence of that repository (its `LICENSE` at that
+  commit). The licence text is in
   [third-party-licences/Apache-2.0.txt](third-party-licences/Apache-2.0.txt).
 
 ### JSON Schema meta-schemas

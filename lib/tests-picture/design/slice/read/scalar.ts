@@ -34,7 +34,7 @@ function readTypes(schema: Keywords, type: SourceNode): readonly string[] | unde
     : types;
 }
 
-/** `format` asserts, whatever its source makes of it (SPEC-P-3). */
+/** `format` asserts, whatever its source makes of it (SPEC-P-3). A name nobody defines does not. */
 function readString(schema: Keywords): 'any' | StringPart {
   const format = schema.takeOf('format', 'string');
   if (format === undefined) {
@@ -44,7 +44,7 @@ function readString(schema: Keywords): 'any' | StringPart {
     schema.unbuilt(format, 'a format', format.value);
     return 'any';
   }
-  return { format: { name: 'uri', asserted: true } };
+  return { format: { name: 'uri' } };
 }
 
 function readNumber(schema: Keywords): 'any' | NumberPart {

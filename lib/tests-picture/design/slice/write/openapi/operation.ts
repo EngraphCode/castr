@@ -47,9 +47,9 @@ export function writePath(
   if (found === undefined) {
     return null;
   }
-  const { parameters, operations, summary, description, servers, extensions, ...unnamed } =
+  const { from, parameters, operations, summary, description, servers, extensions, ...unnamed } =
     found.is;
-  const others = { summary, description, servers, extensions };
+  const others = { from, summary, description, servers, extensions };
   writing.others(placeOf(found.id), 'what is said of a path', others, unnamed);
   return object({
     parameters: writeParameters(writing, parameters, found.id),
@@ -98,9 +98,11 @@ function writeOperation(
     callbacks,
     servers,
     extensions,
+    responsesExtensions,
     ...left
   } = found.is;
-  writing.others(placeOf(id), 'an operation', { more, callbacks, servers, extensions }, left);
+  const others = { more, callbacks, servers, extensions, responsesExtensions };
+  writing.others(placeOf(id), 'an operation', others, left);
   return object({
     operationId: name,
     summary,
@@ -144,11 +146,12 @@ function writeParameter(
     deprecated,
     mayBeEmpty,
     carried,
+    example,
     examples,
     extensions,
     ...left
   } = found.is;
-  writing.others(placeOf(id), 'a parameter', { examples, extensions }, left);
+  writing.others(placeOf(id), 'a parameter', { example, examples, extensions }, left);
   if (location === 'whole-query') {
     writing.unsayable(placeOf(id), 'a place of a parameter', location);
   }
@@ -297,8 +300,9 @@ function writeHeader(
     return null;
   }
   const { id } = found;
-  const { description, required, deprecated, carried, examples, extensions, ...left } = found.is;
-  writing.others(placeOf(id), 'a header', { examples, extensions }, left);
+  const { description, required, deprecated, carried, example, examples, extensions, ...left } =
+    found.is;
+  writing.others(placeOf(id), 'a header', { example, examples, extensions }, left);
   if (carried.by === 'shape' && carried.styled.style !== 'simple') {
     writing.unsayable(placeOf(id), 'a style of a header', carried.styled.style);
   }
@@ -328,8 +332,8 @@ function writeContent(
       if (found === undefined) {
         return [text, null];
       }
-      const { whole, each, encodings, examples, extensions, ...unnamed } = found.is;
-      const others = { each, encodings, examples, extensions };
+      const { whole, each, encodings, example, examples, extensions, ...unnamed } = found.is;
+      const others = { each, encodings, example, examples, extensions };
       writing.others(placeOf(found.id), 'a media type', others, unnamed);
       return [text, object({ schema: whole && writing.shape(whole, placeOf(found.id)) })];
     }),

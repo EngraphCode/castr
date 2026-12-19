@@ -1,4 +1,4 @@
-/** A choice decided by one key. */
+/** A choice decided by one key, and the key that OpenAPI says tells schemas apart. */
 
 import type { Group } from '../kinds.js';
 
@@ -6,21 +6,23 @@ export const DISCRIMINATOR: Group = {
   unit: 'P8e',
   kinds: {
     'Zod schema': {
-      $ZodDiscriminatedUnion: { owed: 'a choice decided by one key has no element yet' },
+      $ZodDiscriminatedUnion: {
+        held: ['ByKey', 'ByKey.key', 'ByKey.otherwise', 'KeyedBranch.on', 'KeyedBranch.shape'],
+      },
     },
     'OpenAPI text': {
-      'OT-122': { owed: 'a discriminator: no element' },
-      'OT-124': { owed: 'a discriminator: no element' },
-      'OT-125': { owed: 'a discriminator: no element' },
+      // It is said of a shape, and so decides nothing.
+      'OT-122': { held: ['Said.discriminator'] },
+      // It is said of any shape, and not only of a choice: a parent is one.
+      'OT-124': { held: ['Said.discriminator', 'Discriminator.mapping'] },
+      'OT-125': { held: ['Discriminator.otherwise'] },
     },
     'OpenAPI schema vocabulary': {
-      'schema.discriminator': { owed: 'the key that chooses, said of a shape: no element' },
-      'discriminator.propertyName': { owed: 'the key that chooses: no element' },
-      'discriminator.mapping': { owed: 'which shape each value of the key chooses: no element' },
-      'discriminator.defaultMapping': {
-        owed: 'the shape chosen where the key is absent or its value is in no mapping: no element',
-      },
-      'discriminator[x-]': { owed: 'fields no format defines, on this object: no place for them' },
+      'schema.discriminator': { held: ['Said.discriminator'] },
+      'discriminator.propertyName': { held: ['Discriminator.key'] },
+      'discriminator.mapping': { held: ['Discriminator.mapping', 'Edge.target'] },
+      'discriminator.defaultMapping': { held: ['Discriminator.otherwise'] },
+      'discriminator[x-]': { held: ['Discriminator.extensions'] },
     },
   },
 };

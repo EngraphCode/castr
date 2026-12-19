@@ -25,11 +25,12 @@ function writeFormat(format: StringPart['format'], at: ModelPlace): Written<Expr
   if (format === undefined) {
     return { ok: true, value: zod('string') };
   }
-  const { name, asserted, ...left } = format;
+  if (format.name !== 'uri') {
+    return notYetBuilt(at, 'formats', format.name);
+  }
+  const { name: _name, ...left } = format;
   nothingElse(left);
-  return name === 'uri' && asserted
-    ? { ok: true, value: zod('url') }
-    : notYetBuilt(at, 'formats', name);
+  return { ok: true, value: zod('url') };
 }
 
 export function writeString(part: Part<'string'>, at: ModelPlace): Written<Expression> {

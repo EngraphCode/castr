@@ -6,6 +6,7 @@ import type { JsonValue } from '../../../../refusals/judge.js';
 import { toDouble } from '../../../exact.js';
 import type { ByKind, Constant, Exact, NumberPart, StringPart } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
+import type { StringFormat } from '../../../types/format.js';
 import { allOf, joined, mapped, notYetBuilt, refuseOthers } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -19,19 +20,22 @@ export function writeExact(value: Exact, at: ModelPlace): Written<JsonValue> {
   return double.ok ? double : notYetBuilt(at, 'numbers', 'no double is this number');
 }
 
+function writeFormat(format: StringFormat, at: ModelPlace): Written<JsonSchema> {
+  if (format.name !== 'uri') {
+    return notYetBuilt(at, 'formats', format.name);
+  }
+  const { name, ...left } = format;
+  nothingElse(left);
+  return { ok: true, value: { format: name } };
+}
+
 export function writeString(part: Part<'string'>, at: ModelPlace): Written<JsonSchema> {
   const { format, length, patterns, ...left }: StringPart = part === 'any' ? {} : part;
   const refused = refuseOthers(at, 'strings', { length, patterns }, left);
   if (format === undefined) {
     return mapped(allOf(refused), () => ({}));
   }
-  const { name, asserted, ...unnamed } = format;
-  nothingElse(unnamed);
-  const keyword: Written<JsonSchema> =
-    name === 'uri' && asserted
-      ? { ok: true, value: { format: 'uri' } }
-      : notYetBuilt(at, 'formats', name);
-  return joined(keyword, allOf(refused), (schema) => schema);
+  return joined(writeFormat(format, at), allOf(refused), (schema) => schema);
 }
 
 export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<JsonSchema> {

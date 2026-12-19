@@ -18,7 +18,8 @@
  * vocabulary OpenAPI adds to a schema, and the rows of the JSON Schema and the OpenAPI hand
  * lists that say what a model must hold, or what an absence means. The other rows of those
  * lists say how a document is read, written or judged, or that the text leaves a thing
- * undefined, and have no entry. Zod's formats are all owed, under one entry.
+ * undefined, and have no entry. Zod's formats are
+ * placed in `coverage-map/groups/zod-formats.ts`, each as the value of the model it is.
  */
 
 import { COMBINED_ANNOTATIONS } from './coverage-map/groups/combined-annotations.js';

@@ -18,6 +18,7 @@ import {
   isSameParameter,
   repeatedHeaders,
 } from '../headers.js';
+import { refusedDocuments } from './documents.js';
 import { refusedFacts } from './facts.js';
 import type { FatesByKind } from './facts.js';
 import { allOf, joined, mapped, notYetBuilt } from './refusal.js';
@@ -45,6 +46,7 @@ const CARRIER = {
   required: 'left out',
   deprecated: 'left out',
   carried: 'written',
+  example: 'left out',
   examples: 'left out',
   extensions: 'left out',
 } as const;
@@ -52,6 +54,7 @@ const CARRIER = {
 /** What is left out holds no schema: the module of types or of endpoints says it. */
 const PARTS: FatesByKind<Opened> = {
   'path-item': {
+    from: 'not yet built',
     summary: 'left out',
     description: 'left out',
     servers: 'left out',
@@ -68,6 +71,7 @@ const PARTS: FatesByKind<Opened> = {
     parameters: 'written',
     body: 'written',
     responses: 'written',
+    responsesExtensions: 'left out',
     // A callback's operations are definitions as any other, and are written as they are.
     callbacks: 'left out',
     deprecated: 'left out',
@@ -88,6 +92,7 @@ const PARTS: FatesByKind<Opened> = {
     each: 'not yet built',
     // A header an encoding uses is a part that no operation uses, and is refused as that.
     encodings: 'left out',
+    example: 'left out',
     examples: 'left out',
     extensions: 'left out',
   },
@@ -347,6 +352,7 @@ export class RegistryWriter<T> {
     const { definitions, entry } = this.#root;
     const shape = entry.entry === 'shape' ? [{ id: entry.at }] : [];
     return [
+      ...refusedDocuments(this.#root),
       ...shape.map((one) => notYetBuilt(placeOf(one), 'addresses', 'a document of one shape')),
       ...misnamed(definitions.shape, schemaNames),
       ...misnamed(definitions.operation, operationNames),

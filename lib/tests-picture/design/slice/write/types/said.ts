@@ -16,12 +16,18 @@ type Said = Commented['said'];
 
 /** Typed over everything that can be said, so that an addition to the model is decided here. */
 const EFFECTS: { readonly [K in keyof Said]-?: 'no effect on a type' | 'not yet built' } = {
+  asXml: 'no effect on a type',
   title: 'no effect on a type',
   description: 'no effect on a type',
   default: 'no effect on a type',
   examples: 'no effect on a type',
+  format: 'no effect on a type',
   deprecated: 'no effect on a type',
+  extensions: 'no effect on a type',
   direction: 'not yet built',
+  more: 'no effect on a type',
+  note: 'no effect on a type',
+  discriminator: 'no effect on a type',
 };
 
 function refusedOf(said: Said, at: ModelPlace): Written<never>[] {

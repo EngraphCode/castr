@@ -2,6 +2,7 @@
  * What carries a value across a boundary.
  */
 
+import type { Constant } from './constant.js';
 import type { Extensions } from './extensions.js';
 import type { MediaRange } from './media-range.js';
 import type { Shape } from './shape.js';
@@ -18,6 +19,8 @@ export interface Carrier {
   readonly required: boolean;
   readonly deprecated: boolean;
   readonly carried: Carried;
+  /** One example, given without a name. It is never given beside named ones. */
+  readonly example?: Constant;
   readonly examples: ReadonlyMap<string, Use>;
   readonly extensions: Extensions;
 }

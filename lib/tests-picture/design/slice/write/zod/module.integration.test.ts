@@ -58,6 +58,7 @@ const DOCUMENT = document({
         { on: on(400), response: use('response', 'failed') },
       ],
       callbacks: NOTHING,
+      responsesExtensions: NOTHING,
       deprecated: false,
       extensions: NOTHING,
     }),

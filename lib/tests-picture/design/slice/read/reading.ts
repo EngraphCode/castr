@@ -92,7 +92,12 @@ export class Reading {
         entry,
         definitions,
         resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
-        record: { written: [], unsaid: this.#unsaid, ignored: this.#ignored, version },
+        record: {
+          written: [],
+          unsaid: this.#unsaid,
+          ignored: this.#ignored,
+          version,
+        },
       },
     };
   }

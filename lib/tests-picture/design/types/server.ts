@@ -17,6 +17,7 @@ export interface Server {
       readonly default: string;
       readonly allowed?: readonly string[];
       readonly description?: string;
+      readonly extensions: Extensions;
     }
   >;
   readonly extensions: Extensions;

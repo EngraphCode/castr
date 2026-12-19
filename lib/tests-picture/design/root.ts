@@ -24,7 +24,10 @@ import type {
   Use,
 } from './boundary.js';
 import type {
+  AtLeastOne,
+  ByKey,
   ByKind,
+  Deciding,
   DefinitionId,
   Edge,
   MediaRange,
@@ -37,6 +40,8 @@ import type {
 import { positionsOf } from './positions.js';
 import { printMediaType, readMediaType } from './slice/grammar/media-type.js';
 import { readTemplate } from './slice/grammar/path-template.js';
+import type { Documents } from './types/documents.js';
+import type { Words } from './types/words.js';
 
 /** The kinds of thing a document defines: a shape, or one of the kinds of part. */
 export type Kind = 'shape' | Part['part'];
@@ -55,6 +60,8 @@ export interface EdgeTo<K extends Kind> extends Edge {
 /** A use of a part of one kind. */
 export interface UseOf<K extends Kind> extends Use {
   readonly edge: EdgeTo<K>;
+  /** What is said beside a reference to a path's item is an item of its own, with a `from`. */
+  readonly instead?: K extends 'path-item' ? never : Words;
 }
 
 type UsesByName<K extends Kind> = ReadonlyMap<string, UseOf<K>>;
@@ -171,6 +178,7 @@ interface OperationAt extends StatedOperation {
 }
 
 interface RootPathItem extends PathItem {
+  readonly from?: EdgeTo<'path-item'>;
   readonly parameters: readonly UseOf<'parameter'>[];
   readonly operations: readonly OperationAt[];
 }
@@ -230,11 +238,26 @@ type Entry =
   | { readonly entry: 'shape'; readonly at: DefinitionId }
   | { readonly entry: 'api'; readonly api: RootApi };
 
+type SeveralDocuments = Extract<Documents, { readonly made: 'of several' }>;
+type StatedOther = SeveralDocuments['others'][number];
+
+interface RootOtherDocument extends StatedOther {
+  readonly says?: RootApi;
+}
+
+interface RootSeveralDocuments extends SeveralDocuments {
+  readonly others: AtLeastOne<RootOtherDocument>;
+}
+
+type RootDocuments = Extract<Documents, { readonly made: 'of one' }> | RootSeveralDocuments;
+
 /** A whole document. */
 export interface Root {
   readonly entry: Entry;
   readonly definitions: Definitions;
   readonly resources: readonly Resource[];
+  /** The documents it was made of. Absent where it is one, got at no known address. */
+  readonly documents?: RootDocuments;
   /**
    * What was read beside the meaning. Two documents equal in all else are one value,
    * whatever their records say.
@@ -313,10 +336,10 @@ function targetsIn(value: unknown): readonly Dangling[] {
  * included. An edge that is undeclared or ambiguous says so itself and is not here.
  */
 export function danglingEdges(root: Root): readonly Dangling[] {
-  const { entry, definitions } = root;
+  const { entry, definitions, documents } = root;
   const entered: readonly Dangling[] =
     entry.entry === 'shape' ? [{ kind: 'shape', to: entry.at }] : targetsIn(entry.api);
-  return [...entered, ...targetsIn(definitions)].filter(
+  return [...entered, ...targetsIn(documents), ...targetsIn(definitions)].filter(
     ({ kind, to }) => definitionAt(root, kind, to) === undefined,
   );
 }
@@ -332,6 +355,7 @@ type Fault =
       readonly to: DefinitionId;
     }
   | { readonly fault: 'resource not held'; readonly resource: ResourceId }
+  | { readonly fault: 'one document twice'; readonly resource: ResourceId }
   | {
       readonly fault: 'template of another path';
       readonly template: string;
@@ -349,7 +373,28 @@ type Fault =
       readonly kind: Kind;
       readonly id: DefinitionId;
       readonly key: string;
+    }
+  /** A path's item that only takes in another, where a use of the other says the same. */
+  | { readonly fault: 'nothing beside another item'; readonly id: DefinitionId }
+  /** A path's item that takes itself in, by way of others or at once. */
+  | { readonly fault: 'takes itself in'; readonly id: DefinitionId }
+  | { readonly fault: 'fields of no paths' }
+  | { readonly fault: 'fields of no responses'; readonly id: DefinitionId }
+  | {
+      readonly fault: 'an example beside named ones';
+      readonly kind: 'parameter' | 'header' | 'media';
+      readonly id: DefinitionId;
+    }
+  | {
+      /** A key decides between branches, and one value of it chooses two of them. */
+      readonly fault: 'chosen twice';
+      readonly kind: Kind;
+      readonly id: DefinitionId;
+      readonly key: string;
+      readonly on: Deciding;
     };
+
+type ChosenTwice = Extract<Fault, { readonly fault: 'chosen twice' }>;
 
 function distinct<T>(list: readonly T[]): readonly T[] {
   return list.filter(
@@ -394,27 +439,55 @@ function anchorsOfNothing(root: Root): readonly Fault[] {
   );
 }
 
-function resourcesNotHeld(root: Root): readonly Fault[] {
-  const used = distinct(
-    Object.values(KINDS).flatMap((kind) => root.definitions[kind].map(({ id }) => id.resource)),
+/** Every document that is spoken of, the entry first. */
+function documentsOf({ documents }: Root): readonly ResourceId[] {
+  if (documents === undefined) {
+    return [];
+  }
+  const others = documents.made === 'of several' ? documents.others : [];
+  return [documents.entry, ...others].map(({ is }) => is);
+}
+
+function documentsTwice(root: Root): readonly Fault[] {
+  const all = documentsOf(root);
+  const again = all.filter(
+    (one, index) => all.findIndex((other) => isDeepStrictEqual(one, other)) < index,
   );
+  return distinct(again).map((resource) => ({ fault: 'one document twice', resource }));
+}
+
+function resourcesNotHeld(root: Root): readonly Fault[] {
+  const used = distinct([
+    ...Object.values(KINDS).flatMap((kind) => root.definitions[kind].map(({ id }) => id.resource)),
+    ...documentsOf(root),
+  ]);
   return used
     .filter((resource) => !root.resources.some(({ id }) => isDeepStrictEqual(id, resource)))
     .map((resource) => ({ fault: 'resource not held', resource }));
 }
 
+/** What is said of an API: of the one described, and by each document that is not the entry. */
+function apisOf({ entry, documents }: Root): readonly RootApi[] {
+  const others = documents?.made === 'of several' ? documents.others : [];
+  return [
+    ...(entry.entry === 'api' ? [entry.api] : []),
+    ...others.flatMap(({ says }) => (says === undefined ? [] : [says])),
+  ];
+}
+
 /** The paths whose own text does not read as their parts. */
-function templatesOfOthers({ entry }: Root): readonly Fault[] {
-  const paths = (entry.entry === 'api' ? entry.api.paths : undefined) ?? [];
-  return paths
+function templatesOfOthers(root: Root): readonly Fault[] {
+  return apisOf(root)
+    .flatMap(({ paths }) => paths ?? [])
     .filter(({ template, path }) => !readsAs(template, path))
     .map(({ template, path }) => ({ fault: 'template of another path', template, path }));
 }
 
 /** The servers whose own text does not read as their parts, wherever they are stated. */
-function serversOfOthers({ entry, definitions }: Root): readonly Fault[] {
+function serversOfOthers(root: Root): readonly Fault[] {
+  const { definitions } = root;
   const stated = [
-    ...(entry.entry === 'api' ? entry.api.servers : []),
+    ...apisOf(root).flatMap(({ servers }) => servers),
     ...definitions['path-item'].flatMap(({ is }) => is.servers ?? []),
     ...definitions.operation.flatMap(({ is }) => is.servers ?? []),
   ];
@@ -468,6 +541,91 @@ function requiredTwice({ definitions }: Root): readonly Fault[] {
   );
 }
 
+function nothingBeside({ definitions }: Root): readonly Fault[] {
+  return definitions['path-item']
+    .filter(({ is: { from, ...own } }) => from !== undefined && Object.values(own).every(isEmpty))
+    .map(({ id }) => ({ fault: 'nothing beside another item', id }));
+}
+
+/** Fields given among paths, or among responses, where none of either is stated. */
+function fieldsOfNothing(root: Root): readonly Fault[] {
+  const ofPaths = apisOf(root).some(
+    ({ paths, pathsExtensions }) => paths === undefined && pathsExtensions.size > 0,
+  );
+  return [
+    ...(ofPaths ? [{ fault: 'fields of no paths' as const }] : []),
+    ...root.definitions.operation
+      .filter(({ is }) => is.responses === undefined && is.responsesExtensions.size > 0)
+      .map(({ id }) => ({ fault: 'fields of no responses' as const, id })),
+  ];
+}
+
+/** One example without a name, beside named ones. The formats allow one or the other. */
+function examplesTwice({ definitions }: Root): readonly Fault[] {
+  return (['parameter', 'header', 'media'] as const).flatMap((kind) =>
+    definitions[kind]
+      .filter(({ is }) => is.example !== undefined && is.examples.size > 0)
+      .map(({ id }) => ({ fault: 'an example beside named ones' as const, kind, id })),
+  );
+}
+
+function takenIn(root: Root, item: Defined<'path-item'>): Defined<'path-item'> | undefined {
+  const target = item.is.from?.target;
+  return target?.state === 'resolved' ? definitionAt(root, 'path-item', target.to) : undefined;
+}
+
+function takesItselfIn(root: Root): readonly Fault[] {
+  return root.definitions['path-item']
+    .filter((item) => {
+      const met = new Set<Defined<'path-item'>>();
+      let next = takenIn(root, item);
+      while (next !== undefined && !met.has(next)) {
+        met.add(next);
+        next = takenIn(root, next);
+      }
+      return met.has(item);
+    })
+    .map(({ id }) => ({ fault: 'takes itself in', id }));
+}
+
+function isEmpty(value: unknown): boolean {
+  return (
+    value === undefined ||
+    (value instanceof Map && value.size === 0) ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+function isByKey(value: object): value is ByKey {
+  return 'kind' in value && value.kind === 'by-key';
+}
+
+/** What chooses two branches of a choice decided by a key, at any depth of a value. */
+function chosenTwiceIn(value: unknown): readonly Pick<ChosenTwice, 'key' | 'on'>[] {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+  const all = isByKey(value) ? value.branches.flatMap(({ on }) => on) : [];
+  const again = all.filter(
+    (one, index) => all.findIndex((other) => isDeepStrictEqual(one, other)) !== index,
+  );
+  const own = isByKey(value) ? distinct(again).map((on) => ({ key: value.key, on })) : [];
+  return [...own, ...membersOf(value).flatMap((member) => chosenTwiceIn(member))];
+}
+
+function chosenTwice({ definitions }: Root): readonly Fault[] {
+  return Object.values(KINDS).flatMap((kind) =>
+    definitions[kind].flatMap(({ id, is }) =>
+      distinct(chosenTwiceIn(is)).map((one) => ({
+        fault: 'chosen twice' as const,
+        kind,
+        id,
+        ...one,
+      })),
+    ),
+  );
+}
+
 function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
   const read = readTemplate(template);
   return read.ok && isDeepStrictEqual(read.value.path, parts);
@@ -483,9 +641,15 @@ export function faultsIn(root: Root): readonly Fault[] {
     ...definedTwice(root),
     ...anchorsOfNothing(root),
     ...resourcesNotHeld(root),
+    ...documentsTwice(root),
     ...templatesOfOthers(root),
     ...serversOfOthers(root),
     ...rangesOfNothing(root),
     ...requiredTwice(root),
+    ...nothingBeside(root),
+    ...takesItselfIn(root),
+    ...fieldsOfNothing(root),
+    ...examplesTwice(root),
+    ...chosenTwice(root),
   ];
 }

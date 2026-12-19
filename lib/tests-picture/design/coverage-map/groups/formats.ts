@@ -1,34 +1,34 @@
-/** A format: a name with parameters, on any kind of value, known or not. */
+/** A format: a meaning on text or on numbers, or a name that decides nothing of a shape. */
 
-import type { Group } from '../kinds.js';
+import type { Coverage, Group } from '../kinds.js';
+
+const FORMAT: Coverage = {
+  held: [
+    'StringPart.format',
+    'StringFormat',
+    'NumberPart.format',
+    'NumberFormat.name',
+    'Said.format',
+  ],
+};
+const ON_TEXT: Coverage = { held: ['StringPart.format', 'StringFormat'] };
+/** A range Zod alone names is its bounds. */
+const ON_NUMBERS: Coverage = {
+  held: ['NumberPart.format', 'NumberFormat.name', 'NumberPart.least', 'NumberPart.most'],
+};
 
 export const FORMATS: Group = {
   unit: 'P8c',
   kinds: {
-    'Draft 2020-12 keyword': {
-      format: { owed: 'held on number and string parts only; a format may stand on any kind' },
-    },
-    'Draft-07 keyword': {
-      format: { owed: 'held on number and string parts only; a format may stand on any kind' },
-    },
-    'Zod schema': {
-      $ZodNumberFormat: { owed: 'a number format carries bounds and wholeness, not a name alone' },
-      $ZodStringFormat: { owed: 'a format carries parameters and a pattern, not a name alone' },
-    },
-    'Zod check': {
-      $ZodCheckNumberFormat: {
-        owed: 'a number format carries bounds and wholeness, not a name alone',
-      },
-      $ZodCheckStringFormat: {
-        owed: 'a format carries parameters and a pattern, not a name alone',
-      },
-    },
+    'Draft 2020-12 keyword': { format: FORMAT },
+    'Draft-07 keyword': { format: FORMAT },
+    'Zod schema': { $ZodNumberFormat: ON_NUMBERS, $ZodStringFormat: ON_TEXT },
+    'Zod check': { $ZodCheckNumberFormat: ON_NUMBERS, $ZodCheckStringFormat: ON_TEXT },
     'JSON Schema text': {
-      'JT-085': {
-        owed: 'the kinds a format applies to: a format is on number and string parts only',
-      },
-      'JT-087': { owed: 'a format no tool knows: the set of formats is closed' },
-      'JT-126': { owed: 'a format no tool knows: the set of formats is closed' },
+      // A format is on the part for the kind of value it applies to, and refuses no other.
+      'JT-085': { held: ['StringPart.format', 'NumberPart.format'] },
+      'JT-087': { held: ['Said.format'] },
+      'JT-126': { held: ['Said.format'] },
     },
   },
 };

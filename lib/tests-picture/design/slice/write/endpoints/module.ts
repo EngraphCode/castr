@@ -33,6 +33,7 @@ import {
   repeatedHeaders,
 } from '../../headers.js';
 import { constant, identifier, print, valueNode } from '../../tree.js';
+import { refusedDocuments } from '../documents.js';
 import { refusedFacts } from '../facts.js';
 import type { FatesByKind } from '../facts.js';
 import { allOf, joined, mapped, notYetBuilt } from '../refusal.js';
@@ -97,6 +98,7 @@ const CARRIER = {
   required: 'written',
   deprecated: 'left out',
   carried: 'written',
+  example: 'left out',
   examples: 'left out',
   extensions: 'left out',
 } as const;
@@ -104,6 +106,7 @@ const CARRIER = {
 /** What is left out is said for a person to read, and changes no call, or is a schema. */
 const PARTS: FatesByKind<Opened> = {
   'path-item': {
+    from: 'not yet built',
     summary: 'left out',
     description: 'left out',
     servers: 'written',
@@ -120,6 +123,7 @@ const PARTS: FatesByKind<Opened> = {
     parameters: 'written',
     body: 'written',
     responses: 'written',
+    responsesExtensions: 'left out',
     callbacks: 'not yet built',
     deprecated: 'left out',
     security: 'written',
@@ -138,6 +142,7 @@ const PARTS: FatesByKind<Opened> = {
     whole: 'left out',
     each: 'left out',
     encodings: 'not yet built',
+    example: 'left out',
     examples: 'left out',
     extensions: 'left out',
   },
@@ -168,7 +173,10 @@ class EndpointWriter {
 
   write(): Written<readonly Endpoint[]> {
     const { paths = [], webhooks } = this.#api;
-    const refused = [...webhooks.keys()].map((name) => notYetBuilt(THE_DOCUMENT, 'webhooks', name));
+    const refused = [
+      ...refusedDocuments(this.#root),
+      ...[...webhooks.keys()].map((name) => notYetBuilt(THE_DOCUMENT, 'webhooks', name)),
+    ];
     const endpoints = allOf(paths.map((path) => this.#path(path)));
     return joined(allOf<never>(refused), endpoints, (_, all) => all.flat());
   }

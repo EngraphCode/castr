@@ -74,6 +74,8 @@ function branchesApart(shape: Shape, isApart: (branch: Shape) => boolean): boole
       return shape.of.every(isApart);
     case 'all':
       return shape.of.some(isApart);
+    case 'by-key':
+      return shape.branches.every((branch) => isApart(branch.shape));
     case 'every':
     case 'none':
     case 'by-kind':

@@ -16,6 +16,7 @@ export function carriedByParameter({ is }: Defined<'parameter'>): RootCarried {
     description: _description,
     required: _required,
     deprecated: _deprecated,
+    example: _example,
     examples: _examples,
     extensions: _extensions,
     ...left
@@ -30,6 +31,7 @@ export function carriedByHeader({ is }: Defined<'header'>): RootCarried {
     description: _description,
     required: _required,
     deprecated: _deprecated,
+    example: _example,
     examples: _examples,
     extensions: _extensions,
     ...left

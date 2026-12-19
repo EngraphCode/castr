@@ -46,6 +46,8 @@ function takesOnlyObjects(shape: Shape): boolean {
       return shape.of.every(takesOnlyObjects);
     case 'all':
       return shape.of.some(takesOnlyObjects);
+    case 'by-key':
+      return true;
     case 'every':
     case 'none':
     case 'values':

@@ -20,6 +20,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { NONE, object } from '../build.js';
 import type {
   ArrayPart,
+  ByKey,
   ByKind,
   DefinitionId,
   Field,
@@ -72,7 +73,7 @@ const ANY_OBJECT = object({});
 
 type Composition = Extract<
   Shape,
-  { readonly kind: 'all' | 'some' | 'one' | 'first' | 'not' | 'when' | 'rest-of' }
+  { readonly kind: 'all' | 'some' | 'one' | 'first' | 'by-key' | 'not' | 'when' | 'rest-of' }
 >;
 
 type Conjunction = Extract<Shape, { readonly kind: 'all' }>;
@@ -148,17 +149,25 @@ class Closer {
   }
 
   #media({ is, id }: Defined<'media'>): Defined<'media'>['is'] {
-    const { whole, each, encodings: _encodings, examples: _examples, extensions: _e, ...left } = is;
+    const {
+      whole,
+      each,
+      encodings: _encodings,
+      example: _example,
+      examples: _examples,
+      extensions: _e,
+      ...left
+    } = is;
     nothingElse(left);
     return {
       ...is,
       ...(whole && { whole: this.#held(whole, id) }),
-      ...(each && { each: this.#held(each, id) }),
+      ...(each && { each: this.#held(each, id, { step: 'each' }) }),
     };
   }
 
-  #held(shape: Shape, definition: DefinitionId): Shape {
-    return this.#shape(shape, { at: { definition, steps: [] }, answer: ALONE });
+  #held(shape: Shape, definition: DefinitionId, ...steps: readonly Step[]): Shape {
+    return this.#shape(shape, { at: { definition, steps }, answer: ALONE });
   }
 
   #carried(carried: RootCarried, definition: DefinitionId): RootCarried {
@@ -195,6 +204,7 @@ class Closer {
       case 'some':
       case 'one':
       case 'first':
+      case 'by-key':
       case 'not':
       case 'when':
       case 'rest-of':
@@ -241,7 +251,24 @@ class Closer {
       case 'one':
       case 'first':
         return this.#branches(shape, here, this.#choices(shape, here.answer));
+      case 'by-key':
+        return this.#byKey(shape, here);
     }
+  }
+
+  /** The branch the key chooses decides alone, so each is answered as the choice itself is. */
+  #byKey({ kind, key, branches, otherwise, ...left }: ByKey, here: Here): ByKey {
+    nothingElse(left);
+    const answer = otherwise === 'refuse' ? here.answer : REFUSED;
+    return {
+      kind,
+      key,
+      branches: eachOf(branches, ({ on, shape, ...others }, index) => {
+        nothingElse(others);
+        return { on, shape: this.#shape(shape, beside(here, answer, { step: 'branch', index })) };
+      }),
+      otherwise,
+    };
   }
 
   #branches<S extends Conjunction | Choice>(

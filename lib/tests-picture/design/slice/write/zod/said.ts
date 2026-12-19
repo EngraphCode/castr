@@ -52,7 +52,9 @@ export function writeSaid(
   at: ModelPlace,
   scope: Scope,
 ): Written<Expression> {
-  const { title, description, default: otherwise, examples, deprecated, direction, ...left } = said;
+  const { title, description, default: otherwise, examples, ...others } = said;
+  const { asXml, deprecated, extensions, direction, format, more, note, discriminator, ...left } =
+    others;
   const stated = new Map<string, Constant>();
   if (title !== undefined) {
     stated.set('title', { kind: 'string', value: title });
@@ -68,7 +70,14 @@ export function writeSaid(
   }
   const metadata = joined(
     writeConstant({ kind: 'object', members: stated }, at, []),
-    allOf(refuseOthers(at, 'annotations', { deprecated, direction }, left)),
+    allOf(
+      refuseOthers(
+        at,
+        'annotations',
+        { asXml, deprecated, extensions, direction, format, more, note, discriminator },
+        left,
+      ),
+    ),
     (value) => value,
   );
   return joined(scope.write(of, at), metadata, (schema, value) =>

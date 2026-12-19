@@ -17,6 +17,7 @@ const CARRIER = {
   deprecated: 'left out',
   // Its style is how a value is written on the wire, which a type does not hold.
   carried: 'written',
+  example: 'left out',
   examples: 'left out',
   extensions: 'left out',
 } as const;
@@ -36,10 +37,14 @@ const API: Fates<RootApi> = {
   paths: 'written',
   webhooks: 'not yet built',
   extensions: 'left out',
+  informationExtensions: 'left out',
+  componentsExtensions: 'left out',
+  pathsExtensions: 'left out',
 };
 
 const PARTS: FatesByKind<WrittenKind> = {
   'path-item': {
+    from: 'not yet built',
     summary: 'left out',
     description: 'left out',
     servers: 'left out',
@@ -56,6 +61,7 @@ const PARTS: FatesByKind<WrittenKind> = {
     parameters: 'written',
     body: 'written',
     responses: 'written',
+    responsesExtensions: 'left out',
     callbacks: 'not yet built',
     deprecated: 'left out',
     security: 'left out',
@@ -81,6 +87,7 @@ const PARTS: FatesByKind<WrittenKind> = {
     each: 'not yet built',
     // How the parts of a body are written on the wire, which a type does not hold.
     encodings: 'left out',
+    example: 'left out',
     examples: 'left out',
     extensions: 'left out',
   },

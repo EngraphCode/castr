@@ -90,6 +90,15 @@ function innerOf(shape: Shape): readonly Inner[] {
       nothingElse(left);
       return of.map(innerOfBranch);
     }
+    case 'by-key': {
+      const { kind: _kind, key: _key, branches, otherwise: _otherwise, ...left } = shape;
+      nothingElse(left);
+      return branches.map((branch, index) => {
+        const { on: _on, shape: inner, ...others } = branch;
+        nothingElse(others);
+        return { ...innerOfBranch(inner, index), use: 'a property of a choice decided by a key' };
+      });
+    }
     case 'said':
       return [{ shape: shape.of, steps: [] }];
     case 'absent-becomes':
@@ -323,6 +332,7 @@ class Answers {
         );
       }
       case 'every':
+      case 'by-key':
       case 'not':
       case 'when':
       case 'reference-in-scope':
@@ -354,13 +364,22 @@ export function answersChanged(addition: Addition): readonly Reason[] {
     answers.look(one.is, placeOf(one));
   });
   media.forEach((one) => {
-    const { whole, each, encodings: _c, examples: _e, extensions: _x, ...left } = one.is;
+    const {
+      whole,
+      each,
+      encodings: _c,
+      example: _o,
+      examples: _e,
+      extensions: _x,
+      ...left
+    } = one.is;
     nothingElse(left);
-    [whole, each].forEach((held) => {
-      if (held !== undefined) {
-        answers.look(held, placeOf(one));
-      }
-    });
+    if (whole !== undefined) {
+      answers.look(whole, placeOf(one));
+    }
+    if (each !== undefined) {
+      answers.look(each, within(placeOf(one), { step: 'each' }));
+    }
   });
   const carriers = [
     ...parameter.map((one) => ({ at: placeOf(one), carried: carriedByParameter(one) })),

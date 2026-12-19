@@ -43,6 +43,8 @@ function partsOf(shape: Shape): readonly (Shape | undefined)[] {
     case 'one':
     case 'first':
       return shape.of;
+    case 'by-key':
+      return shape.branches.map((branch) => branch.shape);
     case 'not':
     case 'said':
     case 'absent-becomes':
@@ -54,7 +56,10 @@ function partsOf(shape: Shape): readonly (Shape | undefined)[] {
   }
 }
 
-/** Every definition a shape refers to, in the order its references stand. */
+/**
+ * Every definition a shape refers to, in the order its references stand. A discriminator
+ * names schemas too, and is not looked at: nothing needs those to say what is accepted.
+ */
 export function referredToBy(whole: Shape): readonly DefinitionId[] {
   const found: DefinitionId[] = [];
   const left: Shape[] = [whole];

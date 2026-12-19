@@ -66,12 +66,14 @@ function readExamples(schema: Keywords): Said['examples'] {
 }
 
 function readSaid(schema: Keywords): Said {
+  const note = schema.takeOf('$comment', 'string');
   const title = schema.takeOf('title', 'string');
   const description = schema.takeOf('description', 'string');
   const supplied = schema.take('default');
   const examples = readExamples(schema);
   const value = supplied && schema.constant(supplied);
   return {
+    ...(note && { note: note.value }),
     ...(title && { title: title.value }),
     ...(description && { description: description.value }),
     ...(value && { default: value }),

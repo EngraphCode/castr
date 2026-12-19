@@ -496,9 +496,11 @@ export const G4: Boundaries = described(
           deprecated: false,
           by: {
             scheme: 'oauth2',
+            flowsExtensions: NOTHING,
             clientCredentials: {
               token: 'https://example.com/token',
               scopes: new Map([['read', 'read things']]),
+              extensions: NOTHING,
             },
           },
           extensions: NOTHING,

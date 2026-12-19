@@ -16,6 +16,7 @@ import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root, RootApi, RootPath } from '../../../root.js';
 import { exportedInterface, identifier, print } from '../../tree.js';
+import { refusedDocuments } from '../documents.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -97,6 +98,7 @@ class ModuleWriter {
     const exported = (name: string, members: readonly Written<Member>[]): Written<Statement> =>
       mapped(distinct(members, THE_DOCUMENT), (all) => exportedType(name, all));
     const statements = allOf([
+      ...refusedDocuments(this.#root),
       ...refusedOfApi(api, THE_DOCUMENT),
       ...refusedNamedParts(this.#root),
       exported('paths', paths),

@@ -52,6 +52,9 @@ export function readApi(reading: Reading, fields: Fields): Omit<Api, 'paths'> {
     security: readSecurity(reading, fields.members.get('security')) ?? [],
     tags,
     webhooks: new Map(),
+    informationExtensions: NO_EXTENSIONS,
+    componentsExtensions: NO_EXTENSIONS,
+    pathsExtensions: NO_EXTENSIONS,
     extensions: NO_EXTENSIONS,
   };
 }
@@ -59,7 +62,7 @@ export function readApi(reading: Reading, fields: Fields): Omit<Api, 'paths'> {
 function readLink(reading: Reading, node: SourceNode): NonNullable<Api['more']> {
   const fields = reading.fields(node, 'external documentation', ['url', 'description']);
   const url = reading.text(reading.required(fields, 'url'));
-  return { url, ...reading.description(fields) };
+  return { url, ...reading.description(fields), extensions: NO_EXTENSIONS };
 }
 
 /** A document that names no server has one, at `/`. */
@@ -113,6 +116,7 @@ function readVariable(reading: Reading, node: SourceNode): Variable {
       ? {}
       : { allowed: reading.items(allowed).map((value) => reading.text(value)) }),
     ...reading.description(fields),
+    extensions: NO_EXTENSIONS,
   };
 }
 

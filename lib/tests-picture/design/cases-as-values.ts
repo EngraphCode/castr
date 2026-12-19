@@ -281,7 +281,7 @@ export const VALUES: Readonly<Record<string, Readonly<Record<number, Model>>>> =
   E5: {
     0: model({
       kind: 'by-kind',
-      kinds: { number: { whole: true, format: { name: 'int64', asserted: false } } },
+      kinds: { number: { format: { name: 'int64' } } },
     }),
   },
   H1: {

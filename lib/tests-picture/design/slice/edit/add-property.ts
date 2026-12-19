@@ -96,6 +96,7 @@ class Adder {
           ? notYetBuilt('a list of values that are objects', at)
           : NO_OBJECT;
       case 'every':
+      case 'by-key':
       case 'not':
       case 'when':
       case 'reference-in-scope':
@@ -305,6 +306,7 @@ function withProperty(root: Root, address: ResponseAddress, property: Property):
     whole: stated,
     each: _e,
     encodings: _c,
+    example: _o,
     examples: _x,
     extensions: _s,
     ...left

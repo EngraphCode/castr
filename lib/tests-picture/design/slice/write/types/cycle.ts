@@ -45,6 +45,8 @@ function namedOutsideObjects(shape: Shape, levels = 1): readonly Named<Definitio
     case 'one':
     case 'first':
       return shape.of.flatMap(inside);
+    case 'by-key':
+      return shape.branches.flatMap((branch) => inside(branch.shape));
     case 'when':
       return [shape.test, shape.then, shape.otherwise].flatMap((branch) =>
         branch === undefined ? [] : inside(branch),

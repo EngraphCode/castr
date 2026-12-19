@@ -135,7 +135,7 @@ function answersOf(root: Root): TwoAnswers {
 
 const URI: Shape = {
   kind: 'by-kind',
-  kinds: { string: { format: { name: 'uri', asserted: true } } },
+  kinds: { string: { format: { name: 'uri' } } },
 };
 const GOOD = 'https://example.org/';
 const OPTIONAL: Field = { presence: 'optional', shape: STRING };

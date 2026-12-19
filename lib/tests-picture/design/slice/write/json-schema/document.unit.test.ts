@@ -114,7 +114,7 @@ const FORMS: readonly (readonly [string, object, Shape])[] = [
   [
     'an address',
     { type: 'string', format: 'uri' },
-    { kind: 'by-kind', kinds: { string: { format: { name: 'uri', asserted: true } } } },
+    { kind: 'by-kind', kinds: { string: { format: { name: 'uri' } } } },
   ],
   ['one text', { type: 'string', const: 'a' }, listed('a')],
   ['one of some texts', { type: 'string', enum: ['a', 'b'] }, listed('a', 'b')],
@@ -294,6 +294,7 @@ describe('schemas by address', () => {
         body: use('body', 'sent'),
         responses: [{ on: on(400), response: use('response', 'failed') }],
         callbacks: NOTHING,
+        responsesExtensions: NOTHING,
         deprecated: false,
         extensions: NOTHING,
       }),

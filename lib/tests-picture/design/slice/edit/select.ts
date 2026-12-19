@@ -3,6 +3,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Dangling, Defined, Definitions, Kind, Root } from '../../root.js';
+import { atLeastOne } from '../../shapes.js';
 
 import {
   edgesOfEntry,
@@ -119,15 +120,18 @@ function only(root: Root, stays: ReadonlySet<Defined<Kind>>): Root {
     scheme: left('scheme'),
     tag: left('tag'),
   };
+  const { unsettled, ...record } = root.record;
   const isGone = (id: Defined<Kind>['id']): boolean =>
     gone.some((one) => isDeepStrictEqual(one, id));
+  const open = atLeastOne((unsettled ?? []).filter(({ of }) => !isGone(of)));
   return {
     ...root,
     definitions,
     record: {
-      ...root.record,
-      written: root.record.written.filter((one) => !isGone(one.in) && !isGone(one.to)),
-      unsaid: root.record.unsaid.filter(({ of }) => !isGone(of)),
+      ...record,
+      written: record.written.filter((one) => !isGone(one.in) && !isGone(one.to)),
+      unsaid: record.unsaid.filter(({ of }) => !isGone(of)),
+      ...(open && { unsettled: open }),
     },
   };
 }
