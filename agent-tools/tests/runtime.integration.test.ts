@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { discoverSessionsWithFs, formatTimestamp } from '../src/core/runtime';
+import { discoverSessionsWithFs, formatTimestamp, repoRoot, runGit } from '../src/core/runtime';
 
 describe('runtime integration', () => {
+  it('reads the repository it runs in through git', () => {
+    const root = repoRoot();
+
+    expect(runGit(root, ['rev-parse', '--show-toplevel'])).toBe(root);
+    expect(runGit(root, ['not-a-git-command'])).toBe('');
+  });
+
   it('formats timestamps without milliseconds for any valid ISO value', () => {
     const timestampMs = Date.UTC(2026, 2, 10, 19, 10, 49, 123);
     expect(formatTimestamp(timestampMs)).toBe('2026-03-10 19:10:49 UTC');

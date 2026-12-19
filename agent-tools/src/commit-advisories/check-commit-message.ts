@@ -18,7 +18,7 @@
  * Exit codes:
  *   0  message conforms to the active commitlint config
  *   1  message violates the active commitlint config
- *   2  invalid usage / unreadable input
+ *   2  invalid usage / unreadable input / commitlint could not be run
  *
  * The TypeScript port of the former `scripts/check-commit-message.sh`,
  * promoted to `src/` under ADR-168 §3 (workspace scripts are TypeScript) and
@@ -26,11 +26,15 @@
  * message-assembly helpers are unit-tested in the adjacent test file.
  */
 
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { resolveTrustedGit } from '../core/trusted-git.js';
+
+import { commitlintCommand } from './commitlint-command.js';
 
 const USAGE = `Usage: pnpm agent-tools:check-commit-message [-m <msg>]... [-F <file>]
 
@@ -46,7 +50,7 @@ Message intake (mirrors \`git commit\`):
 \`-m\` and \`-F\` are mutually exclusive (matches \`git commit\`).
 
 Exit codes:
-  0  conforms; 1  violates; 2  invalid usage.`;
+  0  conforms; 1  violates; 2  invalid usage, or commitlint could not be run.`;
 
 /** Parsed command-line intent, or a usage error to report on stderr. */
 export type ParsedArgs =
@@ -170,15 +174,18 @@ function resolveMessage(parsed: Exclude<ParsedArgs, { kind: 'error' }>): string 
  * using the repo-pinned dependency graph. The temp file is always cleaned up.
  */
 function runCommitlint(message: string): number {
-  const repoRoot = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+  const git = resolveTrustedGit();
+  const repoRoot = execFileSync(git, ['rev-parse', '--show-toplevel'], {
     encoding: 'utf8',
-  }).stdout.trim();
+  }).trim();
   const dir = mkdtempSync(join(tmpdir(), 'commitlint-check-'));
   const messageFile = join(dir, 'COMMIT_EDITMSG');
   try {
     writeFileSync(messageFile, message);
-    const result = spawnSync('pnpm', ['exec', 'commitlint', '--edit', messageFile], {
+    const { command, args, searchPath } = commitlintCommand(messageFile, git);
+    const result = spawnSync(command, args, {
       cwd: repoRoot,
+      env: { ...process.env, PATH: searchPath },
       stdio: 'inherit',
     });
     return result.status ?? 2;
@@ -193,7 +200,15 @@ function main(): never {
     process.stderr.write(`${parsed.message}\n`);
     process.exit(2);
   }
-  process.exit(runCommitlint(resolveMessage(parsed)));
+  const message = resolveMessage(parsed);
+  try {
+    process.exit(runCommitlint(message));
+  } catch (error: unknown) {
+    // Exit 2, never 1: no verdict was reached on the message.
+    const reason = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`check-commit-message: commitlint could not be run: ${reason}\n`);
+    process.exit(2);
+  }
 }
 
 const currentFilePath = fileURLToPath(import.meta.url);
