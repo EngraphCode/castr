@@ -9,9 +9,12 @@ only".
 
 `provenance.json` is the pin record. The repository validator
 `agent-tools/src/validators/corpus-provenance/validate-corpus-provenance.ts`, run by
-`pnpm repo-validators:check`, recomputes every pin from the committed bytes on each run and
-fails on a document here that is not pinned. It lives with the repository validators rather
-than in the product test suite because it proves nothing about Castr's behaviour.
+`pnpm repo-validators:check`, recomputes every pin from the committed bytes on each run. It
+fails on a file here that is not pinned, on a pinned document that is missing, and on a
+licence section, an attribution entry or a licence file that does not exist. It checks
+[the example-input library](../library/README.md) the same way; the library is not a corpus.
+It lives with the repository validators rather than in the product test suite because it
+proves nothing about Castr's behaviour.
 
 No transform scenario parses this document: `transform-helpers.ts` lists its fixtures by
 name. It does not pass the parser (checked on 18 November 2026), because it carries a
@@ -50,12 +53,12 @@ Open Government Licence v3.0; the licence notice is in
 ## Refreshing a pin
 
 A new document is a new file and a new `provenance.json` entry, never an edit of an
-existing file. Record what the validator checks: the file name, `openapi`, `info.title`,
-`info.version`, the byte count and the SHA-256, plus the source: the URL and fetch time.
-Where the source serves new bytes under an unchanged `info.version`, the new file's name
-carries the fetch date. Served documents are the one source kind the record holds; a document from another kind of
-source, one with a commit for instance, gets its own source shape in the validator's record
-schema when the first such document is pinned.
+existing file. Record what the validator checks: the file name, the kind (`openapi`), the
+format, the document's own `openapi` field, the byte count and the SHA-256; the source, here
+the URL and fetch time; and the notice, which names the licence's heading in
+[the third-party notices](../../../../docs/THIRD_PARTY_NOTICES.md) and the authors' heading in
+[ATTRIBUTION.md](../../../../ATTRIBUTION.md). Where the source serves new bytes under an
+unchanged `info.version`, the new file's name carries the fetch date.
 
 The measurements of each document, and how the pinned documents differ from the consumer's
 cached copy of 3 August 2026, are in

@@ -1,0 +1,3134 @@
+{
+  "documents": [
+    {
+      "file": "3.0.x/additional-properties-false.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.1",
+      "bytes": 974,
+      "sha256": "486f551b1895b36e4c5ffaecd96d1e8a4d6753cf185826ae679ebeee08525132",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/additional-properties-false.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/additional-properties-true.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.1",
+      "bytes": 1055,
+      "sha256": "e15f94e321574697a31a75f899133bd590ba7f959828ee2baaa881baca70d6b9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/additional-properties-true.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/additional-properties-undefined.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.4",
+      "bytes": 349,
+      "sha256": "c7b678c33dab5081b15d132097cd19a91b87ab44ce927dece85de647832d63e4",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/additional-properties-undefined.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/array-items-all-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.2",
+      "bytes": 1035,
+      "sha256": "2a6980b3e5f679c80d14c57e53a266e9683e40a16f9ff28769585a819527a7b5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/array-items-all-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/array-items-one-of-length-1.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.2",
+      "bytes": 364,
+      "sha256": "3b114e45b8a2b62de5054c9f053d6763fbafb7c096222d363ef75e76dce9156d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/array-items-one-of-length-1.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/array-nested-one-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 710,
+      "sha256": "4aa311d966214d837003c571d0e5f57f0740ff126c5b63fd8a6aff5c4ec4d17c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/array-nested-one-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/body-binary-format.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.0",
+      "bytes": 1085,
+      "sha256": "cf2f7f0b110f1a50a49cf13c3f63dc1158d63b8305f340631e355e168040c5c8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/body-binary-format.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/body-response-text-plain.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 397,
+      "sha256": "4a811ba4a3031007dda47c1d26c457f7b33d7dac45905144460cba804f282cd3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/body-response-text-plain.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/case.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.2",
+      "bytes": 2408,
+      "sha256": "dd2e547a80bef19a1c47319007b9b48bef4e8eaa5b48e58dabb6b2639070f26d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/case.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/circular.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 3310,
+      "sha256": "551eb077eed3fb9a030caf4bdb8164ac30c60a651a63c23f71d1818e4dbd4501",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/circular.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/components-request-bodies.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.4",
+      "bytes": 771,
+      "sha256": "6b46a60d48e97c091a9f69470a8ace02447931547fbdc4f8077999d3e1a5d49a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/components-request-bodies.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/content-binary.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 685,
+      "sha256": "d8c2ddc4094cfa78852afb10c5439aa7d22fead3311583db9b314e447880ff0a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/content-binary.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/content-types.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.0",
+      "bytes": 412,
+      "sha256": "756d8bf73d897c57d7bf7882938a7b408b191c258a27432dd9aed2882238c6ff",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/content-types.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-all-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 2154,
+      "sha256": "f65e876959e1c5a1f75b9e2e2779a85a3597586e97d01bc6e5b06e599b6fe17d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-all-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-allof-inline.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 2419,
+      "sha256": "730b0bc5fa8ea69351696ba4f76c79d9734c5f07b87135b77117a5c7930e7f02",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-allof-inline.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-allof-member.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.0",
+      "bytes": 2009,
+      "sha256": "f781f02a7af773c17c8f88e212433303db7e667e80fb0f36a1dc643fcbf8ff4a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-allof-member.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-allof-nested.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 2076,
+      "sha256": "a75e1315a049fedc7bfb684d9b4729f84477bb0efa12a881b063a5fbfa5e6b72",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-allof-nested.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-any-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 1078,
+      "sha256": "0e35cae36e56c82c0dd67927a5b8c6d93533d1af14ebeb4a312a963df9dc6d05",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-any-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-empty-object-member.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 564,
+      "sha256": "1ad92b4de1e0c330c8857e7949e2884cd043258effb015f236f5b3d454217afb",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-empty-object-member.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-mapped-many.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.0",
+      "bytes": 884,
+      "sha256": "3b623ed04b73193269cdd060bb940eb3e8f31ed3841d847af22e4777423d5ff7",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-mapped-many.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-non-string.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 3624,
+      "sha256": "c3a4cb9f028c43ac149077966cebfbb21ac392767717805cdcdaf968f3662909",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-non-string.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-object-self-mapped.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 1877,
+      "sha256": "e082e9bef727775031fe6e671dff523e0c5505d08e4e1f1f02bba29e07a47330",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-object-self-mapped.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/discriminator-one-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 1078,
+      "sha256": "8e8d634098f6d9b400bf3acccd3deeb860a8203e41abcc095dd02391c5e12fbe",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/discriminator-one-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/enum-escape.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.2",
+      "bytes": 435,
+      "sha256": "4ce8fdafeb5bb8e0c8e23d775e401ad9c6782059d7cb65079119ae4d9c96df12",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/enum-escape.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/enum-inline.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 368,
+      "sha256": "bae5789372156ae8c1f63697a62481e800de762b4fca502d0ede7a9e2454db4b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/enum-inline.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/enum-names-values.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.2",
+      "bytes": 802,
+      "sha256": "4bd62d0cb0e29e5d273a6e5531bb0d140201bb64801fa259898b9e4e1a95f1a8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/enum-names-values.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/enum-null.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.2",
+      "bytes": 461,
+      "sha256": "c83d964a977ba0c54d45bad9209ed9e36e05b2ca6ed3edc2a20a5c0dad644f59",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/enum-null.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/exclude-deprecated.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 680,
+      "sha256": "6b02bd249e344dc480115009915dce94986bcea6c940f3609a693579041892f2",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/exclude-deprecated.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/external-shared.json",
+      "kind": "fragment",
+      "format": "json",
+      "bytes": 838,
+      "sha256": "d1e826a8efc83814c2b48844b4312999f401c9fdfbdbdf51a52d0c37af42ad96",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/external-shared.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/external.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.0",
+      "bytes": 16271,
+      "sha256": "99b090585d12306443b504dda795fd5e83c1cb1c365abee3fc70942567eccdd1",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/external.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/faker.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 13141,
+      "sha256": "3d956840eef860f0dfe034e457ca054bd4cca1f8df87ff60e2202b66a24ff80b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/faker.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/full.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 73582,
+      "sha256": "d7594bf73d41e8b02fa4bd619070da74a8848952269be7a6692f80bb590c06cd",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/full.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/internal-name-conflict.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.4",
+      "bytes": 624,
+      "sha256": "e8371dfdd9b55d531f034c67593108a9ab7cd5810eafec50909d69ecdee332b5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/internal-name-conflict.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/invalid/operationId-unique.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 466,
+      "sha256": "c42a1831077e85cc1b17042350177c74213501926a5c1ab7edf5e7600189468c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/invalid/operationId-unique.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/invalid/servers-array.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 107,
+      "sha256": "8a5059b8d3f667f8ccc05efbfd9b51b2086895ed3c74313225fbfe14a11e934b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/invalid/servers-array.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/invalid/servers-entry.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 104,
+      "sha256": "d9ac55a1a9f98c453bb499cc1063acf5e29f6c91028b01474417f44b62f21482",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/invalid/servers-entry.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/invalid/servers-required.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 128,
+      "sha256": "4645482f3ffb98314e202d8f83d1fc6eecb2ba3337fae7689b7ab60b87eb76fb",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/invalid/servers-required.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/operation-204.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 513,
+      "sha256": "3e508807341ad330f462a3e8544c8ce43825cf83531859ebdbfe74ab1468e8a1",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/operation-204.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/parameter-explode-false.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 571,
+      "sha256": "46c865b1c228928cf347fc57047b852e2d28529405ceaa984ac20509c6fa2173",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/parameter-explode-false.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/ref-deep.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.0",
+      "bytes": 1485,
+      "sha256": "77722d79d3945a907b74542f8827e2060261c85a5524e4bec15935a9f971daca",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/ref-deep.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/ref-duplicate-url.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 517,
+      "sha256": "c68bd33a28a59dc107d43178370fc87ea1b924e57f0a32a571161e5a33bf6028",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/ref-duplicate-url.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/response-example.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 1158,
+      "sha256": "4d396059da8affac94e560c00aa6875de3e1a7d7fe0d421c10c7a60dd6925bdb",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/response-example.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/response-types.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 589,
+      "sha256": "af4ecf586f3e0159fe1f9128904edafbcf5e3a34102f36d42c284644be8bdcbf",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/response-types.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/rpc-query-styles.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 3212,
+      "sha256": "e7a89b06ba2037de30f2b2ebf1314d1ba43363ed7278409a7df8f27389be6063",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/rpc-query-styles.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/rpc.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 6438,
+      "sha256": "b291372b7a9fec1832aa35fb8a9c6f5917e7b4322aaba70b07bd739a3e046321",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/rpc.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/sdk-instance.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 1375,
+      "sha256": "04df932339fc2aa8a220c7e16c54a174e117378f65c97658aef83abbd574a0d7",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/sdk-instance.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/sdk-nested-classes.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 1485,
+      "sha256": "51d9313be2c80111e473053b630a7597b0aa7e10e67f92ece8e82127a438cdef",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/sdk-nested-classes.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/security-api-key.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 461,
+      "sha256": "221874a5667f1aac28cc7c2f3f3d2e533eb388ccfa3d73f2d30da872fa62555b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/security-api-key.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/security-http-bearer-duplicate.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 1230,
+      "sha256": "c037ecc7e26cf363a880378071c378a6c940e7745acdf7d442e1c3fe05f48b81",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/security-http-bearer-duplicate.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/security-http-bearer.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.4",
+      "bytes": 510,
+      "sha256": "6482a0e3d7b6242bc683fa9b53bb532d38d53bba10f444de9a4c86e18de25664",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/security-http-bearer.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/security-oauth2.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 583,
+      "sha256": "76f09fbb45db5cffad7643f466dc7cfd9a8ee40e9e3ce4cd6fb1f310435f77d0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/security-oauth2.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/security-open-id-connect.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 354,
+      "sha256": "e9860d7f26f316ef56c4389ac0b60e3f18ae295e9f362a445686f75f2d46f6c9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/security-open-id-connect.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/servers.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 315,
+      "sha256": "260e0a084fd521e973faa6789b975fca200259f331077a615f9bf507e8d0de77",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/servers.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transformers-all-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.1",
+      "bytes": 1686,
+      "sha256": "5f7f3d8364c709db4d6310171cd53ddd3a64c03f301b68268b1d020b08980132",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transformers-all-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transformers-allof-response-wrapper.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 2647,
+      "sha256": "1232aed7a0914a4cf0e528b43188f8c92c2fdaf2eae91288704f355077980cfe",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transformers-allof-response-wrapper.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transformers-any-of-null.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 2415,
+      "sha256": "1fc2cd0adaa01804cf061fdecf2ad26f1a171cd204174e31807972abe8fa3d1e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transformers-any-of-null.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transformers-array.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.1",
+      "bytes": 1484,
+      "sha256": "93fc619b8d90a098d91b527d77c02481bcd5efb6823633fad7a3b7712ae850c8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transformers-array.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transformers-recursive.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 1096,
+      "sha256": "657bfde042fda3ba067be02da3dcf522da9990ddc333da54d448a4f1489e089b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transformers-recursive.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transforms-read-write.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 2872,
+      "sha256": "239d97ff8ea4384c441d46d0899159a5fd06596e5eb69474aae3210be85e83f3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transforms-read-write.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transforms-schemas-name-collision.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 959,
+      "sha256": "5f4085be34f8d8a2df4c55f4c73f707e65b3e927862a4beb6d14522111fe9fe4",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transforms-schemas-name-collision.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/transforms-schemas-name.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 1631,
+      "sha256": "404c710a123757f9b032b14e272b9034c5ae5b7c7449a7bc49f7dbb464f1f57a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/transforms-schemas-name.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/type-format.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.4",
+      "bytes": 766,
+      "sha256": "b80706d052548352e1968f246776b59cee2fe54482a2d7611ddd3be17ea995a9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/type-format.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/type-invalid.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 207,
+      "sha256": "69af270e13619266ae6e341f7a72aa36ba19e10229a3c2021d40f0a9828f8a90",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/type-invalid.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.0.x/validators.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.4",
+      "bytes": 1149,
+      "sha256": "32547a27180c9d07321b5254f2033fb0aa5c7aa3fed31cfbc8b9f369374e00e5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.0.x/validators.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/additional-properties-false.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 974,
+      "sha256": "d81358b12b41b5f5742e2e913138033f8678eb599b06c4f7045e584df417cad9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/additional-properties-false.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/additional-properties-true.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1055,
+      "sha256": "7ffdb877fbc95aa5c95653392f7f79cbd38c9475a4fbd07ef51ed0dce89969f0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/additional-properties-true.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/additional-properties-undefined.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 349,
+      "sha256": "5e224b1d2fb2d8a6c03cbb5ed9500ff1f7ec3b8dc10f0863d42dd699aa1e63a3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/additional-properties-undefined.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/additional-properties.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1795,
+      "sha256": "169007af16b078794cae0f6559f2ba227622b110a9d21a776980630c2112c35a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/additional-properties.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/array-items-all-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 880,
+      "sha256": "2e181a33cf743ce14101834dadc1ac36095723755f533f0cf664ec1002d14cf2",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/array-items-all-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/array-items-one-of-length-1.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 364,
+      "sha256": "a72dd33d86d0a70b8df40fcb98058fe111918e494853c15069621a779d8ac3a1",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/array-items-one-of-length-1.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/array-nested-one-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 710,
+      "sha256": "2b777b1f12841eef273d37b24bf9fead49f8750bb875af80a0e679cdb8d013e8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/array-nested-one-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/body-nested-array.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 548,
+      "sha256": "fd6bfaa6f2ed4584ce1c501aea2fba0c62504c21d02e1260383646566f7394e8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/body-nested-array.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/body-response-text-plain.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 397,
+      "sha256": "dad84fecce37d3806f071403a0f6c1afa0f368ddbd3e48e5812cf208e2779554",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/body-response-text-plain.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/case.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 2316,
+      "sha256": "99422a15c96fae7da076eb0ad7b55de777ed3fef448cb1498be2512b3964fef9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/case.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/circular.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 2832,
+      "sha256": "cc47af8377841c228e24e9873d4678e19a479ef556e5127d38f34b93267bc38d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/circular.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/components-request-bodies.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 771,
+      "sha256": "e04f404b1ada4a4e0fd25c341a02d241d98567221c56225291d4d7d06a7fef22",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/components-request-bodies.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/const-values.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1862,
+      "sha256": "282ec4241393e09d6b28bdf40507cb3c7a20d3661b9cdc82fc1df1d17d10e442",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/const-values.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/const.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 512,
+      "sha256": "8116fddd6ecfcbc332c6c655f1c5fbf2a0edc695a49368cbb8bccc51d7e4b91a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/const.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/content-binary.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 685,
+      "sha256": "4903adfe4ec841da42048ea21239f4589348d42a9c6cf893cecf54c8c70beab6",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/content-binary.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/content-media-type.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1100,
+      "sha256": "bb49d000deab3486fff2081076c41ed1c1bf2dc6272db842c20aca37d7e49688",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/content-media-type.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/content-types.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 412,
+      "sha256": "b09140e4c79f26bb8015613e71c69c85bf52b0324178c46b96cabe5b822d1094",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/content-types.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/defaults-with-ref-and-anyof.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1919,
+      "sha256": "b73d625fbf38b4d6592d854173b9ed270edfbe8f4cf350a5760c64de17c4ff46",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/defaults-with-ref-and-anyof.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-all-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 2154,
+      "sha256": "cdb515c652c644b7cfbf4f8b9f7d23e2cff19c25cf4169ec70e8eb2133b24eb6",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-all-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-allof-inline.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 2419,
+      "sha256": "7d354d5c2cf93c98910171e57f9a73d108d37865883f3a089d2bfece08c0bf7a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-allof-inline.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-allof-member.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 2086,
+      "sha256": "988610ad18167c7a76f1766d3a1126028ed84ce8fd4a985c8a31717fdf58dc63",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-allof-member.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-allof-nested.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 2076,
+      "sha256": "e9a112b24b587ef6c8320f38e7fc29745d66aec226fc52fce07427a87c0e1602",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-allof-nested.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-any-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1078,
+      "sha256": "be95e640e82589fdcd3ea9a10132b968ff7d102091505e8a43eab65b5aada963",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-any-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-empty-object-member.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 564,
+      "sha256": "f0e3f4ac3d590a8e1d773cafd2669164fbb24c5750f4302ad294eb117c01dba5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-empty-object-member.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-mapped-many.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 884,
+      "sha256": "8fb6a72399175397568f5b02898518369a5ff564edd2a3ce400149843045fa22",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-mapped-many.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-non-string.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 4521,
+      "sha256": "aaf675a1340f2f4ee41a3e5dfb5bca1b41aab30fa3a90e33b5febb15867d26fe",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-non-string.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-object-self-mapped.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1877,
+      "sha256": "ac5111d8140396ec84b202286970dd7ffa46e8ae8db9065b2070c934891a9839",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-object-self-mapped.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-one-of-read-write.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 2653,
+      "sha256": "617df822e64e661ac3c4ea75a4ca8e6d5c7f5cbe99cde21f8f10bccb89986dee",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-one-of-read-write.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/discriminator-one-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1078,
+      "sha256": "0d640797a245e81795e226b744491e00ff6df4c49ece1181cb0f402a8db919ce",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/discriminator-one-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/duplicate-null.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 424,
+      "sha256": "78474424878ee9fb37509c8127a694fc8eedc60f9bc5e64ff6506552c6b4b449",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/duplicate-null.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/enum-escape.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 435,
+      "sha256": "062a5ea5edb6a5f30b09846a69dbbb4fdc0c224bd361a80f3c92ddb78c727851",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/enum-escape.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/enum-inline.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1348,
+      "sha256": "f543295ecfc76bb2ab2b27d937fcb4941c83ea4fbc7a0256b6d55ef8052951be",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/enum-inline.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/enum-names-values.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 1023,
+      "sha256": "f1a7565066a6841310e73ccd67aeb649d796558edec2f85aef6e9b2bdc952017",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/enum-names-values.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/enum-null.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 429,
+      "sha256": "b588d99caa9f0344d7cb9facf885b7c2a3d4001a21736b89c00a79b686ee6f45",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/enum-null.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/examples.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1833,
+      "sha256": "f39199bc0287743b7e9f5b54b4ab300ad43714d581025b2a8aaffb9e4765218e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/examples.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/exclude-deprecated.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 680,
+      "sha256": "abb60b119c015a74d5eb9b2a6efa03923ae5c3ee00a77a5c39c7bd79172b638f",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/exclude-deprecated.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/external-shared.json",
+      "kind": "fragment",
+      "format": "json",
+      "bytes": 838,
+      "sha256": "d1e826a8efc83814c2b48844b4312999f401c9fdfbdbdf51a52d0c37af42ad96",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/external-shared.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/external.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 16273,
+      "sha256": "8c96d393f0e315b869d449b16a90d3f661a2a522b833bcc05254cd9ad55a1b91",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/external.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/faker.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 14174,
+      "sha256": "9be2b4a3adec186dcf33d0c273edd395f82aa1fdf18c52b1659fca57fef1b698",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/faker.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/formats.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1212,
+      "sha256": "7eaef3acbbc08cd430883954b11188677ccf3d6d54421227ac5b275326dbc5dc",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/formats.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/full.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 74249,
+      "sha256": "82d31115d134bf29d0972897041d9681918f90f2722f76d9aa4aa2593197190e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/full.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/headers.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1706,
+      "sha256": "72a67bea22cb1e2e7a31543bffde3225f47968fb66f1af3c57a7314f7c02b912",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/headers.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/integer-formats.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1498,
+      "sha256": "0cf367c261d6be6bad3c3053e292f548f048c6a07a393840323dd23a03d3454f",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/integer-formats.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/internal-name-conflict.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 624,
+      "sha256": "94560097244c24be0c763b016d8315939d5929f4c94ddc34ae9419098a39b76b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/internal-name-conflict.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/invalid/operationId-unique.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 466,
+      "sha256": "7a5d3e9490a632c80fde47167c7c7daa2c842ea248aaed6a7b91f66d15477328",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/invalid/operationId-unique.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/invalid/servers-array.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 107,
+      "sha256": "6d8af366e6815c4afcc638e777f3b0efdd49050aedb3fe06e0109cc9b1f180e9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/invalid/servers-array.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/invalid/servers-entry.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 104,
+      "sha256": "2db081599a57eacd7e67a86fddfd3a38236e419d1285b113f99fb492866e0523",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/invalid/servers-entry.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/invalid/servers-required.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 128,
+      "sha256": "51e0ecfa31da97af6f20ab3513ff3f0ba669bd08bb377061d739314199573b98",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/invalid/servers-required.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/min-max-constraints.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 3491,
+      "sha256": "22a06317a724b311fa864ebcc01c558b7fb0006f768f1f95afb591541491ffd4",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/min-max-constraints.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/mockers.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1638,
+      "sha256": "27aaba7d544853478752d51bdfc3fa7a5d8728a5cc7f3e7b8fc4e2419c2de6b2",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/mockers.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/negative-property-names.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 1192,
+      "sha256": "574a0e793b686dab985d397bb93ca4ec8c7fdf5b39beca811457a3870472f821",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/negative-property-names.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/object-properties-all-of.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 574,
+      "sha256": "80a20988a8462948a93d858258950b32946a6e763c182dec747aae96fbf40742",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/object-properties-all-of.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/object-properties-any-of.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 574,
+      "sha256": "18ff9d76c5556b16ae6c6d2f988de6672d70ae1c6c57f538eff44fd953cf1f3c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/object-properties-any-of.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/object-properties-one-of.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 574,
+      "sha256": "f07d8dabe6855b0f19426badc267f1fb3e2118096c2c619bc88922b4c1f03ad0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/object-properties-one-of.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/object-property-names.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 457,
+      "sha256": "b3a384961a9565eba3455d2cb15161d241326e25ac0201d2f805aeb30ebd381d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/object-property-names.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/operation-204.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 513,
+      "sha256": "62c87471ff3496a0cfe671ef78649c4b4f715861d393774650c4b4a8a2b21897",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/operation-204.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/pagination-ref.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1280,
+      "sha256": "6ce1fe27e6210464c3b05ca9b41462188ec83df72b1a81f1a482a8d5290176e3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/pagination-ref.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/parameter-explode-false.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 571,
+      "sha256": "d6bfb5df4ba54e80a402e99c7e57953f54adcfc0cf9995716f1612419fd2c767",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/parameter-explode-false.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/parameter-tuple.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 593,
+      "sha256": "72fc3807ce4de6906af835fab0e27c3c89094da1b1d8a28b92c79e1b033d4fa9",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/parameter-tuple.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/parser-filters.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 2130,
+      "sha256": "2f721885a45cd40171a286f42292e06a8e5f80385ee2fb6ac73a543d69ccb935",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/parser-filters.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/pattern-properties.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 3920,
+      "sha256": "6a2106ec1187d9b3548bd60e3e34bd3da8861447cc276ab366b68a4c472d286c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/pattern-properties.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/query-options-name-conflict.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 935,
+      "sha256": "ef9680bf2fa36e9de8ac3609b1fcc02527278ca323b8644c0735244d65b661ed",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/query-options-name-conflict.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/ref-deep.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1485,
+      "sha256": "70c7cf37896a964ff68b88e5f0b9cec24328d2aaf5cb01e5c7e0118a479b1a8d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/ref-deep.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/ref-type.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1186,
+      "sha256": "4bca08194b4c700ac122e713c7b73d9040a3406db6113c0dc31289ebf8ebde40",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/ref-type.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/required-all-of-ref.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 603,
+      "sha256": "7dfa6c30ac1c7a2977c7eed6de4d654418c8014cbae3a178091a2e3c5c24a51e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/required-all-of-ref.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/required-any-of-ref.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 603,
+      "sha256": "3c57193c8457c58070a46804849b576509cb0a7a844cc0295304919d0ffe8a17",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/required-any-of-ref.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/required-one-of-ref.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 603,
+      "sha256": "b13a1ca75a80282fdd9e22ea83c816c2c9d0c8cbae7741b0a2d337b1d2cde0ca",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/required-one-of-ref.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/response-example.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1158,
+      "sha256": "eb753bd1ba69d1d159f38b343c19641796658ecd8d6907d025c11da32d1302d8",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/response-example.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/response-no-schema.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 385,
+      "sha256": "7ec45b8bf92f193de6eb1ec2b761120bca02d21b1e2b8fcccc52852ca56ac8fe",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/response-no-schema.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/response-types.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 589,
+      "sha256": "5fc52a304a4e089a39144962d35a9433272cc9f75772558927d8211a6db12d06",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/response-types.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/rpc-query-styles.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 3212,
+      "sha256": "fdf46ccf0f38c1684d27828ef4a7f6611d4da2b951be0eb9a270846be4dd8006",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/rpc-query-styles.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/rpc.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 6438,
+      "sha256": "5d54ad61ca279c67a58b7c555717be8a2a1d3813dfed4d4b553d99254115dd44",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/rpc.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/schema-const.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 2598,
+      "sha256": "bad6fffa074a03fd5a3f5bf0b45d2ad6a5d370e86b6ca9cce48fdb4829de2ece",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/schema-const.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/sdk-instance.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1375,
+      "sha256": "d542bd65f5ff8a840d9ae834b6bf2cc4734be20546e3fc8708fa0ebb8a0941c5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/sdk-instance.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/sdk-nested-classes.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1349,
+      "sha256": "03f4b23e55d0023957eaadf698a3f61b11f2a2d7b099bc9143ec4f5d03ddc1df",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/sdk-nested-classes.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/sdk-nested-conflict.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 559,
+      "sha256": "3f32e983adedf78be5cb974c9bccf235cd9e90a53abb4d98933c3946cf1037ed",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/sdk-nested-conflict.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/sdk-signatures.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 3938,
+      "sha256": "72c06af3489ece22e1e478f8da5f6e14dca2f99266550219d4eb3271baff8e0d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/sdk-signatures.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/security-api-key.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 522,
+      "sha256": "9576b447cb6ea57eab4e3c667fd66f4b363c7d7b03cea3cb45c280591495b8c0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/security-api-key.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/security-http-bearer-duplicate.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 1230,
+      "sha256": "a406ba348f40997a70f35b9bd0d7b3b351816f764617fb9f7f5f3429581b4307",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/security-http-bearer-duplicate.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/security-http-bearer.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 510,
+      "sha256": "3d3754ea14a949b3dd16a4e2fe1743916c56b42c311fbe36ec69245ed9b13914",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/security-http-bearer.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/security-oauth2.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 583,
+      "sha256": "954aa2f7666d21d4f6d1626a0a69c70e9094e559327f2c0e31fc09afde769643",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/security-oauth2.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/security-open-id-connect.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 354,
+      "sha256": "9f691038dd9671d12632de690214606ef18cca285dffbc2289b7c8683bcb07c2",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/security-open-id-connect.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/servers.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 315,
+      "sha256": "bba51e707077d1d35e2faf5af8937148a2d8485133a8860781e4964f92d508ed",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/servers.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/sse-post.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 644,
+      "sha256": "ad05b100f37ebfefef97660feb132229251f6065d00cfda019012ce76e4f7b4d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/sse-post.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/string-with-format.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 296,
+      "sha256": "ac8331eef0442f5c9501ac074d017db3731b27f827ee2d79e75a117b3d4ce474",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/string-with-format.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/string-with-guid-format.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 361,
+      "sha256": "58ea1a0063e04dfbafe9be67f759eaff88162e9a12f838c9bc1878832cf7cce6",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/string-with-guid-format.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/time-format.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 873,
+      "sha256": "ad8072a483d536aa7f99ec2f003c46d29190a78106b928b0b3bb13b7f7e0835d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/time-format.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-additional-properties.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 923,
+      "sha256": "ba342fcc3caee962bc7b0646c9575ca87286959f1dcd79b30b0228a9297030db",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-additional-properties.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-all-of.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 1686,
+      "sha256": "5d33ba7b7af36cc72ccf3772cb3ed5357fbd611a4a4988db962693fd3fd1ca3d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-all-of.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-allof-response-wrapper.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 2285,
+      "sha256": "4d49d7aab3f185483ed12f48983f945f6cea7a15f38a7b4dc9f28e50f6b3ace7",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-allof-response-wrapper.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-any-of-null.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.1",
+      "bytes": 3450,
+      "sha256": "de851ef6064d8bb8c9240917d454a249a9e6fbbbc9af912e6a32048ea5b5c33a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-any-of-null.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-array.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1484,
+      "sha256": "c0afdf66de44ea8af09ff6d65acc258abc0b115a6866ac752894399e936ecf36",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-array.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-one-of-discriminated.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 2225,
+      "sha256": "1d0002df1875f0812c87b718d0df7a182256ae9e074592fbae46c01cb7dac834",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-one-of-discriminated.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-recursive.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1096,
+      "sha256": "3877fbf947b50e65740cb4590bb7074f1a8f7c141944e57a0559485282c9b047",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-recursive.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers-temporal.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1089,
+      "sha256": "5a1e0cdadfad3bd4d5bd197c7204dc52e4ef9409060fc0edced7a138899b678c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers-temporal.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transformers.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 7142,
+      "sha256": "b34e378f8d24f68e61093d030f986f8909258efe9cfa068d5f58e92c45dcae39",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transformers.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transforms-read-write-nested.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 804,
+      "sha256": "50787f8add58f475c6f3f0948284877d0007ec02ae9047a855f189fbb41b6557",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transforms-read-write-nested.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transforms-read-write-response.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.0.3",
+      "bytes": 912,
+      "sha256": "7aa65104f2da893efe9343326b491a49ede698b4cfa34ba3a0aaac2c2435a5f0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transforms-read-write-response.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transforms-read-write-unevaluated.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1064,
+      "sha256": "e260430b34410e6a10a1a295fd3afb06f64c95056d98c8095015dcd50c4b65b6",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transforms-read-write-unevaluated.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transforms-read-write.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 4227,
+      "sha256": "07c25fcda5e27d6e4aa5e8fbb18b15ae0612f7371678689a6c31d498e13cf04f",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transforms-read-write.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/transforms-schemas-name.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 1631,
+      "sha256": "ca8ba183d7465c84659b51be03bbc997fe6f76e5466187fc737595ee616959bd",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/transforms-schemas-name.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/type-format.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 766,
+      "sha256": "78402ffca1886ba59669187b9db54d93829e02e34d66cba4cd462ab6cef07aa7",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/type-format.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/type-invalid.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 207,
+      "sha256": "cdd346f0d0fb0d93853cf5068126c37511e15013e24c638dd83f072caf683493",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/type-invalid.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/union-types.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 323,
+      "sha256": "35e0d02fbba6bbe0c64ac771a16d719368d707b682c2c9d18ff225c6c1b3e3cc",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/union-types.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/validators-bigint-min-max.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 400,
+      "sha256": "a97295943183f751abc4e3f7e603841edcd910361462a8344e59fc1a250750f6",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/validators-bigint-min-max.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/validators-circular-ref-2.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.1",
+      "bytes": 522,
+      "sha256": "9356ed6c56c380b5683cfde7ca2263f1d355fc2d2da6a6ff934e98b2d02eba38",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/validators-circular-ref-2.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/validators-circular-ref.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 770,
+      "sha256": "d4095f0bb479f173c3fa5a4f5e9399e9242fb806085b3a967307c7c2b3db4640",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/validators-circular-ref.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/validators-string-constraints-union.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 597,
+      "sha256": "0838cc9427e14e1effe56a034550968aa18518067dd9198ce032d20ffff5bcb5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/validators-string-constraints-union.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/validators-union-merge.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 2425,
+      "sha256": "6875e9b55043cff7a5af8905479ffff0fb66213121c21f1e099d5d5ca2b2b992",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/validators-union-merge.json"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    },
+    {
+      "file": "3.1.x/validators.yaml",
+      "kind": "openapi",
+      "format": "yaml",
+      "openapi": "3.1.0",
+      "bytes": 2597,
+      "sha256": "940bc91a2b123dc7a8f756ef2591372ed25856308a81df8dc78b49a8c2fb20ee",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/hey-api/openapi-ts",
+        "commit": "9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e",
+        "path": "specs/3.1.x/validators.yaml"
+      },
+      "notice": {
+        "section": "hey-api specs",
+        "attribution": "The Hey API authors"
+      }
+    }
+  ]
+}

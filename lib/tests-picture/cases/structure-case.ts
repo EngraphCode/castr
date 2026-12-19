@@ -1,4 +1,4 @@
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
+import type { UnknownRecord } from 'type-fest';
 
 /**
  * What a case expects one of Castr's outputs to show for its construct.

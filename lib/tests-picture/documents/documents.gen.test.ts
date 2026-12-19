@@ -9,6 +9,7 @@
 
 import { describe, it, expect } from 'vitest';
 
+import { JUDGED_GENERATORS } from '../cases/right/judged-generators.js';
 import { runSchemaCases, runStructureCases } from '../cases/run-schema-cases.js';
 import { SCHEMA_CASES } from '../cases/schema-cases.js';
 import { SCHEMA_STRUCTURE_CASES } from '../cases/schema-structure-cases.js';
@@ -24,45 +25,34 @@ function outcomes(line: DocumentLine): string {
   return [line.zod, line.typescript, line.endpoints].map((found) => found.outcome).join(', ');
 }
 
-describe('the whole documents', () => {
-  it('are converted in every output that the module holds, and Castr refuses none', async () => {
-    const lines = await runDocuments(DOCUMENTS);
-    const notConverted = lines.filter(
-      (line) => outcomes(line) !== 'converted, converted, converted',
-    );
+describe.each(JUDGED_GENERATORS)('$name, on the whole documents', ({ generator, record }) => {
+  it('converts in every output all but the documents recorded', async () => {
+    const lines = await runDocuments(DOCUMENTS, generator);
+    const notConverted = lines
+      .map((line) => [line.name, outcomes(line)] as const)
+      .filter(([, outcome]) => outcome !== 'converted, converted, converted');
 
-    expect(notConverted.map((line) => [line.name, outcomes(line)])).toEqual([
-      // A document of webhooks only: no endpoint definition is made from a webhook.
-      ['webhook-example', 'converted, converted, nothing'],
-      // Documents with no named schema: every schema is written in place.
-      ['non-oauth-scopes', 'nothing, nothing, converted'],
-      ['api-with-examples', 'nothing, nothing, converted'],
-      ['callback-example', 'nothing, nothing, converted'],
-    ]);
-    // Oak's document is the corpus the specification names. Converted is not right:
-    // the rows it uses that are not right are counted by the test below.
-    expect(lines[0]?.name).toBe("Oak's curriculum API, v1 (1.1.1)");
-    expect(lines[0] === undefined ? '' : outcomes(lines[0])).toBe(
-      'converted, converted, converted',
-    );
+    expect(lines).toHaveLength(DOCUMENTS.length);
+    expect(Object.fromEntries(notConverted)).toEqual(record.documents.notConverted);
     expect(lines.map((line) => line.openapi)).not.toContain('not stated');
   }, 120_000);
 
-  it("has, for Oak's document, no row that stops it", async () => {
+  // Oak's document is the corpus the specification names. Converted is not right: the
+  // picture counts the rows it uses that are not right.
+  it("is stopped, on Oak's document, by the rows recorded", async () => {
     const { rows } = pictureRows(loadDefinition);
     const [oak] = DOCUMENTS;
     if (oak === undefined) {
       throw new Error('no document');
     }
     const zod = new Map([
-      ...(await runSchemaCases(SCHEMA_CASES)),
-      ...(await runStructureCases(SCHEMA_STRUCTURE_CASES, 'Zod validators')),
+      ...(await runSchemaCases(SCHEMA_CASES, generator)),
+      ...(await runStructureCases(SCHEMA_STRUCTURE_CASES, 'Zod validators', generator)),
     ]);
     const { used } = rowsUsedBy(readDocument(oak), new Set(rows.map((row) => row.id)));
     const usage = usageOf(used, rows, { zod, typescript: new Map(), endpoints: new Map() });
 
-    // The document's uses of `additionalProperties` and `propertyNames` are a closed
-    // object and the two rows of a map, each a row of its own and none refused.
-    expect(stops(usage).map((usedRow) => usedRow.row.id)).toEqual([]);
+    expect(oak.name).toBe("Oak's curriculum API, v1 (1.1.1)");
+    expect(stops(usage).map((usedRow) => usedRow.row.id)).toEqual(record.documents.rowsThatStopOak);
   }, 120_000);
 });

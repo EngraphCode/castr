@@ -3,13 +3,14 @@
 Castr's own code is under the MIT licence in [LICENSE](../LICENSE). The files below, but
 for the three named in "Files that are not the OpenAPI Initiative's", were written by
 others and are reproduced under their own licences. Their authors are named in
-[ATTRIBUTION.md](../ATTRIBUTION.md). Every comparison below was made on 19 November 2026
-against the source repository at the commit named.
+[ATTRIBUTION.md](../ATTRIBUTION.md). Every comparison below was made against the source
+repository at the commit named, on 19 November 2026 unless another date is given.
 
 ## OpenAPI Initiative examples
 
 - **Files:** `lib/examples/openapi/`, except the three files listed at the end of this
-  section.
+  section; and the two OpenAPI 3.2 examples pinned in
+  `lib/tests-transforms/__fixtures__/library/learn-openapis/`.
 - **Source:** OAI/learn.openapis.org, directory
   [`examples/`](https://github.com/OAI/learn.openapis.org/tree/bbb743ed3b7c5ed76b6e6ba9b302af38f3956c44/examples).
   The source's own notice at that commit reads "© 2025 OpenAPI Initiative."
@@ -35,6 +36,10 @@ These files are byte for byte the source's files at commit
 - `v3.1/non-oauth-scopes.json`, `v3.1/non-oauth-scopes.md`, `v3.1/non-oauth-scopes.yaml`
 - `v3.1/tictactoe.json`, `v3.1/tictactoe.md`
 - `v3.1/webhook-example.json`, `v3.1/webhook-example.md`, `v3.1/webhook-example.yaml`
+
+The two files in the library directory, `v3.2/3.2-query-example.yaml` and
+`v3.2/3.2-tags-example.yaml`, are also byte for byte the source's files at that commit, copied
+on 19 December 2026. Their `provenance.json` records the path, byte count and SHA-256 of each.
 
 `v3.1/tictactoe.yaml` is byte for byte the source's file at an earlier commit,
 `dad69824774ee992cc4894b8d5fbd683ae9ccbfb`.
@@ -98,6 +103,65 @@ recorded for them.
 - **Licence:** [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
   Contains public sector information licensed under the Open Government Licence v3.0.
   © Oak National Academy.
+
+## openapi-typescript fixtures
+
+- **Files:** the 14 files pinned in
+  `lib/tests-transforms/__fixtures__/library/openapi-typescript/`, unchanged, copied on
+  19 December 2026. That directory's
+  `provenance.json` records each file's path in the source, byte count and SHA-256.
+- **Source:** [openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript),
+  directory `packages/openapi-typescript/test/fixtures/`, at commit
+  `d46a319ae2efab30e135ba9b223a3cffd1a67eab`.
+- **Licence:** MIT. "Copyright (c) 2020 Drew Powers". The whole notice, copied from the source
+  repository's `LICENSE` at that commit, is in
+  [third-party-licences/openapi-typescript-LICENSE.txt](third-party-licences/openapi-typescript-LICENSE.txt).
+
+## hey-api specs
+
+- **Files:** the 174 files pinned in `lib/tests-transforms/__fixtures__/library/hey-api/`,
+  unchanged, copied on 19 December 2026. That directory's `provenance.json` records each
+  file's path in the source, byte count and SHA-256.
+- **Source:** [hey-api/openapi-ts](https://github.com/hey-api/openapi-ts), directories
+  `specs/3.0.x/` and `specs/3.1.x/`, at commit `9d56b7e1aa05434a34d6e1dbb35b786d8f69dc4e`.
+- **Licence:** MIT. "Copyright (c) 2026-present Hey API". The whole notice, copied from the
+  source repository's `LICENSE` at that commit, is in
+  [third-party-licences/hey-api-LICENSE.txt](third-party-licences/hey-api-LICENSE.txt).
+- **Left out:** ten files of those two directories that the licence may not cover. Nine are
+  other companies' API descriptions (`clerk-2025-11-10.yaml`, `cloudflare-v4.json`,
+  `dutchie.json` and `neon.json` of 3.0; `api.github.com.2026-03-10.deref.json`, `openai.yaml`,
+  `opencode.yaml`, `vercel-v0.json` and `zoom-video-sdk.json` of 3.1). The tenth,
+  `sdk-method-class-conflict.yaml` of 3.0, names no owner.
+
+## ReadMe examples
+
+- **Files:** 47 of the 50 files pinned in `lib/tests-transforms/__fixtures__/library/readmeio/`,
+  unchanged, copied on 19 December 2026. That directory's `provenance.json` records each
+  file's path in the source, byte count and SHA-256, and the heading its licence is under.
+- **Source:** [readmeio/oas](https://github.com/readmeio/oas), directories
+  `packages/oas-examples/3.0/json/` and `packages/oas-examples/3.1/json/`, at commit
+  `6344460da0304a888b73a64b618dd78da5c78466`.
+- **Licence:** MIT. "Copyright © 2025 ReadMe". The whole notice, copied from
+  `packages/oas-examples/LICENSE.md` at that commit, is in
+  [third-party-licences/readmeio-oas-examples-LICENSE.txt](third-party-licences/readmeio-oas-examples-LICENSE.txt).
+- **A licence inside a document:** the ten files of `3.0/json/openapi-workshop/` say ISC in
+  their `info.license` field. That field describes the API, not the file.
+- **Left out:** thirteen files that show another origin. Those derived from the Swagger Petstore
+  or from the OpenAPI Initiative's examples are `petstore.json` and `petstore-simple.json` of
+  both versions; `petstore-simple-no-tags.json`, `petstore-expanded.json`, `uspto.json`,
+  `callbacks.json` and `link-example.json` of 3.0; and `webhooks.json` of 3.1. `star-trek.json`
+  of 3.0 describes another project's API, `http-status-codes.json` of 3.0 says its text was
+  taken from MDN, and `train-travel.json` of 3.1 states a non-commercial licence.
+
+### ReadMe examples under the Apache License
+
+- **Files:** `3.0/json/response-http-behavior.json`, `3.0/json/schema-encoding-style.json` and
+  `3.1/json/schema-encoding-style.json` of the same directory, unchanged. Each says Apache 2.0
+  in its `info.license` field, and the source keeps that licence's text, "Copyright The Linux
+  Foundation", beside its examples in `.licenses/openapi-specification.md` without naming the
+  files it covers.
+- **Licence:** Apache License 2.0, in
+  [third-party-licences/Apache-2.0.txt](third-party-licences/Apache-2.0.txt).
 
 ## Published definitions of the formats
 

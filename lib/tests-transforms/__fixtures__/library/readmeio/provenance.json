@@ -1,0 +1,904 @@
+{
+  "documents": [
+    {
+      "file": "3.0/json/circular-paths.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 4003,
+      "sha256": "308913b63215e20a9934989c840663c3ac105e6b5dc187501aa00cd5adf718f3",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/circular-paths.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/circular-request-bodies.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 4262,
+      "sha256": "aeb85c7c8c246377eb5017f5a23a3b0ad1f0da20417fe854a36826db6cf4c332",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/circular-request-bodies.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/circular.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.1",
+      "bytes": 1299,
+      "sha256": "149cd64014050493dc7be9826bc8573cb0025a11a2c40906e151e72b03155a3a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/circular.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/complex-nesting.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 9817,
+      "sha256": "f1ecd5272c902c28da7ba07849c92e2268368582cd35b1f0850f8d99b3aa8df7",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/complex-nesting.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/discriminators.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 22256,
+      "sha256": "5f9ca2118939c6e7f08cd1fbd024e3c54bb6fcf29e24c5edbdeb4439fe611bb1",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/discriminators.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/file-uploads.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 2795,
+      "sha256": "e070936f3fc6a7eeacf06d8c3d305401d107e432202d47ff769d2600e4fa6931",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/file-uploads.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/form-data.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 2005,
+      "sha256": "a621556a2e704be4416ea3d9de6038b9b4c7b7de4720290ee6c55a0a86e21b60",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/form-data.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/additional-ref.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 2703,
+      "sha256": "e8f425b9991d07b6dda2c47160b039be442c0ac420847f53974d803128da2441",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/additional-ref.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/anyOf-allOf.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 3001,
+      "sha256": "8809f33ee383fff3df51c795f36c82d7fd022f08e2d14c811ed851f05f2cff71",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/anyOf-allOf.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/get.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 2757,
+      "sha256": "bdb321f22729908471e05cfa41ac00e6736a1742c68a6e3a0bf184817d785d43",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/get.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/hoot.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 5347,
+      "sha256": "5d10e36563ee35df910cf226610ac61f3521fdbc1cb0a328c9dfd07fee5a0e29",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/hoot.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/post-requestBody.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 1417,
+      "sha256": "7e0d9a14aea5ababb59ee113944712615bae02001237328904e30873bae1880d",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/post-requestBody.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/post-responses.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 1503,
+      "sha256": "add70a2f70939c127b41458b0acc4d1fec47f02ba5d8f8e31c18264abead09ba",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/post-responses.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/post.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 636,
+      "sha256": "74af8a504d08dcff038a944104743cbba15ba16db6f56982e71c3cd976c5178b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/post.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/refs.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 2308,
+      "sha256": "42c8ad5cdaea6641914acdcce1e9f6164ef7f850352ccfcf5dcdd3277bbad00b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/refs.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/server-variables.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 2799,
+      "sha256": "64346e3782ea72c6f411ca96a5333b9db6c62f002007f0c2b23312cdaa8c0375",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/server-variables.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/openapi-workshop/title.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 185,
+      "sha256": "ad1c4347ae705c29c4a498ff058e09c0649d39828dc1d57bf9f8d75aff845de0",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/openapi-workshop/title.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/parameters-common.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 4154,
+      "sha256": "56d0ffc345de0e33497e303dba013c2e2f377004314c7692b3e44371de9c84a4",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/parameters-common.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/parameters-cookies.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 771,
+      "sha256": "af75d9ec2e214aabc4c482209440a730a29dddfe3425aeca0abfc117fc9cd886",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/parameters-cookies.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/parameters-extreme.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 3195,
+      "sha256": "95dec8714628b91947133d74c48c0b8b5d42b927d62f2ad8a5a0081864ad924a",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/parameters-extreme.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/parameters-style.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 45788,
+      "sha256": "8eae48def86ffb7250279afe16feadb8d6929f6a1386493e9f4976afde0c3738",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/parameters-style.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/polymorphism.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 26982,
+      "sha256": "49d36a60eee7dcf97dd7b1e2ed0dab49b17a62f40d7cef70307647be5ed7db3b",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/polymorphism.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/readme-extensions.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 16990,
+      "sha256": "acba43ef410ecda4074c012478a020690cda46d107e8cb7c5b97c1f0338f76b5",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/readme-extensions.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/readme-legacy.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.2",
+      "bytes": 104365,
+      "sha256": "908aaa7ad888dc791d55763b15bdb2b04be811c6a232e91f733abe217afe8315",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/readme-legacy.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/request-examples.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 28597,
+      "sha256": "a1d04839d224c9cbb0009eb6db27377adf42fb0d4a6eb0842ce4aad72e722abd",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/request-examples.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/response-empty-examples.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 2096,
+      "sha256": "dd8839bf78f9f7b83f19f0099d4ef0de0e3fe983e43750ae9fb1ecd0afd351fb",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/response-empty-examples.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/response-examples.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 4329,
+      "sha256": "8d3d53dc14e81133c882e82a366b71f51c5bb24170c91cbd21e70090575f1994",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/response-examples.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/response-http-behavior.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.0",
+      "bytes": 2656,
+      "sha256": "ca80b8824db72aae9eb2ee556020c966df067c2ba2f1372ae8aee06b59d9d235",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/response-http-behavior.json"
+      },
+      "notice": {
+        "section": "ReadMe examples under the Apache License",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/response-multiple-mediatypes.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 7513,
+      "sha256": "d5b98122f12c670e1f1803f406838b1767ed0b4c1b9218368466be7236f87aaa",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/response-multiple-mediatypes.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/response-schemas.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 9283,
+      "sha256": "b9cceda42d0d89e34301565ce089d507e10bd11b8e9d6f01635a465c065256bb",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/response-schemas.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-additional-properties.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 9019,
+      "sha256": "610fcaaf28d99ddf1cb1920b70a26fe748d687f597d16dbf1e50e55bbf0c66fa",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-additional-properties.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-circular.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 14445,
+      "sha256": "2d0bf33e91963c55d993ed3c373822c9f83eb48b2ded4a28b1ac4381a12bea1c",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-circular.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-deprecated.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 7379,
+      "sha256": "9e24003b16251c3338fa29eda7a55d3957f494f1ca36e6aa54170df9ea9bb3fa",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-deprecated.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-encoding-style.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 1922,
+      "sha256": "a9a09e77e23e5b70cb41263d54ba8de06e2ffe12f84498a592758e2ec42610cd",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-encoding-style.json"
+      },
+      "notice": {
+        "section": "ReadMe examples under the Apache License",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-enums.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 9678,
+      "sha256": "681cfca163dce61bc3b7cb57be4f946a15fec45c862835811691ae77e2088a76",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-enums.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-types.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 44281,
+      "sha256": "ddb5a8da4d76d3a66db449de3a6ffc25772a2342d13806c27f52555290982682",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-types.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-validation.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 12347,
+      "sha256": "9dbc2154e20a276010d023a75667e9c9c6630a226552c23f27aae8ea79e45a93",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-validation.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/schema-visibility.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 1624,
+      "sha256": "e52fb82da0b8bbf921ffcd1fc6b8d61067c0cce5581f866304a7bb0b06a54d94",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/schema-visibility.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/security-multiple.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 5860,
+      "sha256": "fae3fa000075e1f83649702bd3045a8eda02ce70b6522d072d1aa0fa763b12ad",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/security-multiple.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/security.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 13538,
+      "sha256": "3bbabff4657932bc7175d43bea0bdd6ea4fd919c7b4137c590ba1ac8fd14f40e",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/security.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/server-path-level.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 3121,
+      "sha256": "ca9bb20e1543d0ba18a3f11a54b224b600f088d389e7feca02ef5c6c520eec39",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/server-path-level.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.0/json/server-variables.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.0.3",
+      "bytes": 5257,
+      "sha256": "5e9622376cdbecde05fa4d6052b346e96747df3c39c43d1f4f83f3d5625958ba",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.0/json/server-variables.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/parameters-style.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 46407,
+      "sha256": "02e8cd664b5f5a12704cd02ce5b76abb133369932d41f0f14f0cb1cdd6886940",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/parameters-style.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/readme-extensions.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 11146,
+      "sha256": "321e76c610069ff56f6ca3685bd01a8f889c7c094beb4d9ffa104e17b3554630",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/readme-extensions.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/readme.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 560985,
+      "sha256": "abce2cf97fa1f0b158a96d633295c332e4090b6bcd9a48e965361193a47de460",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/readme.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/schema-encoding-style.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1825,
+      "sha256": "e9f4e47b91bfb4a18489884ea4d502d472241b82465d1d045603b04f739adef2",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/schema-encoding-style.json"
+      },
+      "notice": {
+        "section": "ReadMe examples under the Apache License",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/schema-types.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 44868,
+      "sha256": "c579d200997c137aedfb0558eec8f9c67f6f18556b9799002ede266ab27a01ab",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/schema-types.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/schema-validation-local.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 16607,
+      "sha256": "41086cc599ce78516a762f4b4377e72c719ff1725abb27a0271e5019b3343524",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/schema-validation-local.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/schema-validation-top-level.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 1624,
+      "sha256": "b531dc07a44b90bcbc2df186afe18b08d90e3aa0732f509b8a78adbd589a6dce",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/schema-validation-top-level.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    },
+    {
+      "file": "3.1/json/security.json",
+      "kind": "openapi",
+      "format": "json",
+      "openapi": "3.1.0",
+      "bytes": 13646,
+      "sha256": "bf5c93ff1c433b3c75657b93b3ca8c45805a9c303a9686b6f01e749792ed6767",
+      "source": {
+        "kind": "repository",
+        "repository": "https://github.com/readmeio/oas",
+        "commit": "6344460da0304a888b73a64b618dd78da5c78466",
+        "path": "packages/oas-examples/3.1/json/security.json"
+      },
+      "notice": {
+        "section": "ReadMe examples",
+        "attribution": "ReadMe"
+      }
+    }
+  ]
+}
