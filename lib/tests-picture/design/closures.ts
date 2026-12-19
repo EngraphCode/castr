@@ -1,13 +1,16 @@
 /**
- * Where Castr's profile closes an object, and what a writer can write for it.
+ * Where Castr's profile closes an object, and what JSON Schema can write for it.
  *
  * The profile closes an object by value: over the keys every shape that describes one
  * place accounts for. That is not local to any one shape, so a writer cannot read it off
  * the shape in front of it. This module reads it from the model: for each place in a
  * value where an object that states no policy is described, how many shapes describe the
  * place, how they are combined, and whether they all descend from one shape applied
- * there. From that alone it says what JSON Schema and Zod can write for the closure, or
- * that they cannot. It takes no fact about the format the model was read from.
+ * there. From that alone it says what JSON Schema can write for the closure, or that it
+ * cannot. It takes no fact about the format the model was read from.
+ *
+ * It does not say what Zod can write: that turns on what the branches of a choice accept,
+ * which the counts here do not hold. `slice/close.ts` answers it.
  */
 
 import { isDeepStrictEqual } from 'node:util';
@@ -198,13 +201,9 @@ export function suppliedClosures(model: Model): readonly Supplied[] {
   return gathered(walk.found, walk.cut);
 }
 
-/** What a target can write for one supplied closure. */
-export type Writing =
-  | {
-      readonly can: true;
-      readonly as:
-        'a closed object' | 'a closure over the composition' | 'an intersection of closed objects';
-    }
+/** What JSON Schema can write for one supplied closure. */
+type Writing =
+  | { readonly can: true; readonly as: 'a closed object' | 'a closure over the composition' }
   | { readonly can: false; readonly because: string };
 
 const SEVERAL =
@@ -218,23 +217,5 @@ export function inJsonSchema(supplied: Supplied): Writing {
   return {
     can: true,
     as: supplied.how === 'alone' ? 'a closed object' : 'a closure over the composition',
-  };
-}
-
-/** What Zod can write for a supplied closure. */
-export function inZod(supplied: Supplied): Writing {
-  if (supplied.roots === 'several') {
-    return { can: false, because: SEVERAL };
-  }
-  if (supplied.how === 'chosen') {
-    return {
-      can: false,
-      because:
-        'a choice between closed objects refuses a value two of its branches account for together',
-    };
-  }
-  return {
-    can: true,
-    as: supplied.how === 'alone' ? 'a closed object' : 'an intersection of closed objects',
   };
 }

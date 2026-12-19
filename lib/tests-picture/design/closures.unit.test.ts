@@ -1,5 +1,5 @@
 /**
- * Where the profile supplies a closure, and what each target can write for it.
+ * Where the profile supplies a closure, and what JSON Schema can write for it.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -18,22 +18,19 @@ import {
   ofObjects,
   ref,
 } from './build.js';
-import { inJsonSchema, inZod, suppliedClosures } from './closures.js';
+import { inJsonSchema, suppliedClosures } from './closures.js';
 import type { Shape } from './model.js';
 
 const A = object({ fields: fields({ a: STRING }) });
 const B = object({ fields: fields({ b: STRING }) });
 
 describe('where the profile supplies a closure', () => {
-  it('is the object itself where it stands alone, and each target writes a closed object', () => {
+  it('is the object itself where it stands alone, and is written as a closed object', () => {
     const [only, ...rest] = suppliedClosures(model(A));
 
     expect(rest).toEqual([]);
     expect(only).toEqual({ at: [], parts: 1, how: 'alone', roots: 'one' });
-    expect(only && [inJsonSchema(only), inZod(only)]).toEqual([
-      { can: true, as: 'a closed object' },
-      { can: true, as: 'a closed object' },
-    ]);
+    expect(only && inJsonSchema(only)).toEqual({ can: true, as: 'a closed object' });
   });
 
   it('is nowhere under a closure the source states', () => {
@@ -53,21 +50,23 @@ describe('where the profile supplies a closure', () => {
     const [only] = suppliedClosures(built);
 
     expect(only).toEqual({ at: [], parts: 2, how: 'together', roots: 'one' });
-    expect(only && [inJsonSchema(only), inZod(only)]).toEqual([
-      { can: true, as: 'a closure over the composition' },
-      { can: true, as: 'an intersection of closed objects' },
-    ]);
+    expect(only && inJsonSchema(only)).toEqual({
+      can: true,
+      as: 'a closure over the composition',
+    });
   });
 
-  it('is one a choice reaches, which Zod cannot write', () => {
+  it('is one a choice reaches, written over the whole choice', () => {
     const [only] = suppliedClosures(model({ kind: 'some', of: [A, B] }));
 
     expect(only).toEqual({ at: [], parts: 2, how: 'chosen', roots: 'one' });
-    expect(only && inJsonSchema(only).can).toBe(true);
-    expect(only && inZod(only).can).toBe(false);
+    expect(only && inJsonSchema(only)).toEqual({
+      can: true,
+      as: 'a closure over the composition',
+    });
   });
 
-  it('is one neither target can write where two places in a schema describe one place in a value', () => {
+  it('cannot be written where two places in a schema describe one place in a value', () => {
     const nested = (key: string): Shape =>
       ofObjects({ fields: fields({ p: object({ fields: fields({ [key]: STRING }) }) }) });
     const found = suppliedClosures(model(all(nested('a'), nested('b'))));
@@ -79,7 +78,7 @@ describe('where the profile supplies a closure', () => {
       how: 'together',
       roots: 'several',
     });
-    expect(inner && [inJsonSchema(inner).can, inZod(inner).can]).toEqual([false, false]);
+    expect(inner && inJsonSchema(inner).can).toBe(false);
   });
 
   it('ends on a definition that refers to itself, and finds what is built on the root', () => {

@@ -1,0 +1,280 @@
+/**
+ * The addresses of what is written of a document: which schema stands under which of its
+ * source's names, whatever the format.
+ *
+ * Every schema of a part an operation uses has an address, and every name a source gave
+ * one is an address of it. A schema or a name with no address is refused.
+ */
+
+import type { DefinitionId, Shape, Status } from '../../model.js';
+import { definitionAt } from '../../root.js';
+import type { Defined, Kind, Root, RootCarried, RootContent, UseOf } from '../../root.js';
+import { allOf, joined, mapped, notYetBuilt } from './refusal.js';
+import type { ModelPlace, Written } from './refusal.js';
+
+type Entry<T> = readonly [string, T];
+
+/** What a format says of its schemas, and of the registries they stand in. */
+export interface Format<T> {
+  /** A schema the document names, as it is found by its own address. */
+  readonly component: (definition: Defined<'shape'>) => Written<T>;
+  readonly write: (shape: Shape, at: ModelPlace) => Written<T>;
+  readonly registry: (entries: readonly Entry<T>[]) => T;
+  /** What stands for one thing that is found at several addresses. */
+  readonly share: (value: T) => T;
+}
+
+const CLASSES = { 1: '1XX', 2: '2XX', 3: '3XX', 4: '4XX', 5: '5XX' } as const;
+
+/** The kinds of part that hold a schema. */
+const HOLDERS = ['parameter', 'body', 'response', 'header', 'media'] as const;
+
+function placeOf({ id }: { readonly id: DefinitionId }): ModelPlace {
+  return { definition: id, steps: [] };
+}
+
+function statusKey(on: Status): string {
+  switch (on.status) {
+    case 'code':
+      return String(on.code);
+    case 'class':
+      return CLASSES[on.hundreds];
+    case 'rest':
+      return 'default';
+  }
+}
+
+function under<T>(key: string, value: Written<T>): Written<Entry<T>> {
+  return mapped(value, (written) => [key, written]);
+}
+
+/** Every name of a schema the document names, its own first. */
+function schemaNames({ id, aliases }: Defined<'shape'>): readonly string[] {
+  const [step, ...rest] = id.place;
+  return step?.step === 'named' && rest.length === 0
+    ? [...new Set([step.name, ...aliases])]
+    : aliases;
+}
+
+function operationNames({ is, aliases }: Defined<'operation'>): readonly string[] {
+  return is.name === undefined ? aliases : [...new Set([is.name, ...aliases])];
+}
+
+/** The refusal of each definition that has no name, or a name of one before it. */
+function misnamed<K extends Kind>(
+  definitions: readonly Defined<K>[],
+  namesOf: (definition: Defined<K>) => readonly string[],
+): Written<never>[] {
+  const taken = new Set<string>();
+  return definitions.flatMap((definition) => {
+    const names = namesOf(definition);
+    const again = names.some((name) => taken.has(name));
+    names.forEach((name) => taken.add(name));
+    if (names.length > 0 && !again) {
+      return [];
+    }
+    const why = again ? 'two definitions of one name' : 'a definition with no name';
+    return [notYetBuilt(placeOf(definition), 'addresses', why)];
+  });
+}
+
+export class RegistryWriter<T> {
+  readonly #root: Root;
+  readonly #format: Format<T>;
+  /** The parts something uses, so that one nothing uses is found. */
+  readonly #used = new Set<object>();
+
+  constructor(root: Root, format: Format<T>) {
+    this.#root = root;
+    this.#format = format;
+  }
+
+  /** Every registry by its name, or every refusal. */
+  write(): Written<readonly Entry<T>[]> {
+    const { shape, operation } = this.#root.definitions;
+    const ofOperations = (write: (one: Defined<'operation'>) => Written<T>) =>
+      this.#registry(operation, operationNames, write);
+    const ofResponses = (write: (one: Defined<'response'>) => Written<T>) =>
+      ofOperations((one) => this.#byStatus(one, write));
+    const registries = allOf([
+      ...this.#unaddressed(),
+      under('components', this.#registry(shape, schemaNames, this.#format.component)),
+      under(
+        'parameters',
+        ofOperations((one) => this.#parameters(one)),
+      ),
+      under(
+        'bodies',
+        ofOperations((one) => this.#bodies(one)),
+      ),
+      under(
+        'responses',
+        ofResponses((one) => this.#contents(one.is.content, placeOf(one))),
+      ),
+      under(
+        'headers',
+        ofResponses((one) => this.#headers(one)),
+      ),
+    ]);
+    // Asked last: a part is used only once what uses it has been written.
+    return registries.ok ? mapped(allOf(this.#unused()), () => registries.value) : registries;
+  }
+
+  /** What is written of each definition, under each of its names. */
+  #registry<K extends Kind>(
+    definitions: readonly Defined<K>[],
+    namesOf: (definition: Defined<K>) => readonly string[],
+    write: (definition: Defined<K>) => Written<T>,
+  ): Written<T> {
+    const entries = definitions.map((definition) =>
+      mapped(write(definition), (value): readonly Entry<T>[] => {
+        const names = namesOf(definition);
+        const one = names.length > 1 ? this.#format.share(value) : value;
+        return names.map((name) => [name, one]);
+      }),
+    );
+    return mapped(allOf(entries), (all) => this.#format.registry(all.flat()));
+  }
+
+  /** A registry of these entries. Two of one name would leave one of them unreachable. */
+  #entries(entries: readonly Written<Entry<T>>[], at: ModelPlace): Written<T> {
+    const written = allOf(entries);
+    return written.ok && new Map(written.value).size < written.value.length
+      ? notYetBuilt(at, 'addresses', 'two schemas of one name')
+      : mapped(written, this.#format.registry);
+  }
+
+  #parameters(operation: Defined<'operation'>): Written<T> {
+    const at = placeOf(operation);
+    const parameters = this.#parametersOf(operation);
+    if (!parameters.ok) {
+      return parameters;
+    }
+    const locations = new Set(parameters.value.map(({ is }) => is.location));
+    const entries = [...locations].map((location) => {
+      const here = parameters.value.filter(({ is }) => is.location === location);
+      const schemas = here.map((one) => under(one.is.name, this.#carried(one)));
+      return under(location, this.#entries(schemas, at));
+    });
+    return this.#entries(entries, at);
+  }
+
+  /** An operation's own parameters, and those of its path that it does not replace. */
+  #parametersOf(operation: Defined<'operation'>): Written<readonly Defined<'parameter'>[]> {
+    const held = (holder: { readonly id: DefinitionId }, uses: readonly UseOf<'parameter'>[]) =>
+      allOf(uses.map((use) => this.#part('parameter', use, placeOf(holder))));
+    const paths = this.#root.definitions['path-item'].filter(({ is }) =>
+      is.operations.some((one) => this.#target('operation', one.operation) === operation),
+    );
+    return joined(
+      held(operation, operation.is.parameters),
+      allOf(paths.map((path) => held(path, path.is.parameters))),
+      (own, shared) => [
+        ...own,
+        ...[...new Set(shared.flat())].filter(
+          ({ is }) =>
+            !own.some((one) => one.is.name === is.name && one.is.location === is.location),
+        ),
+      ],
+    );
+  }
+
+  #bodies(operation: Defined<'operation'>): Written<T> {
+    const { body } = operation.is;
+    if (body === undefined) {
+      return { ok: true, value: this.#format.registry([]) };
+    }
+    const part = this.#part('body', body, placeOf(operation));
+    return part.ok ? this.#contents(part.value.is.content, placeOf(part.value)) : part;
+  }
+
+  #byStatus(
+    operation: Defined<'operation'>,
+    write: (response: Defined<'response'>) => Written<T>,
+  ): Written<T> {
+    const at = placeOf(operation);
+    const entries = operation.is.responses.map(({ on, response }) => {
+      const part = this.#part('response', response, at);
+      return under(statusKey(on), part.ok ? write(part.value) : part);
+    });
+    return this.#entries(entries, at);
+  }
+
+  #headers(response: Defined<'response'>): Written<T> {
+    const at = placeOf(response);
+    const entries = [...response.is.headers].map(([name, use]) => {
+      const part = this.#part('header', use, at);
+      return under(name, part.ok ? this.#carried(part.value) : part);
+    });
+    return this.#entries(entries, at);
+  }
+
+  #contents(content: readonly RootContent[], at: ModelPlace): Written<T> {
+    return this.#entries(
+      content.map(({ text, media }) => under(text, this.#content(media, at))),
+      at,
+    );
+  }
+
+  #carried(part: {
+    readonly id: DefinitionId;
+    readonly is: { readonly carried: RootCarried };
+  }): Written<T> {
+    const { carried } = part.is;
+    return carried.by === 'shape'
+      ? this.#format.write(carried.shape, placeOf(part))
+      : this.#content(carried.media, placeOf(part));
+  }
+
+  #content(use: UseOf<'media'>, from: ModelPlace): Written<T> {
+    const part = this.#part('media', use, from);
+    if (!part.ok) {
+      return part;
+    }
+    const at = placeOf(part.value);
+    const { whole, each } = part.value.is;
+    return whole === undefined || each !== undefined
+      ? notYetBuilt(at, 'addresses', 'content with no one shape for the whole of it')
+      : this.#format.write(whole, at);
+  }
+
+  #target<K extends Kind>(kind: K, { edge }: UseOf<K>): Defined<K> | undefined {
+    const { target } = edge;
+    return target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
+  }
+
+  #part<K extends Kind>(kind: K, use: UseOf<K>, at: ModelPlace): Written<Defined<K>> {
+    const part = this.#target(kind, use);
+    if (part === undefined) {
+      return notYetBuilt(at, 'references', 'the document does not hold the target');
+    }
+    this.#used.add(part);
+    return { ok: true, value: part };
+  }
+
+  /** What has no address however the rest is written. */
+  #unaddressed(): Written<never>[] {
+    const { definitions, entry } = this.#root;
+    const shape = entry.entry === 'shape' ? [{ id: entry.at }] : [];
+    return [
+      ...shape.map((one) => notYetBuilt(placeOf(one), 'addresses', 'a document of one shape')),
+      ...misnamed(definitions.shape, schemaNames),
+      ...misnamed(definitions.operation, operationNames),
+      ...this.#holders()
+        .filter(({ aliases }) => aliases.length > 0)
+        .map((one) => notYetBuilt(placeOf(one), 'addresses', 'the other names of a part')),
+    ];
+  }
+
+  #unused(): Written<never>[] {
+    return this.#holders()
+      .filter((part) => !this.#used.has(part))
+      .map((one) => notYetBuilt(placeOf(one), 'addresses', 'a part that no operation uses'));
+  }
+
+  #holders(): readonly Defined<(typeof HOLDERS)[number]>[] {
+    return HOLDERS.flatMap(
+      (kind): readonly Defined<(typeof HOLDERS)[number]>[] => this.#root.definitions[kind],
+    );
+  }
+}

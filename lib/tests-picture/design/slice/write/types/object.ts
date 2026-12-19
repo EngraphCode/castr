@@ -5,12 +5,15 @@
  * only where an object is written in place, so the Zod schema is what closes it in full.
  */
 
-import { factory } from 'typescript';
+import { isDeepStrictEqual } from 'node:util';
+
+import { SyntaxKind, factory } from 'typescript';
 import type { TypeElement, TypeNode } from 'typescript';
 
-import type { Field, ObjectPart } from '../../../model.js';
-import { property } from '../../tree.js';
-import { allOf, mapped, notYetBuilt, refuseOthers, within } from '../refusal.js';
+import { STRING } from '../../../build.js';
+import type { Field, ObjectPart, Shape } from '../../../model.js';
+import { identifier, property } from '../../tree.js';
+import { allOf, joined, mapped, notYetBuilt, refuseOthers, within } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 import type { Scope } from './scope.js';
@@ -26,17 +29,45 @@ function writeField(
   );
 }
 
-/** A refusal of every policy for unknown keys but the one that closes the object. */
-function refuseOpen(rest: ObjectPart['rest'], at: ModelPlace): Written<never>[] {
-  if (typeof rest === 'object') {
-    return rest.kind === 'none' ? [] : [notYetBuilt(at, 'unknown keys', rest.kind)];
-  }
-  return [notYetBuilt(at, 'unknown keys', rest)];
+/** The shape every key must satisfy, unless it is `string`, which every key is (SPEC-G-5). */
+function refusingNames(names: Shape | undefined): Shape | undefined {
+  return isDeepStrictEqual(names, STRING) ? undefined : names;
 }
 
-/** `{}` is the type of every value but null, so an object with no keys is not yet written. */
-function refuseEmpty(fields: ReadonlyMap<string, Field>, at: ModelPlace): Written<never>[] {
-  return fields.size === 0 ? [notYetBuilt(at, 'objects', 'no keys are named')] : [];
+/** Every key of an object that names none, as an index signature. */
+function everyKey(type: TypeNode): TypeElement {
+  const key = factory.createParameterDeclaration(
+    undefined,
+    undefined,
+    identifier('key'),
+    undefined,
+    factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
+  );
+  return factory.createIndexSignature(undefined, [key], type);
+}
+
+/**
+ * What an object says of any other key. An index signature must hold for the named keys
+ * too, so it is written only where there are none. `{}` is the type of every value but
+ * null, so a closed object with no keys is written as one in which no key has a value.
+ */
+function writeRest(
+  rest: ObjectPart['rest'],
+  hasFields: boolean,
+  at: ModelPlace,
+  scope: Scope,
+): Written<readonly TypeElement[]> {
+  if (typeof rest !== 'object' || rest.kind === 'every') {
+    return notYetBuilt(at, 'unknown keys', typeof rest === 'object' ? rest.kind : rest);
+  }
+  if (rest.kind === 'none') {
+    const never = factory.createKeywordTypeNode(SyntaxKind.NeverKeyword);
+    return { ok: true, value: hasFields ? [] : [everyKey(never)] };
+  }
+  if (hasFields) {
+    return notYetBuilt(at, 'unknown keys', 'they have a shape, beside keys that are named');
+  }
+  return mapped(scope.write(rest, within(at, { step: 'rest' })), (type) => [everyKey(type)]);
 }
 
 export function writeObject(
@@ -47,12 +78,12 @@ export function writeObject(
   if (part === 'any') {
     return notYetBuilt(at, 'objects', 'nothing is said of the keys');
   }
-  const { fields = new Map<string, Field>(), rest, ...others } = part;
-  const written = allOf([
+  const { fields = new Map<string, Field>(), rest, names, ...others } = part;
+  const members = allOf([
     ...[...fields].map(([name, field]) => writeField(name, field, at, scope)),
-    ...refuseEmpty(fields, at),
-    ...refuseOpen(rest, at),
-    ...refuseOthers(at, 'objects', others),
+    ...refuseOthers(at, 'objects', { ...others, names: refusingNames(names) }),
   ]);
-  return mapped(written, (members) => factory.createTypeLiteralNode(members));
+  return joined(members, writeRest(rest, fields.size > 0, at, scope), (named, rested) =>
+    factory.createTypeLiteralNode([...named, ...rested]),
+  );
 }

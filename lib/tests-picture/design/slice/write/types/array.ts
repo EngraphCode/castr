@@ -19,7 +19,8 @@ export function writeArray(
   if (part === 'any' || part.after === 'unstated') {
     return notYetBuilt(at, 'arrays', 'nothing is said of the items');
   }
-  const { after, ...others } = part;
+  // A count of items is not in the type: Zod checks it.
+  const { after, length: _length, ...others } = part;
   const item = scope.write(after, within(at, { step: 'after' }));
   const type = mapped(item, (items) => factory.createArrayTypeNode(items));
   const written = allOf<TypeNode>([type, ...refuseOthers(at, 'arrays', others)]);

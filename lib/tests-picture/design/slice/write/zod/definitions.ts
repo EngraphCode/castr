@@ -3,19 +3,22 @@
  * declared before whatever refers to it, because a constant cannot be read sooner.
  */
 
+import { isIdentifier } from 'typescript';
 import type { Expression, Identifier, Statement } from 'typescript';
 
 import type { DefinitionId, Shape } from '../../../model.js';
 import { definitionAt } from '../../../root.js';
 import type { Defined, Root } from '../../../root.js';
-import { constant, generatedName } from '../../tree.js';
+import { callMethod, constant, generatedName, objectNode } from '../../tree.js';
 import { mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
+
+import type { Format } from '../registries.js';
 
 import { writeShape } from './schema.js';
 import type { Scope } from './scope.js';
 
-export class DefinitionWriter implements Scope {
+export class DefinitionWriter implements Scope, Format<Expression> {
   readonly #root: Root;
   readonly #statements: Statement[] = [];
   /** What each definition met so far came to, or that it is still being written. */
@@ -33,6 +36,11 @@ export class DefinitionWriter implements Scope {
   readonly write = (shape: Shape, at: ModelPlace): Written<Expression> =>
     writeShape(shape, at, this);
 
+  readonly registry = objectNode;
+
+  readonly component = ({ id }: Defined<'shape'>): Written<Expression> =>
+    this.refer(id, { definition: id, steps: [] });
+
   readonly refer = (to: DefinitionId, at: ModelPlace): Written<Identifier> => {
     const definition = definitionAt(this.#root, 'shape', to);
     if (definition === undefined) {
@@ -45,14 +53,21 @@ export class DefinitionWriter implements Scope {
     return met ?? this.#declare(definition);
   };
 
+  /** Declares a constant that holds this, for whatever is found at more than one address. */
+  readonly share = (value: Expression): Identifier => {
+    const name = generatedName();
+    this.#statements.push(constant(name, value, 'internal'));
+    return name;
+  };
+
   #declare(definition: Defined<'shape'>): Written<Identifier> {
     this.#met.set(definition, 'being written');
     const at: ModelPlace = { definition: definition.id, steps: [] };
-    const written = mapped(this.write(definition.is, at), (schema) => {
-      const name = generatedName();
-      this.#statements.push(constant(name, schema, 'internal'));
-      return name;
-    });
+    // A schema that only refers to another is a schema of its own, as Zod's `clone` is:
+    // were it the same object, a reference to the one would be a reference to the other.
+    const written = mapped(this.write(definition.is, at), (schema) =>
+      this.share(isIdentifier(schema) ? callMethod(schema, 'clone', []) : schema),
+    );
     this.#met.set(definition, written);
     return written;
   }

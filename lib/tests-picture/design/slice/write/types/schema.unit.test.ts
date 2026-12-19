@@ -169,33 +169,35 @@ const UNBUILT: readonly (readonly [string, Shape])[] = [
   ['every value', EVERY],
   ['no value', NONE],
   ['no kind', { kind: 'by-kind', kinds: {} }],
-  ['a number', { kind: 'by-kind', kinds: { number: 'any' } }],
-  ['a boolean', { kind: 'by-kind', kinds: { boolean: 'any' } }],
-  ['null', { kind: 'by-kind', kinds: { null: 'any' } }],
+  ['a whole number', { kind: 'by-kind', kinds: { number: { whole: true } } }],
   ['a length', { kind: 'by-kind', kinds: { string: { length: { least: 1n } } } }],
-  ['one listed value', oneOf('a')],
+  ['no listed value', oneOf()],
   ['a listed number', { kind: 'values', values: [constantOf('a'), constantOf(1)] }],
   ['any array', { kind: 'by-kind', kinds: { array: 'any' } }],
   ['unstated items', array({})],
-  ['a count of items', array({ after: STRING, length: { least: 1n } })],
+  ['distinct items', array({ after: STRING, distinct: true })],
   ['any object', { kind: 'by-kind', kinds: { object: 'any' } }],
   ['an unstated policy for keys', object({ fields: fields({ a: STRING }) })],
   ['an open object', object({ fields: fields({ a: STRING }), rest: EVERY })],
-  ['an object with no keys', closed({})],
   [
     'a key required apart from its shape',
     closed({ fields: fields({ a: STRING }), required: new Set(['a']) }),
   ],
   ['all of several', { kind: 'all', of: [STRING] }],
-  ['some of several', { kind: 'some', of: [STRING] }],
-  ['one of several', { kind: 'one', of: [STRING] }],
   ['the first of several', { kind: 'first', of: [STRING] }],
   ['a negation', { kind: 'not', of: STRING }],
   ['a condition', { kind: 'when', test: STRING }],
-  ['a reference to nothing', { kind: 'reference', edge: { target: { state: 'undeclared' } } }],
+  [
+    'a reference to nothing',
+    { kind: 'reference', edge: { target: { state: 'undeclared', name: 'a' } } },
+  ],
   [
     'a reference in scope',
-    { kind: 'reference-in-scope', anchor: 'a', edge: { target: { state: 'undeclared' } } },
+    {
+      kind: 'reference-in-scope',
+      anchor: 'a',
+      edge: { target: { state: 'undeclared', name: 'a' } },
+    },
   ],
   ['what is left over', { kind: 'rest-of', over: STRING, keys: NONE }],
   [
@@ -228,6 +230,9 @@ describe('what the type writer has not built', () => {
   });
 
   it('is refused for each kind of value it stands beside', () => {
-    expect(refusalsOf({ kind: 'by-kind', kinds: ANY })).toHaveLength(5);
+    expect(refusalsOf({ kind: 'by-kind', kinds: ANY })).toMatchObject([
+      { capability: 'arrays' },
+      { capability: 'objects' },
+    ]);
   });
 });

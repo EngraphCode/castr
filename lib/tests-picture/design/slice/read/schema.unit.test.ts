@@ -200,12 +200,8 @@ describe('what is refused, where it stands', () => {
     ['a reference to a schema with no name', { $ref: '#' }, ['$ref']],
     ['several examples', { type: 'string', examples: ['a'] }, ['examples']],
     ['a schema with no type', { description: 'x' }, []],
-    ['a list of types', { type: ['string', 'null'] }, ['type']],
-    ['a number', { type: 'number' }, ['type']],
-    ['a constant', { type: 'string', const: 'a' }, ['const']],
+    ['a whole number', { type: 'integer' }, ['type']],
     ['a value the type refuses', { type: 'string', enum: ['a', 1] }, ['enum', '1']],
-    ['anyOf', { anyOf: [{ type: 'string' }] }, ['anyOf']],
-    ['oneOf beside a type', { type: 'object', oneOf: [] }, ['oneOf']],
     [
       'extra keys with a schema',
       { type: 'object', additionalProperties: {} },
@@ -214,7 +210,7 @@ describe('what is refused, where it stands', () => {
     ['open objects', { type: 'object', additionalProperties: true }, ['additionalProperties']],
     ['a required key with no schema', { type: 'object', required: ['a'] }, ['required', '0']],
     ['a list that says nothing of its items', { type: 'array' }, []],
-    ['a bound on a list', { type: 'array', items: { type: 'string' }, minItems: 1 }, ['minItems']],
+    ['a bound on a list', { type: 'array', items: { type: 'string' }, maxItems: 1 }, ['maxItems']],
   ])('leaves %s unbuilt', (_name, schema, steps) => {
     expect(refusalsOf(schema)).toEqual([['NOT-YET-BUILT', ...steps]]);
   });
@@ -226,6 +222,7 @@ describe('what is refused, where it stands', () => {
     ['properties that are not an object', { type: 'object', properties: [] }, ['properties']],
     ['a required key that is not text', { type: 'object', required: [1] }, ['required', '0']],
     ['a schema that is not one', { type: 'array', items: 7 }, ['items']],
+    ['a choice of nothing', { type: 'object', oneOf: [] }, ['oneOf']],
     ['a reference with no target', { $ref: '#/components/schemas/A' }, ['$ref']],
   ])('does not read %s', (_name, schema, steps) => {
     expect(refusalsOf(schema)).toEqual([['NOT-READ', ...steps]]);
@@ -235,21 +232,21 @@ describe('what is refused, where it stands', () => {
     const deep = {
       type: 'object',
       properties: {
-        a: { type: 'array', items: { type: 'string', pattern: 'x', format: 'uri' }, minItems: 1 },
-        b: { type: 'boolean' },
+        a: { type: 'array', items: { type: 'string', pattern: 'x', format: 'date' }, maxItems: 1 },
+        b: { type: 'integer' },
         c: { $ref: '#', type: 'string' },
         d: { type: 'object', oneOf: [], minProperties: 1 },
       },
       maxProperties: 2,
     };
     expect(refusalsOf(deep)).toEqual([
-      ['NOT-YET-BUILT', 'properties', 'a', 'items', 'pattern'],
       ['NOT-YET-BUILT', 'properties', 'a', 'items', 'format'],
-      ['NOT-YET-BUILT', 'properties', 'a', 'minItems'],
+      ['NOT-YET-BUILT', 'properties', 'a', 'items', 'pattern'],
+      ['NOT-YET-BUILT', 'properties', 'a', 'maxItems'],
       ['NOT-YET-BUILT', 'properties', 'b', 'type'],
       ['NOT-YET-BUILT', 'properties', 'c', '$ref'],
       ['NOT-YET-BUILT', 'properties', 'c', 'type'],
-      ['NOT-YET-BUILT', 'properties', 'd', 'oneOf'],
+      ['NOT-READ', 'properties', 'd', 'oneOf'],
       ['NOT-YET-BUILT', 'properties', 'd', 'minProperties'],
       ['NOT-YET-BUILT', 'maxProperties'],
     ]);

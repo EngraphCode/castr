@@ -1,0 +1,204 @@
+/**
+ * What every reader of a part of an OpenAPI document shares: what has been defined, what
+ * was left unsaid, what was refused, and the ways to take a value from a source node.
+ *
+ * Each object has the list of the fields read of it, and any other field is refused where
+ * it stands, as not yet built: whether the format knows the field is for the check of the
+ * publisher's schema, which is not here. Where a value is refused as not valid, that
+ * schema or a rule the specification lists (SPEC-FV-2) refuses it.
+ */
+
+import { DOCUMENT, NONE } from '../../build.js';
+import type { Shape, Step } from '../../model.js';
+import type { Defined, Definitions, Kind, Root, UseOf } from '../../root.js';
+
+import { readTemplate } from './path-template.js';
+import type { Template } from './path-template.js';
+import { notRead, notYetBuilt } from './source.js';
+import type { Read, Rejection, SourceNode } from './source.js';
+
+type Unsaid = Root['record']['unsaid'][number];
+
+/** A place in the document, in the model's own terms. */
+export type Place = readonly Step[];
+
+/** An object's members, and whether each is one that is read. */
+export interface Fields {
+  readonly node: SourceNode;
+  readonly members: ReadonlyMap<string, SourceNode>;
+  readonly sound: boolean;
+}
+
+export const NO_EXTENSIONS = new Map<string, never>();
+
+export function part(kind: 'scheme' | 'tag', name: string): Step {
+  return { step: 'part', kind, name };
+}
+
+export function membersOf(node: SourceNode | undefined): Fields['members'] {
+  return node?.kind === 'object' ? node.members : new Map<string, SourceNode>();
+}
+
+/**
+ * Keeps what is read of one document and every failure met. A value given in place of one
+ * that was refused is never seen: `result` gives the refusals instead, and only those that
+ * say the document is not read where there are any.
+ */
+export class Reading {
+  readonly #readShape: (node: SourceNode) => Read<Shape>;
+  readonly #failures: Rejection[] = [];
+  readonly #unsaid: Unsaid[] = [];
+  readonly #definitions: { readonly [K in Kind]: Defined<K>[] } = {
+    shape: [],
+    'path-item': [],
+    operation: [],
+    parameter: [],
+    header: [],
+    body: [],
+    media: [],
+    response: [],
+    example: [],
+    follow: [],
+    callback: [],
+    scheme: [],
+    tag: [],
+  };
+
+  constructor(readShape: (node: SourceNode) => Read<Shape>) {
+    this.#readShape = readShape;
+  }
+
+  result(entry: Root['entry'], version: string): Read<Root> {
+    const unreadable = this.#failures.filter((failure) => failure.kind === 'NOT-READ');
+    const [first, ...rest] = unreadable.length > 0 ? unreadable : this.#failures;
+    if (first !== undefined) {
+      return { ok: false, error: [first, ...rest] };
+    }
+    const definitions: Definitions = this.#definitions;
+    return {
+      ok: true,
+      value: {
+        entry,
+        definitions,
+        resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
+        record: { written: [], unsaid: this.#unsaid, version },
+      },
+    };
+  }
+
+  shape(node: SourceNode): Shape {
+    const shape = this.#readShape(node);
+    if (shape.ok) {
+      return shape.value;
+    }
+    this.#failures.push(...shape.error);
+    return NONE;
+  }
+
+  /** An address, or nothing where its braces are out of place. */
+  template(node: SourceNode, text: string): Template | undefined {
+    const read = readTemplate(text);
+    if (read.ok) {
+      return read.value;
+    }
+    this.owed(node, 'an address with braces out of place', read.error.why);
+    return undefined;
+  }
+
+  words(fields: Fields): { readonly summary?: string; readonly description?: string } {
+    const summary = fields.members.get('summary');
+    return {
+      ...(summary === undefined ? {} : { summary: this.text(summary) }),
+      ...this.description(fields),
+    };
+  }
+
+  description({ members }: Fields): { readonly description?: string } {
+    const node = members.get('description');
+    return node === undefined ? {} : { description: this.text(node) };
+  }
+
+  /** An object's members, each that is not one of the fields read refused where it stands. */
+  fields(node: SourceNode, what: string, read: readonly string[]): Fields {
+    const members = new Map(this.members(node));
+    const others = [...members].filter(([name]) => !read.includes(name));
+    for (const [name, member] of others) {
+      this.owed(member, `a field of ${what}`, name);
+    }
+    return { node, members, sound: node.kind === 'object' && others.length === 0 };
+  }
+
+  /** A field its object must have. One missing where something else was refused is not said. */
+  required({ node, members, sound }: Fields, name: string): SourceNode {
+    const field = members.get(name);
+    if (field === undefined && sound) {
+      this.invalid(node, `${name} is missing`);
+    }
+    return field ?? { kind: 'null', place: node.place };
+  }
+
+  members(node: SourceNode | undefined): readonly (readonly [string, SourceNode])[] {
+    if (node !== undefined && node.kind !== 'object') {
+      this.wrongKind(node, 'an object');
+    }
+    return [...membersOf(node)];
+  }
+
+  items(node: SourceNode | undefined): readonly SourceNode[] {
+    if (node === undefined || node.kind === 'array') {
+      return node?.items ?? [];
+    }
+    this.wrongKind(node, 'an array');
+    return [];
+  }
+
+  text(node: SourceNode): string {
+    if (node.kind === 'string') {
+      return node.value;
+    }
+    this.wrongKind(node, 'text');
+    return '';
+  }
+
+  truth(node: SourceNode): boolean {
+    if (node.kind === 'boolean') {
+      return node.value;
+    }
+    this.wrongKind(node, 'true or false');
+    return true;
+  }
+
+  /** Holds a thing at its place, and gives a use of it. */
+  define<K extends Kind>(kind: K, place: Place, is: Defined<K>['is']): UseOf<K> {
+    const held: Defined<K>[] = this.#definitions[kind];
+    held.push({ id: { resource: DOCUMENT, place }, aliases: [], is });
+    return { edge: this.edge(kind, place) };
+  }
+
+  edge<K extends Kind>(kind: K, place: Place): UseOf<K>['edge'] {
+    return { kind, target: { state: 'resolved', to: { resource: DOCUMENT, place } } };
+  }
+
+  /** Whether a scheme or a tag of a name is defined so far. */
+  holds(kind: 'scheme' | 'tag', name: string): boolean {
+    return this.#definitions[kind].some(({ id }) =>
+      id.place.some((step) => step.step === 'part' && step.name === name),
+    );
+  }
+
+  leftUnsaid(place: Place, fact: Unsaid['fact'], from: Unsaid['from']): void {
+    this.#unsaid.push({ of: { resource: DOCUMENT, place }, fact, from });
+  }
+
+  owed(node: SourceNode, capability: string, why: string): void {
+    this.#failures.push(...notYetBuilt(node, capability, why).error);
+  }
+
+  invalid(node: SourceNode, why: string): void {
+    this.#failures.push(...notRead(node, 'validity', why).error);
+  }
+
+  wrongKind(node: SourceNode, wanted: string): void {
+    this.invalid(node, `${wanted} is wanted here`);
+  }
+}

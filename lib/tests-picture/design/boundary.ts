@@ -46,6 +46,8 @@ interface Link {
 }
 
 export interface Server {
+  /** The address's own text, which a writer gives back. `address` is its parts. */
+  readonly template: string;
   readonly address: readonly TemplatePart[];
   readonly name?: string;
   readonly description?: string;
@@ -342,5 +344,9 @@ export interface Boundaries {
    * What was read beside the meaning. Two descriptions whose API and parts are equal are
    * one value, whatever their records say.
    */
-  readonly record: { readonly unsaid: readonly Unsaid[] };
+  readonly record: {
+    readonly unsaid: readonly Unsaid[];
+    /** The version of its format that a source says it is in. */
+    readonly version?: string;
+  };
 }

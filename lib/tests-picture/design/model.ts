@@ -200,7 +200,8 @@ export interface DefinitionId {
 export interface Edge {
   readonly target:
     | { readonly state: 'resolved'; readonly to: DefinitionId }
-    | { readonly state: 'undeclared' }
+    /** What its source calls a thing that the source does not declare. */
+    | { readonly state: 'undeclared'; readonly name: string }
     | { readonly state: 'ambiguous'; readonly candidates: readonly DefinitionId[] };
 }
 

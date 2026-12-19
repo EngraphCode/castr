@@ -4,68 +4,19 @@
  * The module is written to a file and loaded, because it imports Zod by name.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { rmSync } from 'node:fs';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as z from 'zod';
 
 import { NONE, STRING, array, at, fields, named, object, ref } from '../../../build.js';
 import { NOTHING, on, range } from '../../../build-boundary.js';
 import { constantOf, exact } from '../../../exact.js';
 import type { ObjectPart, Shape, Step } from '../../../model.js';
-import type { Defined, Definitions, EdgeTo, Kind, Root, UseOf } from '../../../root.js';
 
 import type { WriterRefusal } from '../refusal.js';
 
+import { document, folderOf, held, loadFrom, printed, schemaAt, use } from './by-hand.js';
 import { writeZodModule } from './module.js';
-
-const NO_DEFINITIONS: Definitions = {
-  shape: [],
-  'path-item': [],
-  operation: [],
-  parameter: [],
-  header: [],
-  body: [],
-  media: [],
-  response: [],
-  example: [],
-  follow: [],
-  callback: [],
-  scheme: [],
-  tag: [],
-};
-
-function document(definitions: Partial<Definitions>): Root {
-  return {
-    entry: {
-      entry: 'api',
-      api: {
-        title: 'An API',
-        version: '1',
-        servers: [],
-        security: [],
-        tags: [],
-        paths: [],
-        webhooks: NOTHING,
-        extensions: NOTHING,
-      },
-    },
-    definitions: { ...NO_DEFINITIONS, ...definitions },
-    resources: [],
-    record: { written: [], unsaid: [] },
-  };
-}
-
-function held<K extends Kind>(name: string, is: Defined<K>['is']): Defined<K> {
-  return { id: at(named(name)), aliases: [], is };
-}
-
-function use<K extends Kind>(kind: K, name: string): UseOf<K> {
-  const edge: EdgeTo<K> = { kind, target: { state: 'resolved', to: at(named(name)) } };
-  return { edge };
-}
 
 function closed(shapes: Record<string, Shape>, required: readonly string[] = []): Shape {
   return object({ fields: fields(shapes, required), rest: NONE });
@@ -154,34 +105,13 @@ const DOCUMENT = document({
   ],
 });
 
-/** The schema at an address of a loaded module. */
-function schemaAt(module: unknown, ...address: readonly string[]): z.ZodType {
-  let found = module;
-  for (const key of address) {
-    const entries = typeof found === 'object' && found !== null ? Object.entries(found) : [];
-    found = new Map<string, unknown>(entries).get(key);
-  }
-  if (!(found instanceof z.ZodType)) {
-    throw new TypeError('no schema at this address', { cause: address });
-  }
-  return found;
-}
-
 describe('the printed module', () => {
-  const temporary = join(import.meta.dirname, '../../../../.tmp');
   let directory = '';
   let loaded: unknown;
 
   beforeAll(async () => {
-    const written = writeZodModule(DOCUMENT);
-    if (!written.ok) {
-      throw new Error('the document was refused', { cause: written.error });
-    }
-    mkdirSync(temporary, { recursive: true });
-    directory = mkdtempSync(join(temporary, 'zod-'));
-    const file = join(directory, 'module.mjs');
-    writeFileSync(file, written.value);
-    loaded = await import(pathToFileURL(file).href);
+    directory = folderOf({ 'module.mjs': printed(DOCUMENT) });
+    loaded = await loadFrom(directory, 'module.mjs');
   });
 
   afterAll(() => {
@@ -270,9 +200,9 @@ describe('what the writer does not write is refused, with its place in the model
       ['NOT-YET-BUILT', 'patterns', [after]],
     ],
     [
-      'a count of items',
-      array({ after: STRING, length: { least: 1n } }),
-      ['NOT-YET-BUILT', 'length', []],
+      'a greatest count of items',
+      array({ after: STRING, length: { most: 1n } }),
+      ['NOT-YET-BUILT', 'most', []],
     ],
     [
       'a direction',
@@ -298,7 +228,7 @@ describe('what the writer does not write is refused, with its place in the model
       ref(at(named('0'))),
       ['NOT-YET-BUILT', 'a shape that holds itself', []],
     ],
-    ['a choice', { kind: 'some', of: [STRING] }, ['NOT-YET-BUILT', 'some', []]],
+    ['a first choice', { kind: 'first', of: [STRING] }, ['NOT-YET-BUILT', 'first', []]],
   ])('%s', (_what, shape, refusal) => {
     expect(refusals(shape)).toStrictEqual([refusal]);
   });

@@ -1,5 +1,6 @@
-/** Schemas of an object: its named fields, and whether it takes any other key. */
+/** Schemas of an object: its named fields, and what it takes under any other key. */
 
+import { NONE } from '../../build.js';
 import type { Field, ObjectPart, Shape } from '../../model.js';
 import type { Keywords } from './keywords.js';
 
@@ -39,13 +40,22 @@ function readFields(schema: Keywords): Fields | undefined {
 /** What the source says of any other key. It may say nothing, and that is kept. */
 function readRest(schema: Keywords): ObjectPart['rest'] {
   const others = schema.take('additionalProperties');
-  if (others?.kind === 'boolean' && !others.value) {
-    return { kind: 'none' };
+  if (others === undefined) {
+    return 'unstated';
   }
-  if (others !== undefined) {
-    schema.unbuilt(others, 'objects that take other keys', 'the reader reads only `false` here');
+  if (others.kind !== 'boolean') {
+    // What is refused leaves no shape here, and its refusal is already given.
+    return schema.reading.schema(others) ?? 'unstated';
   }
-  return 'unstated';
+  if (others.value) {
+    schema.unbuilt(others, 'objects that take any other key', 'the reader does not read `true`');
+  }
+  return NONE;
+}
+
+function readNames(schema: Keywords): Shape | undefined {
+  const names = schema.take('propertyNames');
+  return names && schema.reading.schema(names);
 }
 
 /** A schema with `type: object`. */
@@ -53,8 +63,9 @@ export function readObject(schema: Keywords): Shape | undefined {
   schema.take('type');
   const fields = readFields(schema);
   const rest = readRest(schema);
+  const names = readNames(schema);
   return {
     kind: 'by-kind',
-    kinds: { object: fields === undefined ? { rest } : { fields, rest } },
+    kinds: { object: { ...(fields && { fields }), ...(names && { names }), rest } },
   };
 }

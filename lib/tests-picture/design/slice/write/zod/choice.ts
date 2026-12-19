@@ -1,15 +1,23 @@
 /**
- * The choice family: shapes made of other shapes.
+ * The choice family.
  */
 
+import { factory } from 'typescript';
 import type { Expression } from 'typescript';
 
-import type { Shape } from '../../../model.js';
-import { notYetBuilt } from '../refusal.js';
+import { writeChoiceWith } from '../choice.js';
+import type { Combined } from '../choice.js';
+import { mapped } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
-type Choice = Extract<Shape, { readonly kind: 'all' | 'some' | 'one' | 'first' | 'not' | 'when' }>;
+import { zod } from './scope.js';
+import type { Scope } from './scope.js';
 
-export function writeChoice({ kind }: Choice, at: ModelPlace): Written<Expression> {
-  return notYetBuilt(at, 'choices', kind);
+/** `z.union` takes a value that several branches take; `z.xor` refuses it. */
+const BUILDERS = { some: 'union', one: 'xor' } as const;
+
+export function writeChoice(shape: Combined, at: ModelPlace, scope: Scope): Written<Expression> {
+  return mapped(writeChoiceWith(shape, at, scope.write), ({ kind, branches }) =>
+    zod(BUILDERS[kind], factory.createArrayLiteralExpression(branches)),
+  );
 }

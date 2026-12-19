@@ -1,9 +1,10 @@
 /**
- * One operation read into the root, with a stub in place of the reader of schemas: what
+ * An API's boundaries read into the root, with a stub in place of the reader of schemas: what
  * is held of it, and that nothing the reader does not know is passed over.
  */
 
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 
 import { describe, expect, it } from 'vitest';
 
@@ -11,9 +12,9 @@ import { STRING, at, named } from '../../build.js';
 import { address, method, on, range } from '../../build-boundary.js';
 import type { Shape, Step } from '../../model.js';
 import { definitionAt, faultsIn } from '../../root.js';
-import type { Root } from '../../root.js';
+import type { Defined, Kind, Root, RootOperation, UseOf } from '../../root.js';
 
-import { readOperation } from './boundary.js';
+import { readDocument, readOperation } from './boundary.js';
 import { nodeAt } from './pointer.js';
 import { notYetBuilt, readText } from './source.js';
 import type { Read, Rejection, SourceNode, Steps } from './source.js';
@@ -91,25 +92,32 @@ function read(document: object, readShape = stub): Read<Root> {
   return readTextOf(JSON.stringify(document), readShape);
 }
 
-function readTextOf(text: string, readShape = stub): Read<Root> {
+function sourceOf(text: string): SourceNode {
   const source = readText(text, 'json');
   if (!source.ok) {
     throw new Error('the test’s own document is not well formed');
   }
-  return readOperation(source.value, NAME, readShape);
+  return source.value;
 }
 
-function rootOf(document: object): Root {
-  const result = read(document);
+function readTextOf(text: string, readShape = stub): Read<Root> {
+  return readOperation(sourceOf(text), NAME, readShape);
+}
+
+function given(result: Read<Root>): Root {
   if (!result.ok) {
     throw new Error(JSON.stringify(result.error));
   }
   return result.value;
 }
 
+function rootOf(document: object): Root {
+  return given(read(document));
+}
+
 /** Each refusal as its kind, or its case where it is not read, where it is, and why. */
-function refusals(document: object): readonly (readonly [string, Steps, string])[] {
-  const result = read(document);
+function refusals(document: object, readIt = read): readonly (readonly [string, Steps, string])[] {
+  const result = readIt(document);
   if (result.ok) {
     throw new Error('read, where a refusal was expected');
   }
@@ -230,23 +238,363 @@ describe('one operation is read', () => {
   });
 });
 
-describe('Oak’s own document', () => {
-  it('gives the same operation, and nothing of it is refused', () => {
-    const oak = readFileSync(
-      new URL(
-        '../../../../tests-transforms/__fixtures__/corpus/oak-curriculum-api-v1-1.1.1.json',
-        import.meta.url,
-      ),
-      'utf8',
+const OAK = readFileSync(
+  new URL(
+    '../../../../tests-transforms/__fixtures__/corpus/oak-curriculum-api-v1-1.1.1.json',
+    import.meta.url,
+  ),
+  'utf8',
+);
+
+/** The document `JSON.parse` gives, typed by what is compared here and read by no reader. */
+interface RawDocument {
+  readonly paths: Readonly<Record<string, Readonly<Record<string, RawOperation>>>>;
+}
+interface RawOperation {
+  readonly operationId: string;
+  readonly tags: readonly string[];
+  readonly security: readonly Readonly<Record<string, readonly string[]>>[];
+  readonly parameters?: readonly {
+    readonly name: string;
+    readonly in: string;
+    readonly required?: boolean;
+  }[];
+  readonly requestBody?: { readonly required?: boolean; readonly content: object };
+  readonly responses: Readonly<
+    Record<string, { readonly headers?: object; readonly content?: object }>
+  >;
+}
+
+/** What is compared of each operation, said the same way of the document and of the model. */
+interface Said {
+  readonly path: string;
+  readonly method: string;
+  readonly name: string | undefined;
+  readonly tags: readonly string[];
+  readonly security: readonly (readonly (readonly [string, readonly string[]])[])[];
+  readonly parameters: readonly (readonly [string, string, boolean])[];
+  readonly body: readonly [boolean, readonly string[]] | undefined;
+  readonly responses: Readonly<Record<string, readonly [readonly string[], readonly string[]]>>;
+}
+
+function statedBy(path: string, method_: string, stated: RawOperation): Said {
+  const responses = Object.entries(stated.responses);
+  return {
+    path,
+    method: method_,
+    name: stated.operationId,
+    tags: stated.tags,
+    security: stated.security.map((one) => Object.entries(one)),
+    parameters: (stated.parameters ?? []).map((one) => [one.in, one.name, one.required ?? false]),
+    body: stated.requestBody && [
+      stated.requestBody.required ?? false,
+      Object.keys(stated.requestBody.content),
+    ],
+    responses: Object.fromEntries(
+      responses.map(([status, { headers = {}, content = {} }]) => [
+        status,
+        [Object.keys(headers), Object.keys(content)],
+      ]),
+    ),
+  };
+}
+
+function saidByTheDocument({ paths }: RawDocument): readonly Said[] {
+  return Object.entries(paths).flatMap(([path, item]) =>
+    Object.entries(item).map(([key, stated]) => statedBy(path, key, stated)),
+  );
+}
+
+function held<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defined<K>['is'] {
+  const { target } = edge;
+  const found = target.state === 'resolved' ? definitionAt(root, kind, target.to) : undefined;
+  if (found === undefined) {
+    throw new Error(`the root holds no such ${kind}`);
+  }
+  return found.is;
+}
+
+function nameOf(step: Step | undefined): string {
+  return step?.step === 'part' ? step.name : 'no name';
+}
+
+function nameAt({ target }: UseOf<'scheme' | 'tag'>['edge']): string {
+  return nameOf(target.state === 'resolved' ? target.to.place[0] : undefined);
+}
+
+function securityHeld({ security = [] }: RootOperation): Said['security'] {
+  return security.map((one) => one.map(({ scheme, asks }) => [nameAt(scheme), asks]));
+}
+
+function responsesHeld(root: Root, { responses }: RootOperation): Said['responses'] {
+  return Object.fromEntries(
+    responses.map(({ on: status, response }) => {
+      const { headers, content } = held(root, 'response', response);
+      return [
+        status.status === 'code' ? String(status.code) : status.status,
+        [[...headers.keys()], content.map(({ text }) => text)],
+      ];
+    }),
+  );
+}
+
+function heldAt(root: Root, path: string, method_: string, stated: RootOperation): Said {
+  const body = stated.body && held(root, 'body', stated.body);
+  return {
+    path,
+    method: method_,
+    name: stated.name,
+    tags: stated.tags.map(nameAt),
+    security: securityHeld(stated),
+    parameters: stated.parameters.map((one) => {
+      const { location, name, required } = held(root, 'parameter', one);
+      return [location, name, required];
+    }),
+    body: body && [body.required, body.content.map(({ text }) => text)],
+    responses: responsesHeld(root, stated),
+  };
+}
+
+function saidByTheModel(root: Root): readonly Said[] {
+  const paths = root.entry.entry === 'api' ? root.entry.api.paths : [];
+  return paths.flatMap(({ template, item }) =>
+    held(root, 'path-item', item).operations.map(({ method: at_, operation }) =>
+      heldAt(root, template, at_.method, held(root, 'operation', operation)),
+    ),
+  );
+}
+
+describe('every operation of Oak’s document is read', () => {
+  const raw: RawDocument = JSON.parse(OAK);
+  const stated = saidByTheDocument(raw);
+  const root = given(readDocument(sourceOf(OAK), stub));
+
+  it('32 of them, each as the document states it', () => {
+    expect(stated).toHaveLength(32);
+    expect(root.definitions.operation).toHaveLength(32);
+    expect(saidByTheModel(root)).toEqual(stated);
+  });
+
+  it('and the document holds together', () => {
+    expect(faultsIn(root)).toEqual([]);
+  });
+
+  it('with the schemas, the scheme and the tags they share held once', () => {
+    expect(root.definitions.shape).toHaveLength(3);
+    expect(root.definitions.scheme).toHaveLength(1);
+    expect(root.definitions.tag).toHaveLength(9);
+  });
+
+  it('with the one body, the one header and the one response that has no content', () => {
+    expect(root.definitions.body.map((one) => one.is.required)).toEqual([true]);
+    expect(root.definitions.header.map((one) => [one.id.place.at(-1), one.is])).toEqual([
+      [
+        { step: 'header', name: 'Location' },
+        {
+          description: 'Absolute URL of the asset file to download.',
+          required: false,
+          deprecated: false,
+          carried: {
+            by: 'shape',
+            shape: STRING,
+            styled: { style: 'simple', explode: false, reserved: false },
+          },
+          examples: new Map(),
+          extensions: new Map(),
+        },
+      ],
+    ]);
+    const empty = root.definitions.response.filter((one) => one.is.content.length === 0);
+    expect(empty.map((one) => one.id.place.at(-1))).toEqual([{ step: 'response', on: on(302) }]);
+  });
+
+  it('with each schema read at its own place, once', () => {
+    const read_: string[] = [];
+    readDocument(sourceOf(OAK), (node) => {
+      read_.push(JSON.stringify(node.place.steps));
+      return stub(node);
+    });
+
+    // 3 named, 77 of parameters, 124 of responses, 1 of a body and 1 of a header.
+    expect(read_).toHaveLength(206);
+    expect(new Set(read_).size).toBe(206);
+  });
+});
+
+describe('a document is read whole', () => {
+  const whole = (document: object): Read<Root> =>
+    readDocument(sourceOf(JSON.stringify(document)), stub);
+  const QUERY = { in: 'query', name: 'limit', schema: {} };
+
+  it('with a path’s own parameters, each held once and used by the path', () => {
+    const post = { ...OPERATION, operationId: 'other', parameters: [QUERY] };
+    const item = { parameters: [SUBJECT_PARAMETER], post };
+    const root = given(whole(described({ parameters: undefined }, {}, item)));
+    const path = definitionAt(root, 'path-item', at(AT_PATH))?.is;
+
+    expect(path?.operations.map((one) => one.method)).toEqual([
+      { method: 'get' },
+      { method: 'post' },
+    ]);
+    expect(path?.parameters.map((one) => one.edge.target)).toEqual([
+      {
+        state: 'resolved',
+        to: at(AT_PATH, { step: 'parameter', name: 'subject', location: 'path' }),
+      },
+    ]);
+    expect(root.definitions.parameter.map((one) => one.is.name)).toEqual(['subject', 'limit']);
+    expect(faultsIn(root)).toEqual([]);
+  });
+
+  it('with an operation’s parameter in place of its path’s', () => {
+    const root = given(whole(described({}, {}, { parameters: [SUBJECT_PARAMETER] })));
+
+    expect(root.definitions.parameter.map((one) => one.id.place.length)).toEqual([2, 3]);
+    expect(faultsIn(root)).toEqual([]);
+  });
+
+  it('with what a query parameter leaves unsaid filled, and the record saying so', () => {
+    const root = given(whole(described({ parameters: [SUBJECT_PARAMETER, QUERY] })));
+    const id = at(...AT_OPERATION, { step: 'parameter', name: 'limit', location: 'query' });
+
+    expect(definitionAt(root, 'parameter', id)?.is).toMatchObject({
+      required: false,
+      carried: { styled: { style: 'form', explode: true, reserved: false } },
+    });
+    const unsaid = root.record.unsaid.filter(({ of }) => isDeepStrictEqual(of, id));
+    expect(unsaid.map(({ fact }) => fact)).toEqual([
+      'required',
+      'style',
+      'explode',
+      'reserved',
+      'deprecated',
+      'may-be-empty',
+    ]);
+  });
+
+  it('with a name in two places told apart', () => {
+    const query = { ...QUERY, name: 'subject' };
+
+    expect(
+      given(whole(described({ parameters: [SUBJECT_PARAMETER, query] }))).definitions.parameter,
+    ).toHaveLength(2);
+  });
+
+  it('with a body that does not say it is required', () => {
+    const requestBody = { content: { 'application/json': { schema: {} } } };
+    const root = given(whole(described({ requestBody })));
+    const id = at(...AT_OPERATION, { step: 'body' });
+
+    expect(definitionAt(root, 'body', id)?.is.required).toBe(false);
+    expect(root.record.unsaid).toContainEqual({ of: id, fact: 'required', from: 'the text' });
+  });
+
+  it('with a server’s own text beside its parts, and its variables', () => {
+    const region = { default: 'eu', enum: ['eu', 'us'], description: 'Where' };
+    const servers = [
+      { url: 'https://{region}.a/{base}', variables: { region, base: { default: '' } } },
+    ];
+    const root = given(whole(described({}, { servers })));
+
+    expect(root.entry).toMatchObject({
+      api: {
+        servers: [
+          {
+            template: 'https://{region}.a/{base}',
+            address: address('https://', { variable: 'region' }, '.a/', { variable: 'base' }),
+            variables: new Map([
+              ['region', { default: 'eu', allowed: ['eu', 'us'], description: 'Where' }],
+              ['base', { default: '' }],
+            ]),
+          },
+        ],
+      },
+    });
+    expect(faultsIn(root)).toEqual([]);
+  });
+
+  it('with the version of its source in the record, and not in what it says', () => {
+    const [one, other] = ['3.1.0', '3.1.1'].map((openapi) =>
+      given(whole(described({}, { openapi }))),
     );
-    const result = readTextOf(oak);
-    if (!result.ok) {
-      throw new Error(JSON.stringify(result.error));
-    }
-    const { definitions } = result.value;
+
+    expect([one?.record.version, other?.record.version]).toEqual(['3.1.0', '3.1.1']);
+    expect({ ...one, record: undefined }).toEqual({ ...other, record: undefined });
+  });
+
+  it('with a tag the document does not declare, by its name', () => {
+    const root = given(whole(described({ tags: ['lists', 'lost'] })));
+
+    expect(root.definitions.operation[0]?.is.tags.map((one) => one.target)).toEqual([
+      { state: 'resolved', to: at({ step: 'part', kind: 'tag', name: 'lists' }) },
+      { state: 'undeclared', name: 'lost' },
+    ]);
+    expect(faultsIn(root)).toEqual([]);
+  });
+
+  it('with an operation that has no name, and a path that has no operation', () => {
+    const root = given(
+      whole({ ...DOCUMENT, paths: { '/a': { get: { responses: {} } }, '/b': {} } }),
+    );
+
+    expect(root.definitions.operation.map((one) => one.is.name)).toEqual([undefined]);
+    expect(root.definitions['path-item']).toHaveLength(2);
+  });
+
+  it.each<[string, object, string, Steps]>([
+    [
+      'two operations of one name',
+      described({}, {}, { put: OPERATION }),
+      'validity',
+      ['paths', PATH, 'put'],
+    ],
+    [
+      'two paths that differ only in a variable’s name',
+      { ...DOCUMENT, paths: { '/{a}': {}, '/{b}': {} } },
+      'validity',
+      ['paths', '/{b}'],
+    ],
+    [
+      'a path that does not start with /',
+      { ...DOCUMENT, paths: { a: {} } },
+      'validity',
+      ['paths', 'a'],
+    ],
+    [
+      'an extension among the paths',
+      { ...DOCUMENT, paths: { 'x-a': 1 } },
+      'NOT-YET-BUILT',
+      ['paths', 'x-a'],
+    ],
+    [
+      'a path that is a reference, its variable not called missing',
+      { ...DOCUMENT, paths: { [PATH]: { $ref: '#/a', get: { responses: {} } } } },
+      'NOT-YET-BUILT',
+      ['paths', PATH, '$ref'],
+    ],
+  ])('but not with %s', (_name, document, of, steps) => {
+    expect(refusals(document, whole).map(([kind, where]) => [kind, where])).toEqual([[of, steps]]);
+  });
+
+  it('and a schema not read does not hide that a parameter is missing', () => {
+    const document = described({ parameters: [] });
+    const result = readDocument(sourceOf(JSON.stringify(document)), (node) =>
+      notYetBuilt(node, 'a keyword', 'enum'),
+    );
+
+    expect(result.ok ? [] : result.error.map(({ kind, place }) => [kind, place.steps])).toEqual([
+      ['NOT-READ', IN_OPERATION],
+    ]);
+  });
+});
+
+describe('Oak’s one operation, asked for by name', () => {
+  it('gives the same operation, and nothing of it is refused', () => {
+    const root = given(readTextOf(OAK));
+    const { definitions } = root;
     const cut = rootOf(described()).definitions;
 
-    expect(faultsIn(result.value)).toEqual([]);
+    expect(faultsIn(root)).toEqual([]);
     expect(definitions.operation.map((one) => one.id)).toEqual(cut.operation.map((one) => one.id));
     expect(definitions.parameter.map((one) => one.id)).toEqual(cut.parameter.map((one) => one.id));
     expect(definitions.media).toEqual(cut.media);
@@ -273,10 +621,11 @@ describe('what is not read is refused where it stands', () => {
       described({}, { externalDocs: { url: '/', 'x-a': 1 } }),
       ['externalDocs', 'x-a'],
     ],
+    ['a server', described({}, { servers: [{ url: '/', 'x-a': {} }] }), ['servers', '0', 'x-a']],
     [
-      'a server',
-      described({}, { servers: [{ url: '/', variables: {} }] }),
-      ['servers', '0', 'variables'],
+      'a variable of a server',
+      described({}, { servers: [{ url: '/', variables: { a: { default: '', 'x-a': 1 } } }] }),
+      ['servers', '0', 'variables', 'a', 'x-a'],
     ],
     [
       'a tag',
@@ -293,12 +642,8 @@ describe('what is not read is refused where it stands', () => {
       described({}, schemeOf({ type: 'http', scheme: 'bearer', 'x-a': 1 })),
       ['components', 'securitySchemes', 'bearerAuth', 'x-a'],
     ],
-    [
-      'a path',
-      described({ parameters: [] }, {}, { parameters: [SUBJECT_PARAMETER] }),
-      ['paths', PATH, 'parameters'],
-    ],
-    ['an operation', described({ requestBody: {} }), [...IN_OPERATION, 'requestBody']],
+    ['a path', described({}, {}, { servers: [] }), ['paths', PATH, 'servers']],
+    ['an operation', described({ callbacks: {} }), [...IN_OPERATION, 'callbacks']],
     [
       'a parameter',
       described({ parameters: [{ ...SUBJECT_PARAMETER, style: 'label' }] }),
@@ -310,7 +655,17 @@ describe('what is not read is refused where it stands', () => {
       [...IN_OPERATION, 'parameters', '0', '$ref'],
     ],
     ['the responses', described({ responses: { 'x-a': {} } }), [...RESPONSES, 'x-a']],
-    ['a response', described(ok({ headers: {} })), [...RESPONSES, '200', 'headers']],
+    ['a response', described(ok({ links: {} })), [...RESPONSES, '200', 'links']],
+    [
+      'a header',
+      described(ok({ headers: { Location: { schema: {}, example: '/' } } })),
+      [...RESPONSES, '200', 'headers', 'Location', 'example'],
+    ],
+    [
+      'a body',
+      described({ requestBody: { content: {}, 'x-a': 1 } }),
+      [...IN_OPERATION, 'requestBody', 'x-a'],
+    ],
     [
       'a media type',
       described(json({ examples: {} })),
@@ -323,18 +678,17 @@ describe('what is not read is refused where it stands', () => {
   it.each<[string, object, Steps, string]>([
     ['a version', described({}, { openapi: '3.2.0' }), ['openapi'], '3.2.0'],
     [
-      'a variable in a server’s address',
-      described({}, { servers: [{ url: 'https://{a}' }] }),
+      'a variable of a server that is not described',
+      described({}, { servers: [{ url: 'https://{a}', variables: { b: { default: '' } } }] }),
       ['servers', '0', 'url'],
-      'the address has a variable',
+      'a',
     ],
     [
       'a place of a parameter',
-      described({ parameters: [SUBJECT_PARAMETER, { in: 'query', name: 'subject' }] }),
+      described({ parameters: [SUBJECT_PARAMETER, { in: 'cookie', name: 'subject' }] }),
       [...IN_OPERATION, 'parameters', '1', 'in'],
-      'query',
+      'cookie',
     ],
-    ['a tag not declared', described({ tags: ['lost'] }), [...IN_OPERATION, 'tags', '0'], 'lost'],
     [
       'a security scheme not defined',
       described({ security: [{ lost: [] }] }),

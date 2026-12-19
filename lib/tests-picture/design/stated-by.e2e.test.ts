@@ -68,9 +68,9 @@ describe('which formats state each element', () => {
     expect(statedOnlyBy('Zod')).toEqual(Object.keys(ONLY_ZOD));
   });
 
-  it('finds 125 elements only OpenAPI states: what a description says of an API’s boundaries', () => {
+  it('finds 126 elements only OpenAPI states: what a description says of an API’s boundaries', () => {
     // Neither of the other formats describes an API, so the boundary half is OpenAPI's alone.
-    expect(statedOnlyBy('OpenAPI')).toHaveLength(125);
+    expect(statedOnlyBy('OpenAPI')).toHaveLength(126);
   });
 
   it('finds elements more than one format states', () => {

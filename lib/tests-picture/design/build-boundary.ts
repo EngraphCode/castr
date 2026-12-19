@@ -140,7 +140,7 @@ export function described(
     api: {
       title: 'An API',
       version: '1',
-      servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
+      servers: [{ template: '/', address: address('/'), variables: NOTHING, extensions: NOTHING }],
       security: [],
       tags: [],
       paths: [],

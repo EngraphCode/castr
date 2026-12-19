@@ -1,0 +1,148 @@
+/**
+ * What every writer of a part of an OpenAPI document shares: the document written from,
+ * which of its definitions have been written, what was refused, and the ways to put a
+ * value together. What is made is a JSON value, and never text.
+ */
+
+import { isDeepStrictEqual } from 'node:util';
+
+import type { JsonValue } from '../../../../refusals/judge.js';
+import type { DefinitionId, Shape, Step } from '../../../model.js';
+import { definitionAt } from '../../../root.js';
+import type { Defined, Kind, Root, UseOf } from '../../../root.js';
+import { notYetBuilt, refuseOthers, unexpressible } from '../refusal.js';
+import type { ModelPlace, Written, WriterRefusal } from '../refusal.js';
+
+/** Writes the schema a shape is. The writer of shapes is not this one's concern. */
+export type WriteShape = (shape: Shape, at: ModelPlace) => Written<JsonValue>;
+
+type Fact = Root['record']['unsaid'][number]['fact'];
+
+/** An object of the members that are stated. */
+export function object(members: Readonly<Record<string, JsonValue | undefined>>): JsonValue {
+  return objectOf(Object.entries(members));
+}
+
+/** An object of the members that are stated, under names the document gives. */
+export function objectOf(
+  members: readonly (readonly [string, JsonValue | undefined])[],
+): JsonValue {
+  return Object.fromEntries(
+    members.flatMap(([name, value]) => (value === undefined ? [] : [[name, value] as const])),
+  );
+}
+
+export function placeOf(definition: DefinitionId): ModelPlace {
+  return { definition, steps: [] };
+}
+
+/** Whether a field of a part says nothing: it is not there, or is a list or map of nothing. */
+function saysNothing(value: unknown): boolean {
+  return (
+    value === undefined ||
+    (value instanceof Map && value.size === 0) ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+/**
+ * Keeps what is written of one document and every refusal met. A value given in place of
+ * one that was refused is never seen: `result` gives the refusals instead.
+ */
+export class Writing {
+  readonly root: Root;
+  readonly #writeShape: WriteShape;
+  readonly #refusals: WriterRefusal[] = [];
+  readonly #written = new Set<Defined<Kind>>();
+
+  constructor(root: Root, writeShape: WriteShape) {
+    this.root = root;
+    this.#writeShape = writeShape;
+  }
+
+  result(value: JsonValue): Written<JsonValue> {
+    const [first, ...rest] = this.#refusals;
+    return first === undefined ? { ok: true, value } : { ok: false, error: [first, ...rest] };
+  }
+
+  shape(shape: Shape, at: ModelPlace): JsonValue {
+    const written = this.#writeShape(shape, at);
+    if (written.ok) {
+      return written.value;
+    }
+    this.#refusals.push(...written.error);
+    return null;
+  }
+
+  /**
+   * The part a use points at, where it stands in the place it is used from: it is written
+   * there. One that stands elsewhere is shared, and is refused.
+   */
+  part<K extends Kind>(
+    kind: K,
+    { edge, ...others }: UseOf<K>,
+    holder: DefinitionId,
+    ...steps: readonly Step[]
+  ): Defined<K> | undefined {
+    const at = placeOf(holder);
+    this.others(at, 'a use of a part', others);
+    const { target } = edge;
+    const found =
+      target.state === 'resolved' ? definitionAt(this.root, kind, target.to) : undefined;
+    const here = { ...holder, place: [...holder.place, ...steps] };
+    if (found === undefined || !isDeepStrictEqual(found.id, here)) {
+      this.owed(at, 'a part that stands elsewhere', kind);
+      return undefined;
+    }
+    this.write(found);
+    return found;
+  }
+
+  /** Says that a definition is written, and refuses the names that have no writing. */
+  write(definition: Defined<Kind>): void {
+    this.#written.add(definition);
+    this.others(placeOf(definition.id), 'a definition', { aliases: definition.aliases });
+  }
+
+  /** Refuses each definition that nothing written has used, so that none is dropped. */
+  refuseUnwritten(): void {
+    const all: readonly Defined<Kind>[] = Object.values(this.root.definitions).flat();
+    for (const definition of all) {
+      if (!this.#written.has(definition)) {
+        this.owed(placeOf(definition.id), 'a definition', 'nothing written uses it');
+      }
+    }
+  }
+
+  /**
+   * A fact of a part, or nothing where it is what a source that leaves it unsaid means and
+   * the record says this one did.
+   */
+  fact<T extends JsonValue>(of: DefinitionId, fact: Fact, value: T, unsaid: T): T | undefined {
+    const left = this.root.record.unsaid.some(
+      (one) => one.fact === fact && isDeepStrictEqual(one.of, of),
+    );
+    return left && isDeepStrictEqual(value, unsaid) ? undefined : value;
+  }
+
+  /** Refuses each field of a part that says something and that its writer did not take. */
+  others(at: ModelPlace, part: string, others: object): void {
+    const stated = Object.entries(others).filter(([, value]) => !saysNothing(value));
+    for (const refused of refuseOthers(at, part, Object.fromEntries(stated))) {
+      this.#refuse(refused);
+    }
+  }
+
+  owed(at: ModelPlace, capability: string, why: string): void {
+    this.#refuse(notYetBuilt(at, capability, why));
+  }
+
+  /** Refuses what OpenAPI 3.1 has no way to say. */
+  unsayable(at: ModelPlace, capability: string, why: string): void {
+    this.#refuse(unexpressible(at, capability, why));
+  }
+
+  #refuse(refused: Written<never>): void {
+    this.#refusals.push(...(refused.ok ? [] : refused.error));
+  }
+}

@@ -60,6 +60,11 @@ const LEAVES: Readonly<Record<string, Reason>> = {
   'Api.webhooks': { why: 'data', what: 'the names of webhooks' },
   'Body.description': { why: 'text', what: 'words for a person' },
   'Body.extensions': { why: 'data', what: 'the names of fields no format defines' },
+  'Boundaries.record.version': {
+    why: 'grammar',
+    what: 'the version of its format a source says it is in',
+    grammar: 'what the OpenAPI Object’s `openapi` field may be, in the publisher’s schema',
+  },
   'Callback.calls.to': {
     why: 'data',
     what: 'the text between the readings in a callback’s address',
@@ -75,6 +80,7 @@ const LEAVES: Readonly<Record<string, Reason>> = {
     what: 'the names a source gave a definition: a key, an anchor, an identifier',
     grammar: 'an anchor (JSON Schema core 8.2.2) and a URI (RFC 3986) are among them',
   },
+  'Edge.target.name': { why: 'data', what: 'what a source calls a thing it does not declare' },
   'Encoding.extensions': { why: 'data', what: 'the names of fields no format defines' },
   'Encoding.headers': {
     why: 'grammar',
@@ -255,6 +261,11 @@ const LEAVES: Readonly<Record<string, Reason>> = {
   'Server.description': { why: 'text', what: 'words for a person' },
   'Server.extensions': { why: 'data', what: 'the names of fields no format defines' },
   'Server.name': { why: 'text', what: 'words for a person' },
+  'Server.template': {
+    why: 'grammar',
+    what: 'the own text of a server’s address, whose parts are beside it',
+    grammar: 'a server URL with variables in braces (OpenAPI 4.8.5)',
+  },
   'Server.variables': { why: 'data', what: 'the names of a server’s variables' },
   'Server.variables.allowed': { why: 'data', what: 'the values a variable may take' },
   'Server.variables.default': {
@@ -309,9 +320,9 @@ describe('the strings of the prototype', () => {
     expect(stringLeaves()).toEqual(Object.keys(LEAVES).sort(inOrder));
   });
 
-  it('include 34 kept as text in a grammar a specification defines', () => {
+  it('include 36 kept as text in a grammar a specification defines', () => {
     const kept = Object.values(LEAVES).filter((reason) => reason.why === 'grammar');
 
-    expect(kept).toHaveLength(34);
+    expect(kept).toHaveLength(36);
   });
 });

@@ -1,23 +1,53 @@
-/** Schemas that choose between others. None is built: each is refused at its keyword. */
+/** Schemas that choose between others: any of them, or exactly one. */
 
 import type { Shape } from '../../model.js';
 import type { Keywords } from './keywords.js';
+import { readObject } from './object.js';
 
-/** The keywords that make a schema a choice, whatever stands beside them. */
-const CHOICES = ['anyOf', 'oneOf'] as const;
+/** The keywords that make a schema a choice, and the kind of shape each one is. */
+const CHOICES = [
+  ['anyOf', 'some'],
+  ['oneOf', 'one'],
+] as const;
+
+type Choice = (typeof CHOICES)[number];
 
 export function isChoice(schema: Keywords): boolean {
-  return CHOICES.some((keyword) => schema.peek(keyword) !== undefined);
+  return CHOICES.some(([keyword]) => schema.peek(keyword) !== undefined);
 }
 
-/** A schema with `anyOf` or `oneOf`, whatever type it states beside them. */
-export function readChoice(schema: Keywords): Shape | undefined {
-  schema.take('type');
-  for (const keyword of CHOICES) {
-    const branches = schema.take(keyword);
-    if (branches !== undefined) {
-      schema.unbuilt(branches, `the keyword ${keyword}`, 'the reader does not read choices');
-    }
+function readBranches(schema: Keywords, [keyword, kind]: Choice): Shape | undefined {
+  const branches = schema.takeOf(keyword, 'array');
+  if (branches?.items.length === 0) {
+    return schema.invalid(branches, 'a choice has at least one branch');
   }
-  return undefined;
+  return (
+    branches && { kind, of: branches.items.flatMap((node) => schema.reading.schema(node) ?? []) }
+  );
+}
+
+/** What the schema says of a value besides its choice, where it states a type. */
+function readBeside(schema: Keywords): Shape | undefined {
+  const type = schema.peek('type');
+  if (type === undefined) {
+    return undefined;
+  }
+  if (type.kind === 'string' && type.value === 'object') {
+    return readObject(schema);
+  }
+  schema.take('type');
+  return schema.unbuilt(type, 'a type beside a choice', 'the reader reads only `object` here');
+}
+
+/**
+ * A schema with `anyOf` or `oneOf`. Keywords that stand side by side must all hold, so a
+ * schema that says more than its choice is all of what it says.
+ */
+export function readChoice(schema: Keywords): Shape | undefined {
+  const said = [
+    readBeside(schema),
+    ...CHOICES.map((choice) => readBranches(schema, choice)),
+  ].filter((shape) => shape !== undefined);
+  const [first, ...rest] = said;
+  return rest.length === 0 ? first : { kind: 'all', of: said };
 }

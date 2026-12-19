@@ -1,0 +1,81 @@
+/** Adds a response to one operation, at a status it says nothing of. */
+
+import { isDeepStrictEqual } from 'node:util';
+
+import type { MediaRange, Shape, Status, Step } from '../../model.js';
+import type { Defined, EdgeTo, Root, UseOf } from '../../root.js';
+
+import { editable, placeOf, refused, sound, withEach } from './edited.js';
+import type { Edited, OperationAddress } from './edited.js';
+
+interface NewResponse {
+  readonly on: Status;
+  readonly description: string;
+  readonly content: readonly {
+    /** The media type's own text. `range` is its parts. */
+    readonly text: string;
+    readonly range: MediaRange;
+    /** A shape, or a reference to a schema the document names. */
+    readonly shape: Shape;
+  }[];
+}
+
+/** The document with the response added to the operation, after those it has. */
+export function addResponse(
+  root: Root,
+  operation: OperationAddress,
+  { on, description, content }: NewResponse,
+): Edited<Root> {
+  const found = editable(root, operation);
+  if (!found.ok) {
+    return found;
+  }
+  const { value: to } = found;
+  if (to.is.responses.some((one) => isDeepStrictEqual(one.on, on))) {
+    const why = 'the operation has a response at this status';
+    return refused('CLASH', why, { operation, on, at: placeOf(to) });
+  }
+  const place: readonly Step[] = [...to.id.place, { step: 'response', on }];
+  const id = { ...to.id, place };
+  const media = content.map(({ range, shape }): Defined<'media'> => ({
+    id: { ...id, place: [...place, { step: 'media', range }] },
+    aliases: [],
+    is: { whole: shape, examples: new Map(), extensions: new Map() },
+  }));
+  const response: Defined<'response'> = {
+    id,
+    aliases: [],
+    is: {
+      description,
+      headers: new Map(),
+      content: content.map(({ text, range }) => {
+        const held = { ...id, place: [...place, { step: 'media', range } as const] };
+        return { text, range, media: { edge: edgeTo('media', held) } };
+      }),
+      follows: new Map(),
+      extensions: new Map(),
+    },
+  };
+  const use: UseOf<'response'> = { edge: edgeTo('response', id) };
+  const changed = withEach(root, 'operation', (one) =>
+    one === to
+      ? { ...one, is: { ...one.is, responses: [...one.is.responses, { on, response: use }] } }
+      : one,
+  );
+  const { definitions } = changed;
+  return sound(
+    {
+      ...changed,
+      definitions: {
+        ...definitions,
+        response: [...definitions.response, response],
+        media: [...definitions.media, ...media],
+      },
+    },
+    operation,
+  );
+}
+
+function edgeTo<K extends 'media' | 'response'>(kind: K, to: Defined<K>['id']): EdgeTo<K> {
+  return { kind, target: { state: 'resolved', to } };
+}

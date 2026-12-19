@@ -306,6 +306,11 @@ type Fault =
       readonly fault: 'template of another path';
       readonly template: string;
       readonly path: readonly TemplatePart[];
+    }
+  | {
+      readonly fault: 'template of another server';
+      readonly template: string;
+      readonly address: readonly TemplatePart[];
     };
 
 /** The members of a list that are equal to an earlier one, each said once. */
@@ -364,12 +369,26 @@ function resourcesNotHeld(root: Root): readonly Fault[] {
 /** The paths whose own text does not read as their parts. */
 function templatesOfOthers({ entry }: Root): readonly Fault[] {
   const paths = entry.entry === 'api' ? entry.api.paths : [];
-  return paths.flatMap(({ template, path }) => {
-    const read = readTemplate(template);
-    return read.ok && isDeepStrictEqual(read.value.path, path)
-      ? []
-      : [{ fault: 'template of another path' as const, template, path }];
-  });
+  return paths
+    .filter(({ template, path }) => !readsAs(template, path))
+    .map(({ template, path }) => ({ fault: 'template of another path', template, path }));
+}
+
+/** The servers whose own text does not read as their parts, wherever they are stated. */
+function serversOfOthers({ entry, definitions }: Root): readonly Fault[] {
+  const stated = [
+    ...(entry.entry === 'api' ? entry.api.servers : []),
+    ...definitions['path-item'].flatMap(({ is }) => is.servers ?? []),
+    ...definitions.operation.flatMap(({ is }) => is.servers ?? []),
+  ];
+  return stated
+    .filter(({ template, address }) => !readsAs(template, address))
+    .map(({ template, address }) => ({ fault: 'template of another server', template, address }));
+}
+
+function readsAs(template: string, parts: readonly TemplatePart[]): boolean {
+  const read = readTemplate(template);
+  return read.ok && isDeepStrictEqual(read.value.path, parts);
 }
 
 /**
@@ -384,5 +403,6 @@ export function faultsIn(root: Root): readonly Fault[] {
     ...anchorsOfNothing(root),
     ...resourcesNotHeld(root),
     ...templatesOfOthers(root),
+    ...serversOfOthers(root),
   ];
 }

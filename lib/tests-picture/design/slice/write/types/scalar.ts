@@ -12,21 +12,28 @@ import type { ModelPlace, Written } from '../refusal.js';
 
 type Part<K extends keyof ByKind> = NonNullable<ByKind[K]>;
 
+/** A type says which kind of value, and nothing of a format or a bound: Zod checks those. */
 export function writeString(part: Part<'string'>, at: ModelPlace): Written<TypeNode> {
-  const others = part === 'any' ? [] : refuseOthers(at, 'strings', part);
+  const { format: _format, ...unwritten } = part === 'any' ? {} : part;
+  const others = refuseOthers(at, 'strings', unwritten);
   return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.StringKeyword));
 }
 
-export function writeNumber(_part: Part<'number'>, at: ModelPlace): Written<TypeNode> {
-  return notYetBuilt(at, 'numbers', 'a number');
+export function writeNumber(part: Part<'number'>, at: ModelPlace): Written<TypeNode> {
+  const { most: _most, ...unwritten } = part === 'any' ? {} : part;
+  const others = refuseOthers(at, 'numbers', unwritten);
+  return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.NumberKeyword));
 }
 
-export function writeBoolean(_part: Part<'boolean'>, at: ModelPlace): Written<TypeNode> {
-  return notYetBuilt(at, 'booleans', 'a boolean');
+/** Nothing can be said of a boolean or of null yet. What the model comes to say is refused. */
+export function writeBoolean(part: Part<'boolean'>, at: ModelPlace): Written<TypeNode> {
+  const others = part === 'any' ? [] : refuseOthers(at, 'booleans', part);
+  return mapped(allOf(others), () => factory.createKeywordTypeNode(SyntaxKind.BooleanKeyword));
 }
 
-export function writeNull(_part: Part<'null'>, at: ModelPlace): Written<TypeNode> {
-  return notYetBuilt(at, 'null', 'a null');
+export function writeNull(part: Part<'null'>, at: ModelPlace): Written<TypeNode> {
+  const others = part === 'any' ? [] : refuseOthers(at, 'null', part);
+  return mapped(allOf(others), () => factory.createLiteralTypeNode(factory.createNull()));
 }
 
 function writeValue(value: Constant, at: ModelPlace): Written<TypeNode> {
@@ -36,10 +43,16 @@ function writeValue(value: Constant, at: ModelPlace): Written<TypeNode> {
 }
 
 export function writeValues(values: readonly Constant[], at: ModelPlace): Written<TypeNode> {
-  if (values.length < 2) {
-    return notYetBuilt(at, 'listed values', 'fewer than two values');
+  const written = allOf(values.map((value) => writeValue(value, at)));
+  if (!written.ok) {
+    return written;
   }
-  return mapped(allOf(values.map((value) => writeValue(value, at))), (types) =>
-    factory.createUnionTypeNode(types),
-  );
+  const [first, ...rest] = written.value;
+  if (first === undefined) {
+    return notYetBuilt(at, 'listed values', 'no values');
+  }
+  return {
+    ok: true,
+    value: rest.length === 0 ? first : factory.createUnionTypeNode(written.value),
+  };
 }

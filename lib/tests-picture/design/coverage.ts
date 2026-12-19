@@ -351,7 +351,7 @@ export const OPENAPI: Readonly<Record<string, Coverage>> = {
   'license[x-]': { owed: 'fields no format defines, on this object: no place for them' },
   'server.description': { held: ['Server.description'] },
   'server.name': { held: ['Server.name'] },
-  'server.url': { held: ['Server.address', 'TemplatePart'] },
+  'server.url': { held: ['Server.template', 'Server.address', 'TemplatePart'] },
   'server.variables': { held: ['Server.variables'] },
   'server[x-]': { held: ['Server.extensions'] },
   'server-variable.default': { held: ['Server.variables'] },

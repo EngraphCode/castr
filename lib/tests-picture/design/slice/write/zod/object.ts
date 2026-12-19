@@ -2,11 +2,22 @@
  * The object family.
  */
 
+import { isDeepStrictEqual } from 'node:util';
+
 import type { Expression } from 'typescript';
 
-import type { Field, ObjectPart } from '../../../model.js';
+import { STRING } from '../../../build.js';
+import type { Field, ObjectPart, Shape } from '../../../model.js';
 import { callMethod, objectNode } from '../../tree.js';
-import { allOf, mapped, notYetBuilt, refuseOthers, unexpressible, within } from '../refusal.js';
+import {
+  allOf,
+  joined,
+  mapped,
+  notYetBuilt,
+  refuseOthers,
+  unexpressible,
+  within,
+} from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 import { zod } from './scope.js';
@@ -33,12 +44,34 @@ function writeField(name: string, field: Field, at: ModelPlace, scope: Scope): W
   ]);
 }
 
-/** A refusal of every policy for unknown keys but the one that closes the object. */
-function refuseOpen(rest: ObjectPart['rest'], at: ModelPlace): Written<never>[] {
-  if (typeof rest === 'object') {
-    return rest.kind === 'none' ? [] : [notYetBuilt(at, 'unknown keys', rest.kind)];
+/** The shape every key must satisfy, unless it is `string`, which every key is (SPEC-G-5). */
+function refusingNames(names: Shape | undefined): Shape | undefined {
+  return isDeepStrictEqual(names, STRING) ? undefined : names;
+}
+
+/**
+ * The object that holds these fields, and what it makes of any other key. A key of its own
+ * that is named `__proto__` is neither checked nor returned under `catchall` (SPEC-P-7).
+ */
+function writeRest(
+  rest: ObjectPart['rest'],
+  hasFields: boolean,
+  at: ModelPlace,
+  scope: Scope,
+): Written<(closed: Expression) => Expression> {
+  if (typeof rest !== 'object' || rest.kind === 'every') {
+    return notYetBuilt(at, 'unknown keys', typeof rest === 'object' ? rest.kind : rest);
   }
-  return [notYetBuilt(at, 'unknown keys', rest)];
+  if (rest.kind === 'none') {
+    return { ok: true, value: (closed) => closed };
+  }
+  if (hasFields) {
+    return notYetBuilt(at, 'unknown keys', 'they have a shape, beside keys that are named');
+  }
+  return mapped(
+    scope.write(rest, within(at, { step: 'rest' })),
+    (schema) => (closed) => callMethod(closed, 'catchall', [schema]),
+  );
 }
 
 export function writeObject(
@@ -49,11 +82,12 @@ export function writeObject(
   if (part === 'any') {
     return notYetBuilt(at, 'objects', 'nothing is said of the keys');
   }
-  const { fields = new Map<string, Field>(), rest, ...others } = part;
-  const written = allOf([
+  const { fields = new Map<string, Field>(), rest, names, ...others } = part;
+  const entries = allOf([
     ...[...fields].map(([name, field]) => writeField(name, field, at, scope)),
-    ...refuseOpen(rest, at),
-    ...refuseOthers(at, 'objects', others),
+    ...refuseOthers(at, 'objects', { ...others, names: refusingNames(names) }),
   ]);
-  return mapped(written, (entries) => zod('strictObject', objectNode(entries)));
+  return joined(entries, writeRest(rest, fields.size > 0, at, scope), (written, withRest) =>
+    withRest(zod('strictObject', objectNode(written))),
+  );
 }

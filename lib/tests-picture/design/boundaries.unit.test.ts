@@ -29,7 +29,12 @@ function use(name: string): Use {
 }
 
 function server(text: string): Server {
-  return { address: [{ part: 'text', text }], variables: NOTHING, extensions: NOTHING };
+  return {
+    template: text,
+    address: [{ part: 'text', text }],
+    variables: NOTHING,
+    extensions: NOTHING,
+  };
 }
 
 function operation(more: Partial<Operation> = {}): Part {

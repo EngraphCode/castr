@@ -54,7 +54,7 @@ const NO_DEFINITIONS: Definitions = {
 const API: RootApi = {
   title: 'An API',
   version: '1',
-  servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
+  servers: [{ template: '/', address: address('/'), variables: NOTHING, extensions: NOTHING }],
   security: [],
   tags: [],
   paths: [],
@@ -388,7 +388,10 @@ describe('an edge of a shape that reaches nothing is found', () => {
   });
 
   it('but an edge that says it is undeclared or ambiguous is not dangling', () => {
-    const undeclared: Shape = { kind: 'reference', edge: { target: { state: 'undeclared' } } };
+    const undeclared: Shape = {
+      kind: 'reference',
+      edge: { target: { state: 'undeclared', name: 'a' } },
+    };
     const ambiguous: Shape = {
       kind: 'reference',
       edge: { target: { state: 'ambiguous', candidates: [LOST] } },
@@ -485,6 +488,29 @@ describe('a document that does not hold together says each way it does not', () 
     expect(faultsIn({ ...whole, entry: { entry: 'api', api } })).toEqual([
       { fault: 'template of another path', template, path },
     ]);
+  });
+});
+
+describe('a server whose own text is not its parts', () => {
+  const other = {
+    template: 'https://a',
+    address: address('https://b'),
+    variables: NOTHING,
+    extensions: NOTHING,
+  };
+  const fault = {
+    fault: 'template of another server',
+    template: other.template,
+    address: other.address,
+  };
+  const resources = [{ id: DOCUMENT, dynamicAnchors: NOTHING }];
+
+  it.each<[string, Root]>([
+    ['the API', root({}, { servers: [other] })],
+    ['a path', root({ 'path-item': one<'path-item'>({ ...ITEM, servers: [other] }) })],
+    ['an operation', root({ operation: one<'operation'>({ ...OPERATION, servers: [other] }) })],
+  ])('is a fault in %s', (_name, value) => {
+    expect(faultsIn({ ...value, resources })).toEqual([fault]);
   });
 });
 

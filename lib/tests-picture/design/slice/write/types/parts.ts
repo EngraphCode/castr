@@ -1,0 +1,249 @@
+/**
+ * The types of the parts of an API's boundaries, by the rows of Appendix B.4: what an
+ * operation takes, in four places and in a body, and what each of its responses gives.
+ */
+
+import type { TypeNode } from 'typescript';
+
+import { definitionAt } from '../../../root.js';
+import type { Defined, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
+import { allOf, mapped, notYetBuilt } from '../refusal.js';
+import type { ModelPlace, Written } from '../refusal.js';
+
+import { refusedFacts } from './facts.js';
+import type { WrittenKind } from './facts.js';
+import { absent, keyOf, placeOf, required, typeOfAll, typeOfMembers } from './members.js';
+import type { Member } from './members.js';
+import type { Scope } from './scope.js';
+
+type Parameter = Defined<'parameter'>;
+
+const LOCATIONS = ['query', 'header', 'path', 'cookie'] as const;
+
+/** Header parameters OpenAPI says are ignored, because other fields describe them. */
+const IGNORED_PARAMETERS: ReadonlySet<string> = new Set([
+  'accept',
+  'content-type',
+  'authorization',
+]);
+const IGNORED_RESPONSE_HEADERS: ReadonlySet<string> = new Set(['content-type']);
+
+/** The name by which a parameter is one with another: a header's letters have no case. */
+function comparedName({ is }: Parameter): string {
+  return is.location === 'header' ? is.name.toLowerCase() : is.name;
+}
+
+function isIgnored(parameter: Parameter): boolean {
+  return parameter.is.location === 'header' && IGNORED_PARAMETERS.has(comparedName(parameter));
+}
+
+/** The kinds of part that hold a shape, or a part that does. */
+const HOLDS_SHAPES = [
+  'path-item',
+  'parameter',
+  'header',
+  'body',
+  'media',
+  'response',
+  'callback',
+] as const;
+
+/**
+ * A refusal for each part a description files under a name, used or not. It must stay
+ * named, and the maps that would hold it have no row yet.
+ */
+export function refusedNamedParts({ definitions }: Root): Written<never>[] {
+  return HOLDS_SHAPES.flatMap((kind) =>
+    definitions[kind]
+      .filter(({ id }) => id.place[0]?.step === 'part')
+      .map((one) => notYetBuilt(placeOf(one), 'named parts', kind)),
+  );
+}
+
+/** The type of a path's own parameters: each is written in the path's operations instead. */
+export function noParameters(): Member {
+  return required('parameters', typeOfMembers(LOCATIONS.map(absent)));
+}
+
+/** Writes each part once, however often it is used, so that it is refused once too. */
+export class PartWriter {
+  readonly #root: Root;
+  readonly #scope: Scope;
+  readonly #written = new Map<Defined<WrittenKind>, Written<TypeNode>>();
+
+  constructor(root: Root, scope: Scope) {
+    this.#root = root;
+    this.#scope = scope;
+  }
+
+  /** The definition a use is of. */
+  used<K extends WrittenKind>(kind: K, { edge }: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
+    const { target } = edge;
+    const found =
+      target.state === 'resolved' ? definitionAt(this.#root, kind, target.to) : undefined;
+    if (found === undefined) {
+      return notYetBuilt(from, 'references', 'the document does not hold the target');
+    }
+    return mapped(allOf(refusedFacts(kind, found.is, placeOf(found))), () => found);
+  }
+
+  /** The type of an operation, with the parameters its path gives every operation. */
+  operation(operation: Defined<'operation'>, shared: readonly Parameter[]): Written<TypeNode> {
+    return this.#once(operation, () => {
+      const at = placeOf(operation);
+      const members = [
+        this.#parameters(operation, shared),
+        this.#body(operation.is.body, at),
+        mapped(this.#responses(operation), (type) => required('responses', type)),
+      ];
+      return typeOfAll(members, at);
+    });
+  }
+
+  #once<K extends WrittenKind>(
+    part: Defined<K>,
+    write: () => Written<TypeNode>,
+  ): Written<TypeNode> {
+    const met = this.#written.get(part);
+    const written = met ?? write();
+    this.#written.set(part, written);
+    return written;
+  }
+
+  #parameters(operation: Defined<'operation'>, shared: readonly Parameter[]): Written<Member> {
+    const at = placeOf(operation);
+    const stated = allOf(operation.is.parameters.map((use) => this.used('parameter', use, at)));
+    if (!stated.ok) {
+      return stated;
+    }
+    const own = stated.value;
+    const others = shared.filter(
+      (one) =>
+        !own.some(
+          (other) =>
+            other.is.location === one.is.location && comparedName(other) === comparedName(one),
+        ),
+    );
+    const all = [...own, ...others].filter((one) => !isIgnored(one));
+    const locations = [
+      ...all
+        .filter(({ is }) => is.location === 'whole-query')
+        .map((one) => notYetBuilt(placeOf(one), 'parameters', 'the whole query as one value')),
+      ...LOCATIONS.map((location) =>
+        this.#location(
+          location,
+          all.filter(({ is }) => is.location === location),
+          at,
+        ),
+      ),
+    ];
+    return mapped(typeOfAll(locations, at), (type) => required('parameters', type));
+  }
+
+  #location(key: string, here: readonly Parameter[], at: ModelPlace): Written<Member> {
+    if (here.length === 0) {
+      return { ok: true, value: absent(key) };
+    }
+    const members = here.map((one) => this.#carrier(one.is.name, one));
+    const presence = here.some(({ is }) => is.required) ? 'required' : 'optional';
+    return mapped(typeOfAll(members, at), (type) => ({ key, presence, type }));
+  }
+
+  #carrier(key: string, part: Parameter | Defined<'header'>): Written<Member> {
+    const presence = part.is.required ? 'required' : 'optional';
+    const type = this.#once<'parameter' | 'header'>(part, () =>
+      this.#carried(part.is.carried, placeOf(part)),
+    );
+    return mapped(type, (written) => ({ key, presence, type: written }));
+  }
+
+  #carried(carried: RootCarried, at: ModelPlace): Written<TypeNode> {
+    return carried.by === 'shape'
+      ? this.#scope.write(carried.shape, at)
+      : notYetBuilt(at, 'parameters and headers', 'carried by a media type');
+  }
+
+  #body(use: UseOf<'body'> | undefined, from: ModelPlace): Written<Member> {
+    const key = 'requestBody';
+    if (use === undefined) {
+      return { ok: true, value: absent(key) };
+    }
+    const body = this.used('body', use, from);
+    if (!body.ok) {
+      return body;
+    }
+    const { content, required: needed } = body.value.is;
+    const type = this.#once(body.value, () => {
+      const at = placeOf(body.value);
+      return content.length === 0
+        ? notYetBuilt(at, 'request bodies', 'no content')
+        : mapped(this.#content(content, at), (written) =>
+            typeOfMembers([required('content', written)]),
+          );
+    });
+    const presence = needed ? 'required' : 'optional';
+    return mapped(type, (written) => ({ key, presence, type: written }));
+  }
+
+  #responses(operation: Defined<'operation'>): Written<TypeNode> {
+    const at = placeOf(operation);
+    const { responses } = operation.is;
+    if (responses.length === 0) {
+      return notYetBuilt(at, 'operations', 'no responses');
+    }
+    const members = responses.map(({ on, response }) => {
+      const used = this.used('response', response, at);
+      return used.ok
+        ? mapped(this.#response(used.value), (type) => required(keyOf(on), type))
+        : used;
+    });
+    return typeOfAll(members, at);
+  }
+
+  #response(response: Defined<'response'>): Written<TypeNode> {
+    return this.#once(response, () => {
+      const at = placeOf(response);
+      const { content } = response.is;
+      return typeOfAll(
+        [
+          this.#headers(response),
+          content.length === 0
+            ? { ok: true, value: absent('content') }
+            : mapped(this.#content(content, at), (type) => required('content', type)),
+        ],
+        at,
+      );
+    });
+  }
+
+  #headers(response: Defined<'response'>): Written<Member> {
+    const at = placeOf(response);
+    const members = [...response.is.headers]
+      .filter(([name]) => !IGNORED_RESPONSE_HEADERS.has(name.toLowerCase()))
+      .map(([name, use]) => {
+        const used = this.used('header', use, at);
+        return used.ok ? this.#carrier(name, used.value) : used;
+      });
+    return members.length === 0
+      ? { ok: true, value: absent('headers') }
+      : mapped(typeOfAll(members, at), (type) => required('headers', type));
+  }
+
+  #content(content: readonly RootContent[], from: ModelPlace): Written<TypeNode> {
+    const members = content.map(({ text, media }) => {
+      const used = this.used('media', media, from);
+      return used.ok ? mapped(this.#media(used.value), (type) => required(text, type)) : used;
+    });
+    return typeOfAll(members, from);
+  }
+
+  #media(media: Defined<'media'>): Written<TypeNode> {
+    const at = placeOf(media);
+    const { whole } = media.is;
+    return this.#once(media, () =>
+      whole === undefined
+        ? notYetBuilt(at, 'content', 'no shape for the whole of it')
+        : this.#scope.write(whole, at),
+    );
+  }
+}
