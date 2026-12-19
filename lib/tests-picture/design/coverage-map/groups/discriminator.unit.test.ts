@@ -88,7 +88,7 @@ function rootOf(shapes: readonly (readonly [ReturnType<typeof at>, Shape])[]): R
       tag: [],
     },
     resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
-    record: { written: [], places: [], closed: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
   };
 }
 
@@ -201,7 +201,11 @@ describe('a discriminator of OpenAPI', () => {
         why: { of: 'annotations', because: 'discriminator' },
       },
     ];
-    const scope: Scope = { write: (inner, inside) => writeZod(inner, inside, scope), refer };
+    const scope: Scope = {
+      write: (inner, inside) => writeZod(inner, inside, scope),
+      look: () => undefined,
+      refer,
+    };
 
     expect(writeZod(shape, place, scope)).toEqual({ ok: false, error: refusal });
     expect(

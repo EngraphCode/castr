@@ -2,8 +2,9 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { MediaRange, Shape, Status, Step } from '../../model.js';
-import type { Defined, EdgeTo, Root, UseOf } from '../../root.js';
+import type { Use } from '../../boundary.js';
+import type { EdgeTo, MediaRange, Shape, Status, Step } from '../../model.js';
+import type { Defined, Root } from '../../root.js';
 
 import { editable, placeOf, sound, withEach } from './edited.js';
 import { answering, refused } from './refusal.js';
@@ -63,7 +64,7 @@ function withResponse(
       extensions: new Map(),
     },
   };
-  const use: UseOf<'response'> = { edge: edgeTo('response', id) };
+  const use: Use<'response'> = { edge: edgeTo('response', id) };
   const changed = withEach(root, 'operation', (one) =>
     one === to
       ? {

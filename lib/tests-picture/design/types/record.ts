@@ -11,7 +11,7 @@ import type { Place } from './place.js';
 import type { Step } from './step.js';
 
 /** How a source spelt one reference: in which definition, to which, and in what words. */
-export interface Written {
+export interface Spelling {
   readonly in: DefinitionId;
   readonly to: DefinitionId;
   readonly as: string;
@@ -28,13 +28,26 @@ export interface Unsaid {
   readonly from: 'the text' | 'another fact of the part';
 }
 
-/** A definition its format has a reader ignore: its name, and where its source has it. */
+/**
+ * What a source states and its format has a reader ignore: the name of the definition, of the
+ * field or of the keyword, where the source has it, and why. It means nothing there, and to say
+ * it of a part or of a shape would give it a meaning, or have a writer give it one. So a
+ * keyword that only a later version defines, as `prefixItems` in a schema of Draft-07, is here
+ * and never in `Said.extensions`.
+ */
 export interface Ignored {
   readonly name: string;
   readonly place: Place;
   readonly why:
     | 'a parameter of a header that other fields describe'
-    | 'a header of a response that its content describes';
+    | 'a header of a response that its content describes'
+    /** Encoding Object, `headers`: "`Content-Type` is described separately and SHALL be ignored". */
+    | 'a header of an encoding that its content type describes'
+    /** Reference Object: "any properties added SHALL be ignored". */
+    | 'a field beside a reference'
+    /** A field of a parameter or a header that its format says only applies to others. */
+    | 'a field that does not apply to a part carried here'
+    | 'a keyword that the version of its document does not define';
 }
 
 /**

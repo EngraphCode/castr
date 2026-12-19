@@ -16,9 +16,10 @@ import {
 } from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import type { Api } from '../../../boundary.js';
 import { constantOf } from '../../../exact.js';
 import { partsOf } from '../../../root.js';
-import type { Defined, Kind, Root } from '../../../root.js';
+import type { Defined, Filed, Kind, Root } from '../../../root.js';
 import { readDocument } from '../../read/boundary.js';
 import { readSchema } from '../../read/schema.js';
 import { readText } from '../../read/source.js';
@@ -33,6 +34,8 @@ function given<T>(result: Result<T, unknown>): T {
   }
   return result.value;
 }
+
+type Servers = Api['servers'];
 
 const TEXT = { type: 'string' };
 const JSON_TEXT = { 'application/json': { schema: TEXT } };
@@ -261,13 +264,11 @@ describe('the definitions of endpoints', () => {
 
   it('refuse what is said of an operation and has no place in them', () => {
     const { definitions } = root;
-    const extensions = new Map([['x-cost', constantOf(true)]]);
     const said = <K extends Kind>(kind: K, is: Partial<Defined<K>['is']>) => {
       const all = partsOf<K>(definitions[kind]);
       return refusals({ [kind]: all.map((one) => ({ ...one, is: { ...one.is, ...is } })) });
     };
 
-    expect(said('operation', { extensions })).toEqual(new Set(['operation: extensions']));
     expect(said('path-item', { summary: 'Things' })).toEqual(new Set(['path-item: summary']));
     expect(said('parameter', { example: constantOf(true) })).toEqual(
       new Set(['parameter: example']),
@@ -282,6 +283,63 @@ describe('the definitions of endpoints', () => {
         }),
       }),
     ).toEqual(new Set(['content: no one schema for the whole of it']));
+  });
+
+  it('leave out a field no format defines, wherever one is stated, and refuse nothing for it', () => {
+    const extensions = new Map([['x-cost', constantOf(true)]]);
+    const extended = <K extends Exclude<Kind, 'shape'>>(kind: K): readonly Filed<K>[] =>
+      partsOf<K>(root.definitions[kind]).map((one) => ({
+        ...one,
+        is: { ...one.is, extensions },
+      }));
+    const operation = extended('operation').map((one) => ({
+      ...one,
+      is: { ...one.is, responsesExtensions: extensions },
+    }));
+    const definitions = {
+      ...root.definitions,
+      'path-item': extended('path-item'),
+      operation,
+      parameter: extended('parameter'),
+      header: extended('header'),
+      body: extended('body'),
+      media: extended('media'),
+      response: extended('response'),
+      scheme: extended('scheme'),
+      tag: extended('tag'),
+    };
+
+    expect(given(endpointsOf({ ...root, definitions }))).toEqual(EXPECTED);
+  });
+
+  it('say what is said of a server and of each variable of its address', () => {
+    const servers: Servers = [
+      {
+        address: [
+          { part: 'text', text: 'https://' },
+          { part: 'variable', name: 'region' },
+          { part: 'text', text: '.example' },
+        ],
+        description: 'The nearest',
+        variables: new Map([
+          ['region', { default: 'eu', description: 'Where you are', extensions: new Map() }],
+        ]),
+        extensions: new Map(),
+      },
+    ];
+    const operation = root.definitions.operation.map((one) => ({
+      ...one,
+      is: { ...one.is, servers },
+    }));
+    const changed = { ...root, definitions: { ...root.definitions, operation } };
+
+    expect(given(endpointsOf(changed))[0]?.servers).toMatchObject([
+      {
+        address: 'https://{region}.example',
+        description: 'The nearest',
+        variables: [{ name: 'region', default: 'eu', description: 'Where you are' }],
+      },
+    ]);
   });
 
   it('refuse a tag that is referred to, and not named', () => {

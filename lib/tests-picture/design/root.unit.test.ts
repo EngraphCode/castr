@@ -21,22 +21,10 @@ import {
   ref,
 } from './build.js';
 import { NOTHING, address, method, on, range } from './build-boundary.js';
-import type { Bare, DefinitionId, Edge, MediaRange, ResourceId, Shape } from './model.js';
+import type { Api, Carried, ContentEntry, Header, Media, Operation, Use } from './boundary.js';
+import type { Bare, DefinitionId, Edge, EdgeTo, MediaRange, ResourceId, Shape } from './model.js';
 import { danglingEdges, definitionAt, faultsIn } from './root.js';
-import type {
-  Defined,
-  Definitions,
-  EdgeTo,
-  Kind,
-  Root,
-  RootApi,
-  RootCarried,
-  RootContent,
-  RootHeader,
-  RootMedia,
-  RootOperation,
-  UseOf,
-} from './root.js';
+import type { Defined, Definitions, Kind, Root } from './root.js';
 
 const NO_DEFINITIONS: Definitions = {
   shape: [],
@@ -54,7 +42,7 @@ const NO_DEFINITIONS: Definitions = {
   tag: [],
 };
 
-const API: RootApi = {
+const API: Api = {
   title: 'An API',
   version: '1',
   servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
@@ -68,12 +56,12 @@ const API: RootApi = {
   extensions: NOTHING,
 };
 
-function root(definitions: Partial<Definitions>, api: Partial<RootApi> = {}): Root {
+function root(definitions: Partial<Definitions>, api: Partial<Api> = {}): Root {
   return {
     entry: { entry: 'api', api: { ...API, ...api } },
     definitions: { ...NO_DEFINITIONS, ...definitions },
     resources: [],
-    record: { written: [], places: [], closed: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
   };
 }
 
@@ -81,11 +69,11 @@ function edge<K extends Kind>(kind: K, name: string): EdgeTo<K> {
   return { kind, target: { state: 'resolved', to: at(named(name)) } };
 }
 
-function use<K extends Kind>(kind: K, name: string): UseOf<K> {
+function use<K extends Kind>(kind: K, name: string): Use<K> {
   return { edge: edge(kind, name) };
 }
 
-function uses<K extends Kind>(kind: K, name: string): ReadonlyMap<string, UseOf<K>> {
+function uses<K extends Kind>(kind: K, name: string): ReadonlyMap<string, Use<K>> {
   return new Map([['a', use(kind, name)]]);
 }
 
@@ -93,7 +81,7 @@ function one<K extends Kind>(is: Defined<K>['is'], id: DefinitionId = at(named('
   return [{ id, aliases: [], is }];
 }
 
-function byShape(shape: Shape): RootCarried {
+function byShape(shape: Shape): Carried {
   return { by: 'shape', shape, styled: { style: 'simple', explode: false, reserved: false } };
 }
 
@@ -105,24 +93,24 @@ function found(value: Root): readonly (readonly [Kind, string])[] {
   });
 }
 
-const JSON_CONTENT: RootContent = {
+const JSON_CONTENT: ContentEntry = {
   range: range('application', 'json'),
   media: use('media', 'content'),
 };
-const MEDIA: RootMedia = { examples: NOTHING, extensions: NOTHING };
-const CARRIER: RootHeader = {
+const MEDIA: Media = { examples: NOTHING, extensions: NOTHING };
+const CARRIER: Header = {
   required: false,
   deprecated: false,
   carried: byShape(STRING),
   examples: NOTHING,
   extensions: NOTHING,
 };
-const BY_MEDIA: RootHeader = {
+const BY_MEDIA: Header = {
   ...CARRIER,
   carried: { by: 'media', range: range('text', 'plain'), media: use('media', 'carrying') },
   examples: uses('example', 'shown'),
 };
-const OPERATION: RootOperation = {
+const OPERATION: Operation = {
   tags: [],
   parameters: [],
   responses: [],
@@ -721,10 +709,10 @@ type Fits<From, To> = [From] extends [To] ? true : false;
 
 describe('an edge of the wrong target kind does not compile', () => {
   it('among the parameters and the tags of an operation', () => {
-    const parameter: Fits<UseOf<'parameter'>, RootOperation['parameters'][number]> = true;
-    const response: Fits<UseOf<'response'>, RootOperation['parameters'][number]> = false;
-    const plain: Fits<Edge, RootOperation['tags'][number]> = false;
-    const schemeAsTag: Fits<EdgeTo<'scheme'>, RootOperation['tags'][number]> = false;
+    const parameter: Fits<Use<'parameter'>, Operation['parameters'][number]> = true;
+    const response: Fits<Use<'response'>, Operation['parameters'][number]> = false;
+    const plain: Fits<Edge, Operation['tags'][number]> = false;
+    const schemeAsTag: Fits<EdgeTo<'scheme'>, Operation['tags'][number]> = false;
 
     expect([parameter, response, plain, schemeAsTag]).toEqual([true, false, false, false]);
   });

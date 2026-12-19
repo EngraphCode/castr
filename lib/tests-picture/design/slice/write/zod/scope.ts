@@ -5,12 +5,15 @@
 import type { Expression, Identifier } from 'typescript';
 
 import type { DefinitionId, Shape } from '../../../model.js';
+import type { Look } from '../../look.js';
 import { callMethod, identifier } from '../../tree.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
 export interface Scope {
   /** Writes a shape inside the one being written. */
   readonly write: (shape: Shape, at: ModelPlace) => Written<Expression>;
+  /** Finds the shape a reference is to, where what it takes decides how it is written. */
+  readonly look: Look;
   /** The constant that holds a definition's schema, declared before whatever asks for it. */
   readonly refer: (to: DefinitionId, at: ModelPlace) => Written<Identifier>;
 }

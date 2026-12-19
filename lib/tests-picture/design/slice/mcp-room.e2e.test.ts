@@ -28,7 +28,7 @@ import * as z from 'zod';
 
 import { isJsonObject } from '../../rows/json.js';
 import type { JsonObject } from '../../rows/json.js';
-import { partAt } from '../root.js';
+import { definitionAt } from '../root.js';
 import type { Defined, Root } from '../root.js';
 
 import { closeObjects } from './close.js';
@@ -176,7 +176,9 @@ function parametersOf(document: Held, operation: string): Side {
   const parameters = operationOf(document, operation).is.parameters.map(({ edge }) => {
     const { target } = edge;
     const found =
-      target.state === 'resolved' ? partAt(document.root, 'parameter', target.to)?.is : undefined;
+      target.state === 'resolved'
+        ? definitionAt(document.root, 'parameter', target.to)?.is
+        : undefined;
     if (found === undefined) {
       throw new Error('the document holds no such parameter', { cause: operation });
     }

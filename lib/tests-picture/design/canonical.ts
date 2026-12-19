@@ -53,6 +53,7 @@ import { nothingElse } from './nothing-else.js';
 import { NUMBER_FORMATS } from './number-formats.js';
 import { inOneOrder } from './order.js';
 import { atLeastOne, defaulting, eachOf, ofKinds, sayingInOneForm, withContent } from './shapes.js';
+import { textsJoined } from './slice/grammar/template-literal.js';
 import type { EntryNames } from './types/entry-names.js';
 import { answersAsOneOfOne, mayProduceAnother } from './unwrapped.js';
 import { saysNode, withoutUnsaidNode } from './xml-node.js';
@@ -348,31 +349,20 @@ function isText(piece: Piece | undefined): piece is Extract<Piece, { readonly pi
   return piece?.piece === 'text';
 }
 
-/** Texts side by side are one text, and a text of nothing is no piece. */
-function piecesOf(pieces: readonly Piece[]): readonly Piece[] {
-  const made: Piece[] = [];
-  for (const piece of pieces) {
-    if (piece.piece === 'value') {
-      const { piece: _piece, shape, presence, ...left } = piece;
-      nothingElse(left);
-      made.push({ piece: 'value', shape: canonical(shape), presence });
-      continue;
-    }
-    const { piece: _piece, text, ...left } = piece;
+function pieceInOneForm(piece: Piece): Piece {
+  if (piece.piece === 'text') {
+    const { piece: kind, text, ...left } = piece;
     nothingElse(left);
-    const last = made.at(-1);
-    if (isText(last)) {
-      made.splice(-1, 1, { piece: 'text', text: `${last.text}${text}` });
-    } else if (text !== '') {
-      made.push({ piece: 'text', text });
-    }
+    return { piece: kind, text };
   }
-  return made;
+  const { piece: kind, shape, presence, ...left } = piece;
+  nothingElse(left);
+  return { piece: kind, shape: canonical(shape), presence };
 }
 
 function template({ kind, pieces, ...left }: Template): Shape {
   nothingElse(left);
-  const made = atLeastOne(piecesOf(pieces));
+  const made = atLeastOne(textsJoined(pieces.map(pieceInOneForm)));
   const [only, ...others] = made ?? [];
   if (made === undefined || (isText(only) && others.length === 0)) {
     const value = isText(only) ? only.text : '';

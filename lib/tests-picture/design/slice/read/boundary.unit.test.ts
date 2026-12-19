@@ -10,9 +10,10 @@ import { describe, expect, it } from 'vitest';
 
 import { STRING, at, named } from '../../build.js';
 import { address, method, on, range } from '../../build-boundary.js';
+import type { Operation, Use } from '../../boundary.js';
 import type { Shape, Step } from '../../model.js';
-import { definitionAt, faultsIn, partAt, partsOf } from '../../root.js';
-import type { Defined, Kind, Root, RootOperation, UseOf } from '../../root.js';
+import { definitionAt, faultsIn, partsOf, reachedBy } from '../../root.js';
+import type { Defined, Kind, Root } from '../../root.js';
 
 import { printMediaType } from '../grammar/media-type.js';
 import { printTemplate } from '../grammar/path-template.js';
@@ -168,7 +169,7 @@ describe('one operation is read', () => {
     expect(operation?.security).toEqual([
       [{ scheme: { kind: 'scheme', target: { state: 'resolved', to } }, asks: [] }],
     ]);
-    expect(partAt(root, 'scheme', to)?.is.by).toEqual({ scheme: 'http', name: 'bearer' });
+    expect(definitionAt(root, 'scheme', to)?.is?.by).toEqual({ scheme: 'http', name: 'bearer' });
   });
 
   it('and one name of a security scheme, whatever the case its source writes it in', () => {
@@ -183,7 +184,7 @@ describe('one operation is read', () => {
     const id = at(...AT_OPERATION, { step: 'parameter', name: 'subject', location: 'path' });
 
     expect(operation?.parameters).toHaveLength(1);
-    expect(partAt(root, 'parameter', id)?.is).toEqual({
+    expect(definitionAt(root, 'parameter', id)?.is).toEqual({
       name: 'subject',
       location: 'path',
       description: 'Subject slug',
@@ -213,7 +214,7 @@ describe('one operation is read', () => {
 
     const shapes = ([200, 400, 401, 404] as const).map((code) => {
       const place = [...AT_OPERATION, { step: 'response', on: on(code) } as const];
-      const response = partAt(root, 'response', at(...place))?.is;
+      const response = definitionAt(root, 'response', at(...place))?.is;
       expect(response?.content.map((one) => [printMediaType(one.range), one.range])).toEqual([
         ['application/json', JSON_MEDIA],
       ]);
@@ -323,9 +324,8 @@ function saidByTheDocument({ paths }: RawDocument): readonly Said[] {
   );
 }
 
-function held<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defined<K>['is'] {
-  const { target } = edge;
-  const found = target.state === 'resolved' ? partAt(root, kind, target.to) : undefined;
+function held<K extends Kind>(root: Root, kind: K, use: Use<K>): Defined<K>['is'] {
+  const found = reachedBy(root, use)?.part;
   if (found === undefined) {
     throw new Error(`the root holds no such ${kind}`);
   }
@@ -336,15 +336,15 @@ function nameOf(step: Step | undefined): string {
   return step?.step === 'part' ? step.name : 'no name';
 }
 
-function nameAt({ target }: UseOf<'scheme' | 'tag'>['edge']): string {
+function nameAt({ target }: Use<'scheme' | 'tag'>['edge']): string {
   return nameOf(target.state === 'resolved' ? target.to.place[0] : undefined);
 }
 
-function securityHeld({ security = [] }: RootOperation): Said['security'] {
+function securityHeld({ security = [] }: Operation): Said['security'] {
   return security.map((one) => one.map(({ scheme, asks }) => [nameAt(scheme), asks]));
 }
 
-function responsesHeld(root: Root, { responses = [] }: RootOperation): Said['responses'] {
+function responsesHeld(root: Root, { responses = [] }: Operation): Said['responses'] {
   return Object.fromEntries(
     responses.map(({ on: status, response }) => {
       const { headers, content } = held(root, 'response', response);
@@ -356,7 +356,7 @@ function responsesHeld(root: Root, { responses = [] }: RootOperation): Said['res
   );
 }
 
-function heldAt(root: Root, path: string, method_: string, stated: RootOperation): Said {
+function heldAt(root: Root, path: string, method_: string, stated: Operation): Said {
   const body = stated.body && held(root, 'body', stated.body);
   return {
     path,
@@ -478,7 +478,7 @@ describe('a document is read whole', () => {
     const root = given(whole(described({ parameters: [SUBJECT_PARAMETER, QUERY] })));
     const id = at(...AT_OPERATION, { step: 'parameter', name: 'limit', location: 'query' });
 
-    expect(partAt(root, 'parameter', id)?.is).toMatchObject({
+    expect(definitionAt(root, 'parameter', id)?.is).toMatchObject({
       required: false,
       carried: { styled: { style: 'form', explode: true, reserved: false } },
     });
@@ -506,7 +506,7 @@ describe('a document is read whole', () => {
     const root = given(whole(described({ requestBody })));
     const id = at(...AT_OPERATION, { step: 'body' });
 
-    expect(partAt(root, 'body', id)?.is.required).toBe(false);
+    expect(definitionAt(root, 'body', id)?.is?.required).toBe(false);
     expect(root.record.unsaid).toContainEqual({ of: id, fact: 'required', from: 'the text' });
   });
 

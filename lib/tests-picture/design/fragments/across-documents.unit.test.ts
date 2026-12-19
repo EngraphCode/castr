@@ -6,7 +6,7 @@ import type { JsonValue } from '../../refusals/judge.js';
 import { DOCUMENT, EVERY, at, inResource, named } from '../build.js';
 import { asStated } from '../evaluate.js';
 import type { Model } from '../model.js';
-import { definitionAt, faultsIn, partAt } from '../root.js';
+import { definitionAt, faultsIn } from '../root.js';
 import type { Root } from '../root.js';
 
 import { A15, A17, A19, A7 } from './across-documents.js';
@@ -50,7 +50,7 @@ describe('a reference across documents', () => {
     const [operation] = A17.definitions.operation;
     const [[asked] = []] = operation?.is.security ?? [];
     const named = [at(S), inResource('other.json', S)].map(
-      (id) => partAt(A17, 'scheme', id)?.is.by,
+      (id) => definitionAt(A17, 'scheme', id)?.is?.by,
     );
 
     expect(asked?.scheme.target).toEqual({ state: 'resolved', to: at(S) });

@@ -35,17 +35,22 @@ function ofNumber(part: NumberPart): Shape {
 
 /** A text each pair of meanings with one name decides differently, and who takes it. */
 const TWO_MEANINGS: readonly (readonly [StringFormat, StringFormat, string, boolean])[] = [
-  [{ name: 'time' }, { name: 'time', whose: 'zod' }, '12:00:00', false],
-  [{ name: 'time' }, { name: 'time', whose: 'zod' }, '12:00:00Z', true],
+  [{ name: 'time', whose: 'shared' }, { name: 'time', whose: 'zod' }, '12:00:00', false],
+  [{ name: 'time', whose: 'shared' }, { name: 'time', whose: 'zod' }, '12:00:00Z', true],
   [
-    { name: 'date-time' },
+    { name: 'date-time', whose: 'shared' },
     { name: 'date-time', whose: 'zod', offset: true, local: false },
     '2016-12-31T23:59:60Z',
     true,
   ],
-  [{ name: 'duration' }, { name: 'duration', whose: 'zod' }, 'PT1.5S', false],
-  [{ name: 'email' }, { name: 'email', whose: 'zod' }, 'a!b@c.org', true],
-  [{ name: 'uuid' }, { name: 'uuid', whose: 'zod' }, '00000000-0000-0000-0000-000000000001', true],
+  [{ name: 'duration', whose: 'shared' }, { name: 'duration', whose: 'zod' }, 'PT1.5S', false],
+  [{ name: 'email', whose: 'shared' }, { name: 'email', whose: 'zod' }, 'a!b@c.org', true],
+  [
+    { name: 'uuid', whose: 'shared' },
+    { name: 'uuid', whose: 'zod' },
+    '00000000-0000-0000-0000-000000000001',
+    true,
+  ],
   [
     { name: 'uuid', whose: 'zod' },
     { name: 'uuid', whose: 'zod', version: 7 },
@@ -113,12 +118,14 @@ describe('a number format', () => {
     expect(() => accepts(ofNumber({ format: { name: 'float' } }), 0.1)).toThrow(
       'no specification says which numbers the format float takes',
     );
-    expect(() => judgeOf({ name: 'idn-email' })('a')).toThrow('no judge here says');
+    expect(() => judgeOf({ name: 'idn-email', whose: 'shared' })('a')).toThrow(
+      'no judge here says',
+    );
   });
 });
 
 describe('a format applies to its own kind of value', () => {
-  const kinds: ByKind = { ...ANY, string: { format: { name: 'date' } } };
+  const kinds: ByKind = { ...ANY, string: { format: { name: 'date', whose: 'shared' } } };
   const shape: Shape = { kind: 'by-kind', kinds: { string: 'any', ...kinds } };
   const validate = ajv.compile({ format: 'date' });
 

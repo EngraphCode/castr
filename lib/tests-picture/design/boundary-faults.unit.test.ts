@@ -7,17 +7,28 @@ import { describe, expect, it } from 'vitest';
 
 import { DOCUMENT, NUMBER, STRING, at, named } from './build.js';
 import { NOTHING, address, method, on, range } from './build-boundary.js';
-import { ITEM, OK, OPERATION, PARAMETER, describing, edge, one, use } from './fragments/build.js';
+import {
+  ITEM,
+  OK,
+  OPERATION,
+  PARAMETER,
+  describing,
+  edge,
+  filed,
+  one,
+  use,
+} from './fragments/build.js';
+import type { Api, Media } from './boundary.js';
 import type { DefinitionId, Step } from './model.js';
 import { faultsIn } from './root.js';
-import type { Defined, Definitions, Kind, Root, RootApi, RootMedia } from './root.js';
+import type { Defined, Definitions, Kind, Root } from './root.js';
 import type { Passed, Runtime } from './types/runtime.js';
 
 type Parameter = Defined<'parameter'>['is'];
 type Follow = Defined<'follow'>['is'];
-type Server = RootApi['servers'][number];
+type Server = Api['servers'][number];
 type Styled = Extract<Parameter['carried'], { readonly by: 'shape' }>['styled'];
-type Encoding = NonNullable<Extract<RootMedia['encodings'], { readonly by: 'position' }>['after']>;
+type Encoding = NonNullable<Extract<Media['encodings'], { readonly by: 'position' }>['after']>;
 
 const X = at(named('x'));
 const Y = at(named('y'));
@@ -26,7 +37,7 @@ const W = at(named('w'));
 const JSON_TYPE = range('application', 'json');
 const URL: Runtime = { from: 'url' };
 
-function faultsOf(definitions: Partial<Definitions>, api: Partial<RootApi> = {}): unknown {
+function faultsOf(definitions: Partial<Definitions>, api: Partial<Api> = {}): unknown {
   return faultsIn(describing(api, definitions));
 }
 
@@ -52,7 +63,7 @@ const QUERY: Parameter = {
   carried: byStyle('form'),
 };
 const WHOLE: Parameter = { ...QUERY, location: 'whole-query', carried: BY_MEDIA };
-const MEDIA: RootMedia = { examples: NOTHING, extensions: NOTHING };
+const MEDIA: Media = { examples: NOTHING, extensions: NOTHING };
 const HELD_MEDIA = [one<'media'>(W, MEDIA)];
 
 describe('the name of an operation', () => {
@@ -113,6 +124,14 @@ describe('a parameter', () => {
   });
 });
 
+/** The item of a path that gives its one operation, `Z`, these parameters. */
+function itemOf(
+  parameters: Defined<'path-item'>['is']['parameters'],
+): readonly Defined<'path-item'>[] {
+  const operations = [{ method: method('get'), operation: use('operation', Z) }];
+  return [one<'path-item'>(W, { ...ITEM, parameters, operations })];
+}
+
 describe('the whole query as one value', () => {
   const parameter = [one<'parameter'>(X, QUERY), one<'parameter'>(Y, WHOLE)];
   const held = { parameter, media: HELD_MEDIA };
@@ -120,18 +139,18 @@ describe('the whole query as one value', () => {
   const operationOf = (parameters: Defined<'operation'>['is']['parameters']) => [
     one<'operation'>(Z, { ...OPERATION, parameters }),
   ];
-  const itemOf = (parameters: Defined<'path-item'>['is']['parameters']) => [
-    one<'path-item'>(W, {
-      ...ITEM,
-      parameters,
-      operations: [{ method: method('get'), operation: use('operation', Z) }],
-    }),
-  ];
   const FOUND = [fault('query beside the whole query', 'operation', Z)];
 
   it('is the one parameter of the query of an operation', () => {
     expect(faultsOf({ ...held, operation: operationOf([query, whole]) })).toEqual(FOUND);
-    expect(faultsOf({ ...held, operation: operationOf([whole, whole]) })).toEqual(FOUND);
+    expect(faultsOf({ ...held, operation: operationOf([whole, whole]) })).toEqual([
+      ...FOUND,
+      fault('one parameter twice', 'operation', Z, {
+        step: 'parameter',
+        name: 'p',
+        location: 'whole-query',
+      }),
+    ]);
     expect(faultsOf({ ...held, operation: operationOf([whole]) })).toEqual([]);
     expect(faultsOf({ ...held, operation: operationOf([query]) })).toEqual([]);
   });
@@ -176,6 +195,52 @@ describe('the whole query as one value', () => {
 
     expect(faultsOf({ ...held, operation, 'path-item': [taking, ...itemOf([])] })).toEqual([]);
     expect(faultsOf({ ...held, operation, 'path-item': [own, ...itemOf([])] })).toEqual(FOUND);
+  });
+});
+
+describe('one parameter in a list more than once', () => {
+  const HEADER: Parameter = { ...QUERY, location: 'header', carried: byStyle('simple') };
+  const step = (name: string, location: Parameter['location']): Step => ({
+    step: 'parameter',
+    name,
+    location,
+  });
+  const faultsOfList = (...list: readonly Parameter[]): unknown => {
+    const ids = list.map((_, index) => at(named(`p${String(index)}`)));
+    const parameter = list.map((is, index) => one<'parameter'>(ids[index] ?? X, is));
+    const parameters = ids.map((id) => use('parameter', id));
+    return faultsOf({ parameter, operation: [one(Z, { ...OPERATION, parameters })] });
+  };
+
+  it('is a fault, said once, whether two parts say it or one is used twice', () => {
+    const found = [fault('one parameter twice', 'operation', Z, step('p', 'query'))];
+    const parameters = [use('parameter', X), use('parameter', X)];
+    const parameter = [one<'parameter'>(X, QUERY)];
+
+    expect(faultsOfList(QUERY, { ...QUERY, required: true }, QUERY)).toEqual(found);
+    expect(faultsOf({ parameter, operation: [one(Z, { ...OPERATION, parameters })] })).toEqual(
+      found,
+    );
+  });
+
+  it('is one of a path’s list too, but not one of each list, which the operation replaces', () => {
+    const parameter = [one<'parameter'>(X, QUERY)];
+    const uses = [use('parameter', X)];
+    const operation = [one<'operation'>(Z, { ...OPERATION, parameters: uses })];
+
+    expect(faultsOf({ parameter, operation, 'path-item': itemOf(uses) })).toEqual([]);
+    expect(faultsOf({ parameter, operation, 'path-item': itemOf([...uses, ...uses]) })).toEqual([
+      fault('one parameter twice', 'path-item', W, step('p', 'query')),
+    ]);
+  });
+
+  it('is told by its name and its place, and a header’s name has no case', () => {
+    const other = { ...QUERY, name: 'P' };
+
+    expect(faultsOfList(QUERY, other, HEADER)).toEqual([]);
+    expect(faultsOfList(HEADER, { ...HEADER, name: 'P' })).toEqual([
+      fault('one parameter twice', 'operation', Z, step('P', 'header')),
+    ]);
   });
 });
 
@@ -442,4 +507,26 @@ it('a document with none of these has no fault', () => {
   const root = describing({}, { shape: [one(X, NUMBER)] });
 
   expect([root.resources[0]?.id, faultsIn(root)]).toEqual([DOCUMENT, []]);
+});
+
+describe('a place gives a part the name the part has', () => {
+  const placed = { step: 'parameter', name: 'q', location: 'query' } as const;
+  const says = 'another name than its place gives';
+
+  it.each<[string, Step, 'parameter' | 'tag', boolean]>([
+    ['a parameter of its own name', placed, 'parameter', false],
+    ['a parameter of another name', { ...placed, name: 'z' }, 'parameter', true],
+    ['a parameter of another location', { ...placed, location: 'cookie' }, 'parameter', true],
+    ['a component, which is filed under any name', filed('parameter', 'z'), 'parameter', false],
+    ['a tag of its own name', filed('tag', 'q'), 'tag', false],
+    ['a tag of another name', filed('tag', 'z'), 'tag', true],
+  ])('%s', (_what, step, kind, isFault) => {
+    const id = at(step);
+    const held: Partial<Definitions> =
+      kind === 'tag'
+        ? { tag: [one<'tag'>(id, { name: 'q', extensions: NOTHING })] }
+        : { parameter: [one<'parameter'>(id, { ...QUERY, name: 'q' })] };
+
+    expect(faultsOf(held)).toEqual(isFault ? [fault(says, kind, id)] : []);
+  });
 });

@@ -32,12 +32,13 @@ import {
   visitEachChild,
   visitNode,
 } from 'typescript';
+import type { Use } from '../../boundary.js';
 import type { InterfaceDeclaration, Node, TypeElement, TypeNode } from 'typescript';
 import * as z from 'zod';
 
 import type { Shape } from '../../model.js';
-import { faultsIn, partAt } from '../../root.js';
-import type { Defined, Kind, Root, UseOf } from '../../root.js';
+import { faultsIn, reachedBy } from '../../root.js';
+import type { Defined, Kind, Root } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
 import { readOperation } from '../read/boundary.js';
 import { readSchema } from '../read/schema.js';
@@ -123,9 +124,8 @@ export function compileSchemas(
 //#endregion
 //#region the types module
 
-function held<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defined<K> {
-  const { target } = edge;
-  const found = target.state === 'resolved' ? partAt(root, kind, target.to) : undefined;
+function held<K extends Kind>(root: Root, kind: K, use: Use<K>): Defined<K> {
+  const found = reachedBy(root, use)?.part;
   if (found === undefined) {
     throw new Error(`the root holds no such ${kind}`);
   }

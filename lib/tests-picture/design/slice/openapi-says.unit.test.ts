@@ -5,10 +5,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { STRING, at, named } from '../build.js';
-import type { Shape } from '../model.js';
-import { partsOf } from '../root.js';
+import { EVERY, NONE, STRING, array, at, fields, named, object, ref } from '../build.js';
+import type { DefinitionId, Shape } from '../model.js';
+import { isPart, partsOf } from '../root.js';
 import type { Defined, Definitions, Kind, Root } from '../root.js';
+import { saying } from '../shapes.js';
 
 import { closeObjects } from './close.js';
 import { readDocument } from './read/boundary.js';
@@ -16,7 +17,6 @@ import { readSchema } from './read/schema.js';
 import { readText } from './read/source.js';
 import type { Read } from './read/source.js';
 import type { Result } from './result.js';
-import type { DocumentRoot } from './read/reading.js';
 import { endpointsOf } from './write/endpoints/module.js';
 import type { Endpoint } from './write/endpoints/endpoint.js';
 import { alone, writeJsonSchemas } from './write/json-schema/document.js';
@@ -36,7 +36,7 @@ function given<T>(result: Result<T, unknown>): T {
   return result.value;
 }
 
-function read(document: object): Read<DocumentRoot> {
+function read(document: object): Read<Root> {
   const source = given(readText(JSON.stringify(document), 'json'));
   return readDocument(source, (node) => readSchema(node, source));
 }
@@ -298,11 +298,12 @@ describe('where an API is served is in the definition of each endpoint', () => {
     },
   ];
 
-  it('with each variable, its default and the values it may have', () => {
+  it('with each variable, its default, the values it may have and what is said of each', () => {
     expect(serversOf(root)).toEqual([
       {
         address: 'https://a.example',
         parts: [{ part: 'text', text: 'https://a.example' }],
+        description: 'Live',
         variables: [],
       },
       {
@@ -312,7 +313,7 @@ describe('where an API is served is in the definition of each endpoint', () => {
           { part: 'variable', name: 'region' },
           { part: 'text', text: '.example' },
         ],
-        variables: [{ name: 'region', default: 'eu', allowed: ['eu', 'us'] }],
+        variables: [{ name: 'region', default: 'eu', allowed: ['eu', 'us'], description: 'Where' }],
       },
     ]);
   });
@@ -465,6 +466,42 @@ describe('an optional key that every object inherits', () => {
     expect(whys(writeTypesModule(objectWith(name, [])))).toEqual(refused);
     expect(whys(writeZodModule(objectWith(name, [])))).toEqual(refused);
   });
+
+  // Zod reads what is inherited, which is a function, where the object has no such key.
+  it.each(INHERITED)(
+    'a required `%s` is refused in Zod where its shape takes a function',
+    (name) => {
+      const requiring = (shape: Shape): Root => {
+        const root = objectWith(name, [name]);
+        const [first] = root.definitions.shape;
+        if (first === undefined || !isPart(first)) {
+          throw new Error('the document has no schema');
+        }
+        const held = (id: DefinitionId, is: Shape): Defined<'shape'> => ({ id, aliases: [], is });
+        const any = at(named('any'));
+        return {
+          ...root,
+          definitions: {
+            ...root.definitions,
+            shape: [
+              held(any, saying({ title: 'Any' }, EVERY)),
+              held(first.id, object({ fields: fields({ [name]: shape }, [name]), rest: NONE })),
+            ],
+          },
+        };
+      };
+      const misread = ['UNEXPRESSIBLE', 'Zod misreads a key that every object inherits'];
+      const any = ref(at(named('any')));
+
+      expect(writeZodModule(objectWith(name, [name])).ok).toBe(true);
+      expect(whys(writeZodModule(requiring(EVERY)))).toContainEqual(misread);
+      expect(whys(writeZodModule(requiring(any)))).toContainEqual(misread);
+      expect(whys(writeZodModule(requiring({ kind: 'some', of: [STRING, any] })))).toContainEqual(
+        misread,
+      );
+      expect(whys(writeZodModule(requiring(array({ after: STRING }))))).not.toContainEqual(misread);
+    },
+  );
 
   it.each(INHERITED)('a required `%s` is written', (name) => {
     expect(writeTypesModule(objectWith(name, [name])).ok).toBe(true);

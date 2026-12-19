@@ -32,6 +32,7 @@ import {
   isPropertyAccessExpression,
   isStringLiteral,
 } from 'typescript';
+import type { Use } from '../boundary.js';
 import type { CallExpression, Expression, Node } from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
@@ -41,8 +42,8 @@ import type { JsonObject } from '../../rows/json.js';
 import { at, named } from '../build.js';
 import { exact } from '../exact.js';
 import type { ByKind, Shape } from '../model.js';
-import { definitionAt, faultsIn, partAt, partsOf } from '../root.js';
-import type { Defined, Definitions, Kind, Root, UseOf } from '../root.js';
+import { definitionAt, faultsIn, partsOf, reachedBy } from '../root.js';
+import type { Defined, Definitions, Kind, Root } from '../root.js';
 import { ofKinds, saying } from '../shapes.js';
 
 import { closeObjects } from './close.js';
@@ -88,12 +89,30 @@ function objectIn(value: unknown): JsonObject {
 const RAW = objectIn(JSON.parse(TEXT));
 const COMPONENTS = objectIn(objectIn(RAW['components'])['schemas']);
 const STATED = statedSchemas(RAW);
+const JUDGEMENTS = new Map<string, Judged>();
+
+interface Judged {
+  readonly accepts: (value: unknown) => boolean;
+  readonly samples: ReturnType<typeof judge>['samples'];
+}
+
+/**
+ * What Ajv decides by a raw schema, and its samples, kept by the schema's own text: most of the
+ * 206 are stated in the same words as another, and are judged alike. Each is still decided.
+ */
+function judged(schema: JsonObject): Judged {
+  const text = JSON.stringify(schema);
+  const known = JUDGEMENTS.get(text);
+  if (known !== undefined) {
+    return known;
+  }
+  const { accepts, samples } = judge(schema, COMPONENTS);
+  JUDGEMENTS.set(text, { accepts, samples });
+  return { accepts, samples };
+}
 
 /** A stated schema, what Ajv decides by it, and the samples to decide. */
-const JUDGED = STATED.map((stated) => {
-  const { accepts, samples } = judge(stated.schema, COMPONENTS);
-  return { stated, accepts, samples };
-});
+const JUDGED = STATED.map((stated) => ({ stated, ...judged(stated.schema) }));
 
 /** Every object in the document held under a key named `schema`, outermost only. */
 function underSchema(value: unknown): readonly unknown[] {
@@ -134,6 +153,22 @@ async function zodOf(root: Root, change?: (text: string) => string): Promise<Out
   };
 }
 
+const VALIDATORS = new Map<string, (value: unknown) => boolean>();
+
+/** What Ajv makes of the text of a written schema, kept by that text: one text is one validator. */
+function validatorOf(text: string): (value: unknown) => boolean {
+  const known = VALIDATORS.get(text);
+  if (known !== undefined) {
+    return known;
+  }
+  const ajv = new Ajv2020({ strict: true, strictTypes: false, ownProperties: true });
+  addFormats.default(ajv);
+  const validate = ajv.compile(objectIn(JSON.parse(text)));
+  const decide = (value: unknown): boolean => validate(value);
+  VALIDATORS.set(text, decide);
+  return decide;
+}
+
 /** The JSON Schemas of a root, each changed where a test breaks them. */
 function jsonSchemaOf(
   root: Root,
@@ -141,11 +176,9 @@ function jsonSchemaOf(
 ): Output {
   const written = given(writeJsonSchemas(root));
   return (address) => {
-    const ajv = new Ajv2020({ strict: true, strictTypes: false, ownProperties: true });
-    addFormats.default(ajv);
     // As a consumer has it: after its trip through text.
     const text = JSON.stringify(given(alone(written, ...address)));
-    const validate = ajv.compile(change(objectIn(JSON.parse(text)), address));
+    const validate = validatorOf(JSON.stringify(change(objectIn(JSON.parse(text)), address)));
     return (value) => ({ accepted: validate(value), returned: value });
   };
 }
@@ -426,9 +459,8 @@ describe('the closures Castr supplied', () => {
 
 //#region breaks
 
-function targetOf<K extends Kind>(root: Root, kind: K, { edge }: UseOf<K>): Defined<K> {
-  const { target } = edge;
-  const found = target.state === 'resolved' ? partAt(root, kind, target.to) : undefined;
+function targetOf<K extends Kind>(root: Root, kind: K, use: Use<K>): Defined<K> {
+  const found = reachedBy(root, use)?.part;
   if (found === undefined) {
     throw new Error(`the root holds no such ${kind}`);
   }

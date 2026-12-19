@@ -4,7 +4,7 @@
 
 import type { TemplatePart } from './types/address.js';
 import type { DefinitionId } from './types/identity.js';
-import type { Part } from './types/part.js';
+import type { PartKind } from './types/kind.js';
 import type { Step } from './types/step.js';
 
 /** A value that a part's type cannot refuse and that says nothing, or says two things. */
@@ -22,6 +22,8 @@ export type PartFault =
         | 'one media type twice'
         | 'one status twice'
         | 'one method twice'
+        /** Two in one list of one name and place, where a list is of unique parameters. */
+        | 'one parameter twice'
         /** A tag that stands under itself, at once or by way of others. */
         | 'its own parent'
         /** Text that is read at run time wherever it stands, held as if it were not. */
@@ -29,8 +31,10 @@ export type PartFault =
         /** Text between two readings that is in several pieces, or in an empty one. */
         | 'text in pieces'
         /** The name of an HTTP scheme with a capital letter: one name, and two values. */
-        | 'scheme by another name';
-      readonly kind: Part['part'];
+        | 'scheme by another name'
+        /** A tag or a parameter that its place gives one name, or one location, and it another. */
+        | 'another name than its place gives';
+      readonly kind: PartKind;
       readonly id: DefinitionId;
       /** The place within the definition, which is the definition itself where there are none. */
       readonly steps: readonly Step[];

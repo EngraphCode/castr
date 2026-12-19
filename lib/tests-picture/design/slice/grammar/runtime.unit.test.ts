@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { holdsRuntime, readRuntime } from './runtime.js';
+import type { Runtime } from '../../types/runtime.js';
+
+import { holdsRuntime, printRuntime, readRuntime } from './runtime.js';
 
 describe('a runtime expression', () => {
   it.each([
@@ -13,8 +15,19 @@ describe('a runtime expression', () => {
     ['$response.body', { from: 'response', part: { of: 'body', steps: [] } }],
     ['$response.body#/1', { from: 'response', part: { of: 'body', steps: ['1'] } }],
     ['$response.body#/a~1b/c.d', { from: 'response', part: { of: 'body', steps: ['a/b', 'c.d'] } }],
-  ])('%s is read, each step into a body as text', (text, runtime) => {
-    expect(readRuntime(text)).toEqual(runtime);
+    ['$request.query.', { from: 'request', part: { of: 'query', name: '' } }],
+    ['$request.query.a}#b', { from: 'request', part: { of: 'query', name: 'a}#b' } }],
+    ['$response.body#/', { from: 'response', part: { of: 'body', steps: [''] } }],
+  ] satisfies [string, Runtime][])(
+    '%s is read, each step into a body as text, and printed as it was',
+    (text, runtime) => {
+      expect(readRuntime(text)).toEqual(runtime);
+      expect(printRuntime(runtime)).toBe(text);
+    },
+  );
+
+  it.each(['', 'a b'])('has no text where the name of a header is "%s", no token', (name) => {
+    expect(printRuntime({ from: 'request', part: { of: 'header', name } })).toBeUndefined();
   });
 
   it.each([

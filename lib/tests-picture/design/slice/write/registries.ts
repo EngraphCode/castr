@@ -8,21 +8,13 @@
  * no address is refused: so is an operation that is at no path, as a webhook's is.
  */
 
+import type { Carried, ContentEntry, Use } from '../../boundary.js';
 import type { DefinitionId, Shape } from '../../model.js';
 import type { Alias } from '../../types/alias.js';
 import { nothingElse } from '../../nothing-else.js';
 import { resolvedIn } from '../../shapes.js';
 import { definitionAt, isPart } from '../../root.js';
-import type {
-  Defined,
-  Filed,
-  Kind,
-  Reused,
-  Root,
-  RootCarried,
-  RootContent,
-  UseOf,
-} from '../../root.js';
+import type { Defined, Filed, Kind, Reused, Root } from '../../root.js';
 import { printMediaType } from '../grammar/media-type.js';
 import { printMethod } from '../grammar/method.js';
 import { printTemplate } from '../grammar/path-template.js';
@@ -392,7 +384,7 @@ export class RegistryWriter<T> {
     operation: Defined<'operation'>,
     item: Defined<'path-item'>,
   ): Written<readonly Defined<'parameter'>[]> {
-    const held = (holder: { readonly id: DefinitionId }, uses: readonly UseOf<'parameter'>[]) =>
+    const held = (holder: { readonly id: DefinitionId }, uses: readonly Use<'parameter'>[]) =>
       allOf(uses.map((use) => this.#part('parameter', use, placeOf(holder))));
     return joined(
       held(operation, operation.is.parameters),
@@ -437,7 +429,7 @@ export class RegistryWriter<T> {
     return this.#byHeader(entries, at);
   }
 
-  #contents(content: readonly RootContent[], at: ModelPlace): Written<T> {
+  #contents(content: readonly ContentEntry[], at: ModelPlace): Written<T> {
     return this.#entries(
       content.map(({ range, media, ...left }) => {
         nothingElse(left);
@@ -449,7 +441,7 @@ export class RegistryWriter<T> {
 
   #carried(part: {
     readonly id: DefinitionId;
-    readonly is: { readonly carried: RootCarried };
+    readonly is: { readonly carried: Carried };
   }): Written<T> {
     const { carried } = part.is;
     if (carried.by === 'shape') {
@@ -463,7 +455,7 @@ export class RegistryWriter<T> {
     return this.#content(media, placeOf(part));
   }
 
-  #content(use: UseOf<'media'>, from: ModelPlace): Written<T> {
+  #content(use: Use<'media'>, from: ModelPlace): Written<T> {
     const part = this.#part('media', use, from);
     if (!part.ok) {
       return part;
@@ -475,7 +467,7 @@ export class RegistryWriter<T> {
       : this.#format.write(whole, at);
   }
 
-  #found<K extends Kind>(kind: K, use: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
+  #found<K extends Kind>(kind: K, use: Use<K>, from: ModelPlace): Written<Defined<K>> {
     // Words given at a use, in place of the part's own, are not in a schema.
     const { edge, instead: _instead, ...unused } = use;
     const { kind: _kind, target, ...left } = edge;
@@ -491,7 +483,7 @@ export class RegistryWriter<T> {
 
   #part<K extends (typeof HOLDERS)[number]>(
     kind: K,
-    use: UseOf<K>,
+    use: Use<K>,
     at: ModelPlace,
   ): Written<Defined<K>> {
     const found = this.#found(kind, use, at);

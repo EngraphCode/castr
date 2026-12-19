@@ -113,7 +113,7 @@ export function model(
   return {
     entry: ROOT,
     resources,
-    record: { written: [], places: [], closed: [] },
+    record: { written: [], places: [], closed: [], ignored: [] },
     definitions: [
       { id: ROOT, aliases: [], shape: root },
       ...others.map(([id, shape, ...aliases]) => ({ id, aliases, shape })),

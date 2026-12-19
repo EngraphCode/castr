@@ -118,7 +118,7 @@ function stringPart(schema: JsonObject): StringPart | 'any' {
   const part: StringPart = {
     ...(length && { length }),
     ...(source !== undefined && { patterns: [pattern(source)] }),
-    ...(name && { format: { name } }),
+    ...(name && { format: { name, whose: 'shared' } }),
   };
   return Object.keys(part).length === 0 ? 'any' : part;
 }
@@ -171,7 +171,7 @@ class Conversion {
           ]),
         ),
       })),
-      record: { written: [], places: [], closed: [] },
+      record: { written: [], places: [], closed: [], ignored: [] },
     };
   }
 

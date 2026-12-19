@@ -3,10 +3,9 @@
  * path its operations, with their parameters, bodies and responses.
  */
 
-import { isDeepStrictEqual } from 'node:util';
-
+import type { ApiPath, Use } from '../../boundary.js';
 import type { Method, TemplatePart } from '../../model.js';
-import type { RootPath, UseOf } from '../../root.js';
+import type { Root } from '../../root.js';
 import type { Version } from '../../types/version.js';
 
 import { readApi, readDocumentFields, readSecurity, readTagUsed } from './boundary-api.js';
@@ -18,7 +17,7 @@ import { readBody, readParameters, readResponses } from './boundary-operation.js
 import type { Parameters } from './boundary-operation.js';
 import type { ReadShape } from './keywords.js';
 import { NO_EXTENSIONS, Reading, membersOf } from './reading.js';
-import type { DocumentRoot, Place } from './reading.js';
+import type { Place } from './reading.js';
 import { notRead, notYetBuilt } from './source.js';
 import type { Read, SourceNode } from './source.js';
 
@@ -74,7 +73,7 @@ function nameOf({ node }: AtMethod): string | undefined {
   return id?.kind === 'string' ? id.value : undefined;
 }
 
-function readPath(reading: Reading, { address, item, operations }: AtPath): RootPath | undefined {
+function readPath(reading: Reading, { address, item, operations }: AtPath): ApiPath | undefined {
   const kind = kindOfPathsKey(address);
   if (kind === 'extension') {
     reading.owed(item, 'a field of the paths', address);
@@ -125,7 +124,7 @@ function readOperationAt(
   node: SourceNode,
   place: Place,
   { variables, parameters: shared }: FromPath,
-): UseOf<'operation'> {
+): Use<'operation'> {
   const fields = reading.fields(node, 'an operation', [
     'operationId',
     'summary',
@@ -179,24 +178,44 @@ function refuseSameNames(reading: Reading, paths: readonly AtPath[]): void {
   }
 }
 
-/** A path with its variables' names left out. */
-function hierarchyOf(path: readonly TemplatePart[]): readonly (string | null)[] {
-  return path.map((one) => (one.part === 'variable' ? null : one.text));
+/**
+ * The paths met so far, each under its parts one within another with its variables' names left
+ * out, so that one is found without comparing it with each of the others.
+ */
+interface Met {
+  readonly within: Map<string | undefined, Met>;
+  isPath: boolean;
+}
+
+function nothingMet(): Met {
+  return { within: new Map(), isPath: false };
+}
+
+/** Adds a path to those met, and says whether one was there that differs in no more than names. */
+function isMet(met: Met, path: readonly TemplatePart[]): boolean {
+  let at = met;
+  for (const one of path) {
+    const key = one.part === 'variable' ? undefined : one.text;
+    const next = at.within.get(key) ?? nothingMet();
+    at.within.set(key, next);
+    at = next;
+  }
+  const was = at.isPath;
+  at.isPath = true;
+  return was;
 }
 
 /** Refuses each path that differs from one before it only in what its variables are called. */
 function refuseSamePaths(
   reading: Reading,
   paths: readonly AtPath[],
-  read: readonly RootPath[],
+  read: readonly ApiPath[],
 ): void {
-  for (const [index, { path }] of read.entries()) {
-    const same = read.findIndex((one) =>
-      isDeepStrictEqual(hierarchyOf(one.path), hierarchyOf(path)),
-    );
+  const met = nothingMet();
+  for (const { path } of read.filter((one) => isMet(met, one.path))) {
     const address = printTemplate(path);
     const at = paths.find((one) => one.address === address);
-    if (same < index && at !== undefined) {
+    if (at !== undefined) {
       reading.invalid(at.item, 'a path is another with its variables renamed');
     }
   }
@@ -224,7 +243,7 @@ function readPaths(
   document: SourceNode,
   readShape: ReadShape,
   paths: readonly AtPath[],
-): Read<DocumentRoot> {
+): Read<Root> {
   const version = versionOf(document);
   if (!version.ok) {
     return version;
@@ -251,7 +270,7 @@ function readPaths(
  * one is defined under its name in the document, where a reference to it points: `faultsIn`
  * finds one that points nowhere, and a caller asks it.
  */
-export function readDocument(document: SourceNode, readShape: ReadShape): Read<DocumentRoot> {
+export function readDocument(document: SourceNode, readShape: ReadShape): Read<Root> {
   return readPaths(document, readShape, pathsIn(membersOf(document).get('paths')));
 }
 
@@ -263,7 +282,7 @@ export function readOperation(
   document: SourceNode,
   name: string,
   readShape: ReadShape,
-): Read<DocumentRoot> {
+): Read<Root> {
   const paths = membersOf(document).get('paths');
   const found = pathsIn(paths).flatMap((path) => {
     const operations = path.operations.filter((one) => nameOf(one) === name);

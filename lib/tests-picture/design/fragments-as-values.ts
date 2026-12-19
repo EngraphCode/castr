@@ -59,23 +59,25 @@ const FILTER_MEDIA = placed(
 );
 
 export const F2: Boundaries = described(
-  { paths: [{ path: address('/pets/', { variable: 'id' }), item: use(placed(PET)) }] },
+  { paths: [{ path: address('/pets/', { variable: 'id' }), item: use('path-item', placed(PET)) }] },
   [
     [
       placed(PET),
-      item({ operations: [{ method: method('get'), operation: use(placed(...PETS)) }] }),
+      item({
+        operations: [{ method: method('get'), operation: use('operation', placed(...PETS)) }],
+      }),
     ],
     [
       placed(...PETS),
       operation({
         parameters: [
-          use(param('id', 'path')),
-          use(param('q', 'query')),
-          use(param('X-Trace', 'header')),
-          use(param('session', 'cookie')),
-          use(param('filter', 'query')),
+          use('parameter', param('id', 'path')),
+          use('parameter', param('q', 'query')),
+          use('parameter', param('X-Trace', 'header')),
+          use('parameter', param('session', 'cookie')),
+          use('parameter', param('filter', 'query')),
         ],
-        responses: [{ on: on(200), response: use(placed(...PETS, answer(on(200)))) }],
+        responses: [{ on: on(200), response: use('response', placed(...PETS, answer(on(200)))) }],
       }),
     ],
     [param('id', 'path'), parameter('id', 'path', byShape(STRING, 'path'))],
@@ -91,7 +93,11 @@ export const F2: Boundaries = described(
     [param('session', 'cookie'), parameter('session', 'cookie', byShape(STRING, 'cookie'))],
     [
       param('filter', 'query'),
-      parameter('filter', 'query', { by: 'media', range: JSON_MEDIA, media: use(FILTER_MEDIA) }),
+      parameter('filter', 'query', {
+        by: 'media',
+        range: JSON_MEDIA,
+        media: use('media', FILTER_MEDIA),
+      }),
     ],
     [FILTER_MEDIA, media({ whole: OBJECT })],
     okAt(...PETS),
@@ -109,18 +115,20 @@ const STATUSES: readonly (readonly [Status, string])[] = [
 const LISTED = placed(...LIST, answer(on(200)), { step: 'media', range: JSON_MEDIA });
 
 export const F4: Boundaries = described(
-  { paths: [{ path: address('/pets'), item: use(placed(at('/pets'))) }] },
+  { paths: [{ path: address('/pets'), item: use('path-item', placed(at('/pets'))) }] },
   [
     [
       placed(at('/pets')),
-      item({ operations: [{ method: method('get'), operation: use(placed(...LIST)) }] }),
+      item({
+        operations: [{ method: method('get'), operation: use('operation', placed(...LIST)) }],
+      }),
     ],
     [
       placed(...LIST),
       operation({
         responses: STATUSES.map(([status]) => ({
           on: status,
-          response: use(placed(...LIST, answer(status))),
+          response: use('response', placed(...LIST, answer(status))),
         })),
       }),
     ],
@@ -131,7 +139,7 @@ export const F4: Boundaries = described(
           response(
             words,
             status === STATUSES[0]?.[0]
-              ? { content: [{ range: JSON_MEDIA, media: use(LISTED) }] }
+              ? { content: [{ range: JSON_MEDIA, media: use('media', LISTED) }] }
               : {},
           ),
         ] as const,
@@ -145,14 +153,17 @@ const PURGE: Method = { method: 'other', token: 'PURGE' };
 const SEARCH = at('/search');
 
 export const F6: Boundaries = described(
-  { paths: [{ path: address('/search'), item: use(placed(SEARCH)) }] },
+  { paths: [{ path: address('/search'), item: use('path-item', placed(SEARCH)) }] },
   [
     [
       placed(SEARCH),
       item({
         operations: [
-          { method: method('query'), operation: use(placed(SEARCH, via(method('query')))) },
-          { method: PURGE, operation: use(placed(SEARCH, via(PURGE))) },
+          {
+            method: method('query'),
+            operation: use('operation', placed(SEARCH, via(method('query')))),
+          },
+          { method: PURGE, operation: use('operation', placed(SEARCH, via(PURGE))) },
         ],
       }),
     ],
@@ -160,7 +171,10 @@ export const F6: Boundaries = described(
       placed(SEARCH, via(method('query'))),
       operation({
         responses: [
-          { on: on(200), response: use(placed(SEARCH, via(method('query')), answer(on(200)))) },
+          {
+            on: on(200),
+            response: use('response', placed(SEARCH, via(method('query')), answer(on(200)))),
+          },
         ],
       }),
     ],
@@ -168,7 +182,9 @@ export const F6: Boundaries = described(
     [
       placed(SEARCH, via(PURGE)),
       operation({
-        responses: [{ on: on(204), response: use(placed(SEARCH, via(PURGE), answer(on(204)))) }],
+        responses: [
+          { on: on(204), response: use('response', placed(SEARCH, via(PURGE), answer(on(204)))) },
+        ],
       }),
     ],
     [placed(SEARCH, via(PURGE), answer(on(204))), response('gone')],
@@ -185,7 +201,10 @@ const posts = (...place: Step[]): readonly (readonly [DefinitionId, ReturnType<t
     placed(...place),
     item({
       operations: [
-        { method: method('post'), operation: use(placed(...place, via(method('post')))) },
+        {
+          method: method('post'),
+          operation: use('operation', placed(...place, via(method('post')))),
+        },
       ],
     }),
   ],
@@ -193,7 +212,10 @@ const posts = (...place: Step[]): readonly (readonly [DefinitionId, ReturnType<t
     placed(...place, via(method('post'))),
     operation({
       responses: [
-        { on: on(200), response: use(placed(...place, via(method('post')), answer(on(200)))) },
+        {
+          on: on(200),
+          response: use('response', placed(...place, via(method('post')), answer(on(200)))),
+        },
       ],
     }),
   ],
@@ -202,20 +224,24 @@ const posts = (...place: Step[]): readonly (readonly [DefinitionId, ReturnType<t
 
 export const F7: Boundaries = described(
   {
-    paths: [{ path: address('/subscribe'), item: use(placed(at('/subscribe'))) }],
-    webhooks: new Map([['newPet', use(placed(HOOK))]]),
+    paths: [{ path: address('/subscribe'), item: use('path-item', placed(at('/subscribe'))) }],
+    webhooks: new Map([['newPet', use('path-item', placed(HOOK))]]),
   },
   [
     ...posts(HOOK),
     [
       placed(at('/subscribe')),
-      item({ operations: [{ method: method('post'), operation: use(placed(...SUBSCRIBE)) }] }),
+      item({
+        operations: [{ method: method('post'), operation: use('operation', placed(...SUBSCRIBE)) }],
+      }),
     ],
     [
       placed(...SUBSCRIBE),
       operation({
-        responses: [{ on: on(201), response: use(placed(...SUBSCRIBE, answer(on(201)))) }],
-        callbacks: new Map([['onEvent', use(placed(...ON_EVENT))]]),
+        responses: [
+          { on: on(201), response: use('response', placed(...SUBSCRIBE, answer(on(201)))) },
+        ],
+        callbacks: new Map([['onEvent', use('callback', placed(...ON_EVENT))]]),
       }),
     ],
     [placed(...SUBSCRIBE, answer(on(201))), response('ok')],
@@ -228,7 +254,7 @@ export const F7: Boundaries = described(
             {
               // The address is read, when the API runs, from the body of the request.
               to: [{ from: 'request', part: { of: 'body', steps: ['url'] } }],
-              item: use(placed(...CALL)),
+              item: use('path-item', placed(...CALL)),
             },
           ],
           extensions: NOTHING,
@@ -247,17 +273,19 @@ const sent = (type: string, subtype: string): DefinitionId =>
 const SHORT: Shape = { kind: 'by-kind', kinds: { string: { length: { most: 10n } } } };
 
 export const F8: Boundaries = described(
-  { paths: [{ path: address('/up'), item: use(placed(at('/up'))) }] },
+  { paths: [{ path: address('/up'), item: use('path-item', placed(at('/up'))) }] },
   [
     [
       placed(at('/up')),
-      item({ operations: [{ method: method('post'), operation: use(placed(...UP)) }] }),
+      item({
+        operations: [{ method: method('post'), operation: use('operation', placed(...UP)) }],
+      }),
     ],
     [
       placed(...UP),
       operation({
-        body: use(placed(...BODY)),
-        responses: [{ on: on(204), response: use(placed(...UP, answer(on(204)))) }],
+        body: use('body', placed(...BODY)),
+        responses: [{ on: on(204), response: use('response', placed(...UP, answer(on(204)))) }],
       }),
     ],
     [placed(...UP, answer(on(204))), response('ok')],
@@ -266,10 +294,16 @@ export const F8: Boundaries = described(
       body({
         required: true,
         content: [
-          { range: range('multipart', 'form-data'), media: use(sent('multipart', 'form-data')) },
-          { range: range('text', '*'), media: use(sent('text', '*')) },
-          { range: range('text', 'plain'), media: use(sent('text', 'plain')) },
-          { range: range('application', 'jsonl'), media: use(sent('application', 'jsonl')) },
+          {
+            range: range('multipart', 'form-data'),
+            media: use('media', sent('multipart', 'form-data')),
+          },
+          { range: range('text', '*'), media: use('media', sent('text', '*')) },
+          { range: range('text', 'plain'), media: use('media', sent('text', 'plain')) },
+          {
+            range: range('application', 'jsonl'),
+            media: use('media', sent('application', 'jsonl')),
+          },
         ],
       }),
     ],
@@ -321,20 +355,25 @@ const WHOLE_MEDIA = placed(
 );
 
 export const F9: Boundaries = described(
-  { paths: [{ path: address('/search'), item: use(placed(at('/search'))) }] },
+  { paths: [{ path: address('/search'), item: use('path-item', placed(at('/search'))) }] },
   [
     [
       placed(at('/search')),
-      item({ operations: [{ method: method('get'), operation: use(placed(...FIND)) }] }),
+      item({
+        operations: [{ method: method('get'), operation: use('operation', placed(...FIND)) }],
+      }),
     ],
     [
       placed(...FIND),
       operation({
-        parameters: [use(WHOLE)],
-        responses: [{ on: on(200), response: use(placed(...FIND, answer(on(200)))) }],
+        parameters: [use('parameter', WHOLE)],
+        responses: [{ on: on(200), response: use('response', placed(...FIND, answer(on(200)))) }],
       }),
     ],
-    [WHOLE, parameter('q', 'whole-query', { by: 'media', range: FORM, media: use(WHOLE_MEDIA) })],
+    [
+      WHOLE,
+      parameter('q', 'whole-query', { by: 'media', range: FORM, media: use('media', WHOLE_MEDIA) }),
+    ],
     [
       WHOLE_MEDIA,
       media({
@@ -361,22 +400,27 @@ const AGAIN = placed(...P_GET, answer(on(200)), { step: 'follow', name: 'again' 
 export const A14: Boundaries = described(
   {
     paths: [
-      { path: address('/a'), item: use(P) },
-      { path: address('/b'), item: use(P) },
+      { path: address('/a'), item: use('path-item', P) },
+      { path: address('/b'), item: use('path-item', P) },
     ],
   },
   [
-    [P, item({ operations: [{ method: method('get'), operation: use(placed(...P_GET)) }] })],
+    [
+      P,
+      item({
+        operations: [{ method: method('get'), operation: use('operation', placed(...P_GET)) }],
+      }),
+    ],
     [
       placed(...P_GET),
       operation({
         name: 'op',
-        responses: [{ on: on(200), response: use(placed(...P_GET, answer(on(200)))) }],
+        responses: [{ on: on(200), response: use('response', placed(...P_GET, answer(on(200)))) }],
       }),
     ],
     [
       placed(...P_GET, answer(on(200))),
-      response('ok', { follows: new Map([['again', use(AGAIN)]]) }),
+      response('ok', { follows: new Map([['again', use('follow', AGAIN)]]) }),
     ],
     [
       AGAIN,
@@ -384,7 +428,7 @@ export const A14: Boundaries = described(
         part: 'follow',
         is: {
           // Named by the operation's name; it resolves to the one operation, used at two paths.
-          operation: { target: { state: 'resolved', to: placed(...P_GET) } },
+          operation: { kind: 'operation', target: { state: 'resolved', to: placed(...P_GET) } },
           parameters: [],
           extensions: NOTHING,
         },
@@ -402,8 +446,8 @@ const ofGet = placed(ONE, via(method('get')), { step: 'parameter', name: 'id', l
 export const F1: Boundaries = described(
   {
     paths: [
-      { path: address('/empty'), item: use(placed(at('/empty'))) },
-      { path: address('/pets/', { variable: 'id' }), item: use(placed(ONE)) },
+      { path: address('/empty'), item: use('path-item', placed(at('/empty'))) },
+      { path: address('/pets/', { variable: 'id' }), item: use('path-item', placed(ONE)) },
     ],
   },
   [
@@ -411,10 +455,13 @@ export const F1: Boundaries = described(
     [
       placed(ONE),
       item({
-        parameters: [use(ofItem)],
+        parameters: [use('parameter', ofItem)],
         operations: [
-          { method: method('get'), operation: use(placed(ONE, via(method('get')))) },
-          { method: method('delete'), operation: use(placed(ONE, via(method('delete')))) },
+          { method: method('get'), operation: use('operation', placed(ONE, via(method('get')))) },
+          {
+            method: method('delete'),
+            operation: use('operation', placed(ONE, via(method('delete')))),
+          },
         ],
       }),
     ],
@@ -422,9 +469,12 @@ export const F1: Boundaries = described(
     [
       placed(ONE, via(method('get'))),
       operation({
-        parameters: [use(ofGet)],
+        parameters: [use('parameter', ofGet)],
         responses: [
-          { on: on(200), response: use(placed(ONE, via(method('get')), answer(on(200)))) },
+          {
+            on: on(200),
+            response: use('response', placed(ONE, via(method('get')), answer(on(200)))),
+          },
         ],
       }),
     ],
@@ -434,7 +484,10 @@ export const F1: Boundaries = described(
       placed(ONE, via(method('delete'))),
       operation({
         responses: [
-          { on: on(204), response: use(placed(ONE, via(method('delete')), answer(on(204)))) },
+          {
+            on: on(204),
+            response: use('response', placed(ONE, via(method('delete')), answer(on(204)))),
+          },
         ],
       }),
     ],
@@ -446,14 +499,19 @@ export const F1: Boundaries = described(
 const KEY = placed({ step: 'part', kind: 'scheme', name: 'key' });
 const OAUTH = placed({ step: 'part', kind: 'scheme', name: 'oauth' });
 const needs = (to: DefinitionId, ...asks: string[]): Security[number][number] => ({
-  scheme: { target: { state: 'resolved', to } },
+  scheme: { kind: 'scheme', target: { state: 'resolved', to } },
   asks,
 });
 const guarded = (path: string, security: Security): readonly (readonly [DefinitionId, Part])[] => [
   [
     placed(at(path)),
     item({
-      operations: [{ method: method('get'), operation: use(placed(at(path), via(method('get')))) }],
+      operations: [
+        {
+          method: method('get'),
+          operation: use('operation', placed(at(path), via(method('get')))),
+        },
+      ],
     }),
   ],
   [
@@ -461,7 +519,10 @@ const guarded = (path: string, security: Security): readonly (readonly [Definiti
     operation({
       security,
       responses: [
-        { on: on(200), response: use(placed(at(path), via(method('get')), answer(on(200)))) },
+        {
+          on: on(200),
+          response: use('response', placed(at(path), via(method('get')), answer(on(200)))),
+        },
       ],
     }),
   ],
@@ -471,7 +532,10 @@ const guarded = (path: string, security: Security): readonly (readonly [Definiti
 export const G4: Boundaries = described(
   {
     security: [[needs(KEY)]],
-    paths: ['/a', '/b', '/c'].map((path) => ({ path: address(path), item: use(placed(at(path))) })),
+    paths: ['/a', '/b', '/c'].map((path) => ({
+      path: address(path),
+      item: use('path-item', placed(at(path))),
+    })),
   },
   [
     ...guarded('/a', []),

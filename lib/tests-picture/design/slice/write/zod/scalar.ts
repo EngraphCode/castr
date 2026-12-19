@@ -28,7 +28,7 @@ function writeFormat(format: StringPart['format'], at: ModelPlace): Written<Expr
   if (format.name !== 'uri') {
     return notYetBuilt(at, 'formats', format.name);
   }
-  const { name: _name, ...left } = format;
+  const { name: _name, whose: _whose, ...left } = format;
   nothingElse(left);
   return { ok: true, value: zod('url') };
 }

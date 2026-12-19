@@ -4,7 +4,8 @@
  */
 
 import { nothingElse } from '../../../nothing-else.js';
-import type { Defined, UseOf } from '../../../root.js';
+import type { Use } from '../../../boundary.js';
+import type { Defined } from '../../../root.js';
 import { mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 import { placeOf } from '../types/members.js';
@@ -26,7 +27,7 @@ export function nameOf(part: Defined<'scheme'> | Defined<'tag'>): Written<string
  * The name of a tag the document does not declare, or nothing where it may hold the tag. One
  * that is referred to, and not named, has no name to give, and is found nowhere.
  */
-export function undeclaredTag(edge: UseOf<'tag'>['edge']): string | undefined {
+export function undeclaredTag(edge: Use<'tag'>['edge']): string | undefined {
   const { kind: _kind, target, ...left } = edge;
   nothingElse(left);
   if (target.state !== 'undeclared') {

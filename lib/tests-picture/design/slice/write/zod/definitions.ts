@@ -17,6 +17,8 @@ import {
   memberNode,
   objectNode,
 } from '../../tree.js';
+import { lookIn } from '../../look.js';
+import type { Look } from '../../look.js';
 import { allBefore, referredToBy } from '../../referred.js';
 import { mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -27,12 +29,14 @@ import { writeShape } from './schema.js';
 import type { Scope } from './scope.js';
 
 export class DefinitionWriter implements Scope, Format<Expression> {
+  readonly look: Look;
   readonly #root: Root;
   readonly #statements: Statement[] = [];
   /** What each definition met so far came to, or that it is still being written. */
   readonly #met = new Map<Defined<'shape'>, Written<Identifier> | 'being written'>();
 
   constructor(root: Root) {
+    this.look = lookIn(root);
     this.#root = root;
   }
 

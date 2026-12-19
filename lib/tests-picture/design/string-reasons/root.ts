@@ -1,13 +1,9 @@
 /** Why `root.ts` holds each of its strings. */
 
-import { COMPONENT_NAME, HTTP_TOKEN, type Reasons } from './reason.js';
+import { HTTP_TOKEN, type Reasons } from './reason.js';
 
 export const ROOT_REASONS: Reasons = {
   leaves: {
-    'EncodingsByName.names': {
-      why: 'data',
-      what: 'the names of the properties encodings are given for',
-    },
     'Fault[chosen twice].key': { why: 'data', what: 'the key of an object that decides a choice' },
     'Fault[names no entry].name': {
       why: 'data',
@@ -40,36 +36,10 @@ export const ROOT_REASONS: Reasons = {
       why: 'data',
       what: 'the name of a key that an object says twice must be present',
     },
-    'RootApi.webhooks': { why: 'data', what: 'the names of webhooks' },
-    'RootEncoding.headers': {
-      why: 'grammar',
-      is: 'a single token',
-      what: 'the headers of one part of a body, by name',
-      grammar: HTTP_TOKEN,
-    },
-    'RootHeader.examples': { why: 'data', what: 'the names of examples' },
-    'RootMedia.examples': { why: 'data', what: 'the names of examples' },
-    'RootOperation.callbacks': { why: 'data', what: 'the names of callbacks' },
-    'RootParameter.examples': { why: 'data', what: 'the names of examples' },
-    'RootResponse.follows': {
-      why: 'grammar',
-      is: 'a single token',
-      what: 'the names of links',
-      grammar: COMPONENT_NAME,
-    },
-    'RootResponse.headers': {
-      why: 'grammar',
-      is: 'a single token',
-      what: 'the headers of a response, by name',
-      grammar: HTTP_TOKEN,
-    },
   },
   asks: [
     'Fault[method by another name].token',
     'Fault[encoding by another name].token',
     'Fault[format only said].name',
-    'RootEncoding.headers',
-    'RootResponse.follows',
-    'RootResponse.headers',
   ],
 };

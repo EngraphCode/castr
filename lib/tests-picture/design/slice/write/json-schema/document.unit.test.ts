@@ -11,6 +11,7 @@ import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 
 import {
+  EVERY,
   NONE,
   NUMBER,
   STRING,
@@ -114,7 +115,7 @@ const FORMS: readonly (readonly [string, object, Shape])[] = [
   [
     'an address',
     { type: 'string', format: 'uri' },
-    { kind: 'by-kind', kinds: { string: { format: { name: 'uri' } } } },
+    { kind: 'by-kind', kinds: { string: { format: { name: 'uri', whose: 'shared' } } } },
   ],
   ['one text', { type: 'string', const: 'a' }, listed('a')],
   ['one of some texts', { type: 'string', enum: ['a', 'b'] }, listed('a', 'b')],
@@ -176,6 +177,15 @@ const FORMS: readonly (readonly [string, object, Shape])[] = [
   ],
 ];
 
+/** A form that Oak's document has not. */
+const OTHERS: readonly (readonly [string, object, Shape])[] = [
+  [
+    'an object whose keys may have any name',
+    { type: 'object', propertyNames: true, additionalProperties: { type: 'number' } },
+    object({ names: EVERY, rest: NUMBER }),
+  ],
+];
+
 /** The same object beside a choice, where the model closes the whole and not its branches. */
 const CLOSED_AS_A_WHOLE: readonly (readonly [string, object, Shape])[] = [
   [
@@ -195,7 +205,7 @@ describe('a written schema, standing alone', () => {
     expect(FORMS).toHaveLength(18);
   });
 
-  it.each([...FORMS, ...CLOSED_AS_A_WHOLE])(
+  it.each([...FORMS, ...OTHERS, ...CLOSED_AS_A_WHOLE])(
     'decides as its source does: %s',
     (_form, source, shape) => {
       const schemas = written({ shape: [held('it', shape), ...NAMED] });

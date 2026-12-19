@@ -16,7 +16,7 @@ import type { PathItem } from './path-item.js';
 import type { Response } from './response.js';
 import type { Scheme } from './scheme.js';
 import type { Tag } from './tag.js';
-import type { Use } from './use.js';
+import type { Reusable, Use } from './use.js';
 
 /** A part of a description that has an identity and can be used more than once. */
 export type Part =
@@ -33,18 +33,10 @@ export type Part =
   | { readonly part: 'scheme'; readonly is: Scheme }
   | { readonly part: 'tag'; readonly is: Tag };
 
-/**
- * The kinds of part whose words a use can replace, so that a use of one, filed under a name,
- * is more than another name for it.
- */
-export type Reusable =
-  'parameter' | 'header' | 'body' | 'response' | 'example' | 'follow' | 'scheme';
-
 /** What stands where a part is defined, and is a use of one defined elsewhere. */
 interface UsedPart {
   readonly part: 'used';
-  readonly of: Reusable;
-  readonly use: Use;
+  readonly use: { readonly [K in Reusable]: Use<K> }[Reusable];
 }
 
 export interface PartDefinition {

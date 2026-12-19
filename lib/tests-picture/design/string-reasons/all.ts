@@ -48,6 +48,7 @@ export { STEP_REASONS } from './step.js';
 export { STRING_CONTENT_REASONS } from './string-content.js';
 export { TAG_REASONS } from './tag.js';
 export { TEMPLATE_REASONS } from './template.js';
+export { VALUE_FAULT_REASONS } from './value-fault.js';
 export { VERSION_REASONS } from './version.js';
 export { WORDS_REASONS } from './words.js';
 export { XML_REASONS } from './xml.js';

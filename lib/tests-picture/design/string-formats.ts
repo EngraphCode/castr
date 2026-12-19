@@ -12,7 +12,7 @@ import type { Pattern } from './model.js';
 import { nothingElse } from './nothing-else.js';
 import type { PatternedFormat, StringFormat } from './types/format.js';
 
-type Alone = Exclude<StringFormat, { readonly whose: string }>;
+type Alone = Extract<StringFormat, { readonly whose: 'shared' }>;
 type WithChoices = Extract<Alone, { readonly name: 'url' | 'nanoid' | 'mac' | 'jwt' | 'hash' }>;
 type Plain = Exclude<Alone, WithChoices>;
 type OfZod = Extract<StringFormat, { readonly whose: 'zod' }>;
@@ -145,7 +145,7 @@ function ofZod(format: OfZod): Judge {
 function withChoices(format: WithChoices): Judge {
   switch (format.name) {
     case 'url': {
-      const { name: _name, hostname, protocol, ...left } = format;
+      const { name: _name, whose: _whose, hostname, protocol, ...left } = format;
       nothingElse(left);
       return byZod(
         z.url({
@@ -155,22 +155,22 @@ function withChoices(format: WithChoices): Judge {
       );
     }
     case 'nanoid': {
-      const { name: _name, length, ...left } = format;
+      const { name: _name, whose: _whose, length, ...left } = format;
       nothingElse(left);
       return byZod(z.nanoid({ length: Number(length) }));
     }
     case 'mac': {
-      const { name: _name, delimiter, ...left } = format;
+      const { name: _name, whose: _whose, delimiter, ...left } = format;
       nothingElse(left);
       return byZod(z.mac({ delimiter }));
     }
     case 'jwt': {
-      const { name: _name, algorithm, ...left } = format;
+      const { name: _name, whose: _whose, algorithm, ...left } = format;
       nothingElse(left);
       return byZod(z.jwt(algorithm === undefined ? {} : { alg: algorithm }));
     }
     case 'hash': {
-      const { name: _name, algorithm, encoding, ...left } = format;
+      const { name: _name, whose: _whose, algorithm, encoding, ...left } = format;
       nothingElse(left);
       return byZod(z.hash(algorithm, { enc: encoding }));
     }
@@ -183,11 +183,11 @@ function isPlain(format: Alone): format is Plain {
 
 /** The judge of one format. */
 export function judgeOf(format: StringFormat): Judge {
-  if (!('whose' in format)) {
+  if (format.whose === 'shared') {
     if (!isPlain(format)) {
       return withChoices(format);
     }
-    const { name, ...left } = format;
+    const { name, whose: _whose, ...left } = format;
     nothingElse(left);
     return PLAIN[name];
   }

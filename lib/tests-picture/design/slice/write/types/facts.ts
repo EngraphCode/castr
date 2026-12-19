@@ -3,7 +3,8 @@
  * left out is what has no effect on a type: the type is the same with it and without it.
  */
 
-import type { Defined, RootApi } from '../../../root.js';
+import type { Api } from '../../../boundary.js';
+import type { Defined } from '../../../root.js';
 import { refusedFacts as refusedBy } from '../facts.js';
 import type { Fates, FatesByKind } from '../facts.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -22,7 +23,7 @@ const CARRIER = {
   extensions: 'left out',
 } as const;
 
-const API: Fates<RootApi> = {
+const API: Fates<Api> = {
   title: 'left out',
   version: 'left out',
   summary: 'left out',
@@ -110,6 +111,6 @@ export function refusedFacts<K extends WrittenKind>(
   return refusedBy(kind, is, PARTS[kind], at);
 }
 
-export function refusedOfApi(api: RootApi, at: ModelPlace): Written<never>[] {
+export function refusedOfApi(api: Api, at: ModelPlace): Written<never>[] {
   return refusedBy('an API', api, API, at);
 }

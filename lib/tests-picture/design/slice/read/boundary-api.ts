@@ -4,7 +4,8 @@
  */
 
 import { named } from '../../build.js';
-import type { Root, RootOperation, UseOf } from '../../root.js';
+import type { Operation, Use } from '../../boundary.js';
+import type { Root } from '../../root.js';
 import { atLeastOne } from '../../shapes.js';
 
 import { schemeName } from '../grammar/scheme-name.js';
@@ -123,7 +124,7 @@ function readVariable(reading: Reading, node: SourceNode): Variable {
   };
 }
 
-function readTags(reading: Reading, node: SourceNode | undefined): readonly UseOf<'tag'>[] {
+function readTags(reading: Reading, node: SourceNode | undefined): readonly Use<'tag'>[] {
   return reading.items(node).map((item) => {
     const fields = reading.fields(item, 'a tag', ['name', 'description']);
     const at = reading.required(fields, 'name');
@@ -197,7 +198,7 @@ export function readSecurity(reading: Reading, node: SourceNode | undefined): Se
 }
 
 /** The edge from an operation to a tag it names, which a document need not declare. */
-export function readTagUsed(reading: Reading, node: SourceNode): RootOperation['tags'][number] {
+export function readTagUsed(reading: Reading, node: SourceNode): Operation['tags'][number] {
   const name = reading.text(node);
   return reading.holds('tag', name)
     ? reading.edge('tag', [part('tag', name)])

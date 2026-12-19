@@ -3,12 +3,13 @@
  * its schemas, and the address of each of those (SPEC-E-1).
  */
 
+import type { Carried } from '../../../boundary.js';
 import type { TemplatePart } from '../../../model.js';
-import type { Defined, RootCarried } from '../../../root.js';
+import type { Defined } from '../../../root.js';
 
 import type { Server } from './servers.js';
 
-type Styled = Extract<RootCarried, { readonly by: 'shape' }>['styled'];
+type Styled = Extract<Carried, { readonly by: 'shape' }>['styled'];
 type Location = Defined<'parameter'>['is']['location'];
 
 /**

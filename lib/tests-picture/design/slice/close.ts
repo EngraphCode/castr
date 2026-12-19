@@ -18,6 +18,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { NONE, object } from '../build.js';
+import type { Carried } from '../boundary.js';
 import type {
   ArrayPart,
   ByKey,
@@ -34,7 +35,7 @@ import type {
 } from '../model.js';
 import { nothingElse } from '../nothing-else.js';
 import { definitionAt, isPart } from '../root.js';
-import type { Defined, Root, RootCarried } from '../root.js';
+import type { Defined, Root } from '../root.js';
 import type { AtLeastOne } from '../types/at-least-one.js';
 import { defaulting, eachOf, resolvedIn, saying, withContent } from '../shapes.js';
 
@@ -187,7 +188,7 @@ class Closer {
     return this.#shape(shape, { at: { definition, steps }, answer: ALONE });
   }
 
-  #carried(carried: RootCarried, definition: DefinitionId): RootCarried {
+  #carried(carried: Carried, definition: DefinitionId): Carried {
     if (carried.by === 'media') {
       return carried;
     }

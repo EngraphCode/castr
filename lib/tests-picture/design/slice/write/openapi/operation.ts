@@ -3,18 +3,12 @@
  * parameters, bodies and responses. Each part is written where it stands.
  */
 
+import type { ApiPath, Carried, ContentEntry, Operation, Use } from '../../../boundary.js';
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Method, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
-import type {
-  Defined,
-  RootCarried,
-  RootContent,
-  RootOperation,
-  RootPath,
-  UseOf,
-} from '../../../root.js';
+import type { Defined } from '../../../root.js';
 
 import { printMediaType } from '../../grammar/media-type.js';
 import { printMethod } from '../../grammar/method.js';
@@ -25,7 +19,7 @@ import { writeSecurity, writeTagUsed } from './api.js';
 import { object, objectOf, placeOf } from './writing.js';
 import type { Writing } from './writing.js';
 
-type Styled = Extract<RootCarried, { readonly by: 'shape' }>['styled'];
+type Styled = Extract<Carried, { readonly by: 'shape' }>['styled'];
 type Style = Styled['style'];
 type Parameter = Defined<'parameter'>['is'];
 type Location = Parameter['location'];
@@ -41,7 +35,7 @@ const STYLES: Readonly<Record<Location, Style>> = {
 
 export function writePath(
   writing: Writing,
-  { path, item, ...left }: RootPath,
+  { path, item, ...left }: ApiPath,
   api: DefinitionId,
 ): JsonValue {
   nothingElse(left);
@@ -77,7 +71,7 @@ function methodKey(writing: Writing, method: Method, path: DefinitionId): string
 
 function writeOperation(
   writing: Writing,
-  use: UseOf<'operation'>,
+  use: Use<'operation'>,
   path: DefinitionId,
   step: Step,
 ): JsonValue {
@@ -121,18 +115,14 @@ function writeOperation(
 /** One list, which is not written where it is empty: the model does not tell it from none. */
 function writeParameters(
   writing: Writing,
-  uses: readonly UseOf<'parameter'>[],
+  uses: readonly Use<'parameter'>[],
   holder: DefinitionId,
 ): JsonValue | undefined {
   return uses.length === 0 ? undefined : uses.map((use) => writeParameter(writing, use, holder));
 }
 
 /** Its step is in the identity it has, since a use does not say a parameter's name. */
-function writeParameter(
-  writing: Writing,
-  use: UseOf<'parameter'>,
-  holder: DefinitionId,
-): JsonValue {
+function writeParameter(writing: Writing, use: Use<'parameter'>, holder: DefinitionId): JsonValue {
   const { target } = use.edge;
   const step = resolvedIn(target)?.place.at(-1);
   const found = writing.part('parameter', use, holder, ...(step === undefined ? [] : [step]));
@@ -194,7 +184,7 @@ function inQueryOnly(
 /** The schema of a value and how it is written as text. */
 function writeCarried(
   writing: Writing,
-  carried: RootCarried,
+  carried: Carried,
   id: DefinitionId,
   usual: Style,
   reservedOf: (reserved: boolean | undefined) => boolean | undefined,
@@ -218,7 +208,7 @@ function writeCarried(
   };
 }
 
-function writeBody(writing: Writing, use: UseOf<'body'>, operation: DefinitionId): JsonValue {
+function writeBody(writing: Writing, use: Use<'body'>, operation: DefinitionId): JsonValue {
   const found = writing.part('body', use, operation, { step: 'body' });
   if (found === undefined) {
     return null;
@@ -235,7 +225,7 @@ function writeBody(writing: Writing, use: UseOf<'body'>, operation: DefinitionId
 
 function writeResponses(
   writing: Writing,
-  responses: NonNullable<RootOperation['responses']>,
+  responses: NonNullable<Operation['responses']>,
   operation: DefinitionId,
 ): JsonValue {
   if (responses.length === 0) {
@@ -254,7 +244,7 @@ function writeResponses(
 
 function writeResponse(
   writing: Writing,
-  use: UseOf<'response'>,
+  use: Use<'response'>,
   operation: DefinitionId,
   step: Step,
 ): JsonValue {
@@ -293,7 +283,7 @@ function refuseHeaders(writing: Writing, names: readonly string[], id: Definitio
 
 function writeHeader(
   writing: Writing,
-  use: UseOf<'header'>,
+  use: Use<'header'>,
   response: DefinitionId,
   name: string,
 ): JsonValue {
@@ -323,7 +313,7 @@ function writeHeader(
 
 function writeContent(
   writing: Writing,
-  content: readonly RootContent[],
+  content: readonly ContentEntry[],
   holder: DefinitionId,
 ): JsonValue {
   return objectOf(

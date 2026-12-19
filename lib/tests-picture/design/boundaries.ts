@@ -19,7 +19,8 @@ import type {
   Server,
   Use,
 } from './boundary.js';
-import type { DefinitionId, Method, ParameterLocation, TemplatePart } from './model.js';
+import { inTheseWords } from './filed.js';
+import type { DefinitionId, Edge, Method, ParameterLocation, TemplatePart } from './model.js';
 
 /** One operation at one path: where a request and its responses cross. */
 export interface Boundary {
@@ -29,26 +30,28 @@ export interface Boundary {
   readonly operation: DefinitionId;
 }
 
-function targetOf(use: Use): DefinitionId {
-  if (use.edge.target.state !== 'resolved') {
+function targetOf({ target }: Edge): DefinitionId {
+  if (target.state !== 'resolved') {
     throw new Error('a part is used through a reference with no one target');
   }
-  return use.edge.target.to;
+  return target.to;
 }
 
-function partAt(model: Boundaries, id: DefinitionId): Part {
+function partInForce(model: Boundaries, id: DefinitionId): Part {
   const found = model.parts.find((one) => isDeepStrictEqual(one.id, id));
   if (found === undefined) {
     throw new Error(`no part at ${JSON.stringify(id)}`);
   }
-  return found.part.part === 'used'
-    ? inTheseWords(partAt(model, targetOf(found.part.use)), found.part.use.instead)
-    : found.part;
+  if (found.part.part !== 'used') {
+    return found.part;
+  }
+  const { edge, instead } = found.part.use;
+  const part = partInForce(model, targetOf(edge));
+  return withWords(part, instead);
 }
 
-/** A part by the words of a use, each of which is in place of the part's own. */
-function inTheseWords<P extends Part>(part: P, instead: Use['instead']): P {
-  return { ...part, is: { ...part.is, ...instead } };
+function withWords<P extends Part>(part: P, instead: Parameters<typeof inTheseWords>[1]): P {
+  return { ...part, is: inTheseWords(part.is, instead) };
 }
 
 /** A field that an item and the one it takes in both give. Each method is a field of its own. */
@@ -64,7 +67,7 @@ interface Taken {
 }
 
 function ownItemAt(model: Boundaries, id: DefinitionId): PathItem {
-  const part = partAt(model, id);
+  const part = partInForce(model, id);
   if (part.part !== 'path-item') {
     throw new Error(`a ${part.part} stands where what is said of a path was looked for`);
   }
@@ -75,7 +78,7 @@ function takenAt(model: Boundaries, id: DefinitionId): Taken {
   const { from, ...own } = ownItemAt(model, id);
   return from === undefined
     ? { item: own, twice: [] }
-    : takingIn(own, itemAt(model, targetOf({ edge: from })));
+    : takingIn(own, itemAt(model, targetOf(from)));
 }
 
 function itemAt(model: Boundaries, id: DefinitionId): PathItem {
@@ -132,7 +135,7 @@ export function pathsSaidTwice(
 }
 
 function operationAt(model: Boundaries, id: DefinitionId): Operation {
-  const part = partAt(model, id);
+  const part = partInForce(model, id);
   if (part.part !== 'operation') {
     throw new Error(`a ${part.part} stands where an operation was looked for`);
   }
@@ -140,7 +143,7 @@ function operationAt(model: Boundaries, id: DefinitionId): Operation {
 }
 
 function parameterAt(model: Boundaries, id: DefinitionId): Parameter {
-  const part = partAt(model, id);
+  const part = partInForce(model, id);
   if (part.part !== 'parameter') {
     throw new Error(`a ${part.part} stands where a parameter was looked for`);
   }
@@ -154,12 +157,12 @@ function parameterAt(model: Boundaries, id: DefinitionId): Parameter {
  */
 export function boundariesOf(model: Boundaries): readonly Boundary[] {
   return (model.api.paths ?? []).flatMap(({ path, item }) => {
-    const at = targetOf(item);
+    const at = targetOf(item.edge);
     return itemAt(model, at).operations.map(({ method, operation }) => ({
       path,
       method,
       item: at,
-      operation: targetOf(operation),
+      operation: targetOf(operation.edge),
     }));
   });
 }
@@ -170,8 +173,8 @@ export function boundariesOf(model: Boundaries): readonly Boundary[] {
  * of the operation's.
  */
 export function parametersInForce(model: Boundaries, boundary: Boundary): readonly Parameter[] {
-  const read = (uses: readonly Use[]): Parameter[] =>
-    uses.map((use) => parameterAt(model, targetOf(use)));
+  const read = (uses: readonly Use<'parameter'>[]): Parameter[] =>
+    uses.map((use) => parameterAt(model, targetOf(use.edge)));
   const own = read(operationAt(model, boundary.operation).parameters);
   const same = (a: Parameter, b: Parameter): boolean =>
     a.name === b.name && a.location === b.location;

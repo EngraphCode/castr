@@ -6,13 +6,14 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
+import type { Use } from '../../../boundary.js';
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Shape, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
 import type { Nothing } from '../../../nothing-else.js';
 import { definitionAt, isPart, partsOf } from '../../../root.js';
-import type { Defined, Filed, Kind, Reused, Root, UseOf } from '../../../root.js';
+import type { Defined, Filed, Kind, Reused, Root } from '../../../root.js';
 import { refusedOfAny } from '../documents.js';
 import { notYetBuilt, refuseOthers, unexpressible } from '../refusal.js';
 import type { ModelPlace, Written, WriterRefusal } from '../refusal.js';
@@ -84,7 +85,7 @@ export class Writing {
    */
   part<K extends Kind>(
     kind: K,
-    { edge, instead, ...unused }: UseOf<K>,
+    { edge, instead, ...unused }: Use<K>,
     holder: DefinitionId,
     ...steps: readonly Step[]
   ): Defined<K> | undefined {

@@ -76,9 +76,21 @@ interface Joined {
   readonly left: Said;
 }
 
-/** One thing said twice: once where it is the same thing, and otherwise each where it was. */
-function oneOf<Name extends keyof Said>(name: Name, outer: Said[Name], inner: Said[Name]): Joined {
-  const stated = (value: Said[Name]): Said => (value === undefined ? {} : { [name]: value });
+/** All of these things said, of which no two are one. */
+function together(each: readonly Said[]): Said {
+  return each.reduce<Said>((all, one) => ({ ...all, ...one }), {});
+}
+
+/**
+ * One thing said twice: once where it is the same thing, and otherwise each where it was. How
+ * it is said is given as a function, so that the compiler sees the field and what is in it.
+ */
+function oneOf<Word>(
+  say: (word: Word) => Said,
+  outer: Word | undefined,
+  inner: Word | undefined,
+): Joined {
+  const stated = (word: Word | undefined): Said => (word === undefined ? {} : say(word));
   if (outer === undefined || inner === undefined || isDeepStrictEqual(outer, inner)) {
     return { once: stated(outer ?? inner), left: {} };
   }
@@ -108,29 +120,29 @@ function joined(outer: Said, inner: Said): Joined {
   const { note, more, asXml, content, entryNames, frozen, ...left } = further;
   nothingElse(left);
   const each = [
-    oneOf('title', outer.title, title),
-    oneOf('description', outer.description, description),
-    oneOf('default', outer.default, supplied),
-    oneOf('direction', outer.direction, direction),
-    oneOf('content', outer.content, content),
+    oneOf((word) => ({ title: word }), outer.title, title),
+    oneOf((word) => ({ description: word }), outer.description, description),
+    oneOf((word) => ({ default: word }), outer.default, supplied),
+    oneOf((word) => ({ direction: word }), outer.direction, direction),
+    oneOf((word) => ({ content: word }), outer.content, content),
     extensionsOf(outer.extensions, extensions),
-    oneOf('format', outer.format, format),
-    oneOf('discriminator', outer.discriminator, discriminator),
-    oneOf('note', outer.note, note),
-    oneOf('more', outer.more, more),
-    oneOf('entryNames', outer.entryNames, entryNames),
-    oneOf('frozen', outer.frozen, frozen),
-    oneOf('asXml', outer.asXml, asXml),
+    oneOf((word) => ({ format: word }), outer.format, format),
+    oneOf((word) => ({ discriminator: word }), outer.discriminator, discriminator),
+    oneOf((word) => ({ note: word }), outer.note, note),
+    oneOf((word) => ({ more: word }), outer.more, more),
+    oneOf((word) => ({ entryNames: word }), outer.entryNames, entryNames),
+    oneOf((word) => ({ frozen: word }), outer.frozen, frozen),
+    oneOf((word) => ({ asXml: word }), outer.asXml, asXml),
   ];
   const shown = examples === undefined ? outer.examples : [...(outer.examples ?? []), ...examples];
+  const isDeprecated = deprecated ?? outer.deprecated;
   return {
-    once: Object.assign(
-      {},
-      ...each.map(({ once }) => once),
-      shown && { examples: shown },
-      (deprecated ?? outer.deprecated) && { deprecated: true },
-    ),
-    left: Object.assign({}, ...each.map((one) => one.left)),
+    once: {
+      ...together(each.map(({ once }) => once)),
+      ...(shown !== undefined && { examples: shown }),
+      ...(isDeprecated !== undefined && { deprecated: isDeprecated }),
+    },
+    left: together(each.map((one) => one.left)),
   };
 }
 

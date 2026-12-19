@@ -30,14 +30,14 @@ const CONSUMERS = {
   endpoints: ['slice/write/endpoints/'],
   closing: ['slice/close.ts', 'slice/carrier.ts'],
   editing: ['slice/edit/', 'slice/carrier.ts'],
-  canonical: ['canonical.ts', 'xml-node.ts'],
+  canonical: ['canonical.ts', 'canonical-root.ts', 'xml-node.ts'],
   // It answers for the closing and the editing, so what it loses would be lost in both.
   branches: ['slice/branches.ts'],
   evaluate: ['evaluate.ts', 'evaluate-scalars.ts', 'string-formats.ts'],
 } as const;
 
 /** What several of them ask, each of which keeps to the one way there is to read such a value. */
-const DOORS = ['shapes.ts', 'exact.ts', 'slice/grammar/'];
+const DOORS = ['shapes.ts', 'exact.ts', 'filed.ts', 'slice/grammar/'];
 
 type Consumer = keyof typeof CONSUMERS;
 
@@ -122,6 +122,7 @@ const UNWRITTEN_WORD: Row = {
 
 const OF_DOCUMENTS: Row = {
   ...EVERYWHERE('not of its concern'),
+  canonical: 'kept whole',
   ...REFUSED_BY_WRITERS,
   endpoints: 'refused whole',
   closing: 'kept whole',
@@ -138,7 +139,7 @@ const A_PART: Row = {
   closing: 'kept whole',
   editing: 'kept whole',
   branches: 'not of its concern',
-  canonical: 'not of its concern',
+  canonical: 'fails',
   evaluate: 'not of its concern',
 };
 
@@ -161,9 +162,13 @@ const UNWRITTEN: Row = {
   endpoints: 'not of its concern',
 };
 
+/** A flow of OAuth 2, of which no writer writes any. */
+const A_FLOW: Row = { ...UNWRITTEN, endpoints: 'refused whole', canonical: 'kept whole' };
+
 /** What is read by a grammar, wherever a part holds it. */
 const A_TEXT: Row = {
   ...A_PART,
+  canonical: 'kept whole',
   Zod: 'through one door',
   types: 'through one door',
   'JSON Schema': 'through one door',
@@ -266,6 +271,8 @@ const TABLE: Readonly<Record<string, Row>> = {
   XmlName: UNWRITTEN_WORD,
   Discriminator: UNWRITTEN_WORD,
   Edge: { ...A_SHAPE, endpoints: 'fails', canonical: 'kept whole' },
+  // What leads from a part to another is kept whole by what copies it, and no shape holds one.
+  EdgeTo: { ...A_PART, editing: 'through one door', canonical: 'kept whole' },
   'Edge.target[resolved]': { ...EVERYWHERE('through one door'), canonical: 'kept whole' },
   'Edge.target': {
     ...EVERYWHERE('refused whole'),
@@ -329,13 +336,25 @@ const TABLE: Readonly<Record<string, Row>> = {
   PartDefinition: EVERYWHERE('not of its concern'),
   Part: EVERYWHERE('not of its concern'),
   UsedPart: EVERYWHERE('not of its concern'),
+  // The one writer that gives a whole document back answers for all that is filed.
+  Defined: { ...EVERYWHERE('kept whole'), OpenAPI: 'fails', canonical: 'fails' },
+  // Every writer refuses a use that is filed as a part is.
+  Reused: {
+    ...EVERYWHERE('not of its concern'),
+    ...REFUSED_BY_WRITERS,
+    endpoints: 'refused whole',
+    canonical: 'kept whole',
+    closing: 'kept whole',
+    editing: 'kept whole',
+  },
   'Model.record': EVERYWHERE('beside the meaning'),
   'Boundaries.record': EVERYWHERE('beside the meaning'),
-  Written: EVERYWHERE('beside the meaning'),
+  Spelling: EVERYWHERE('beside the meaning'),
   Unsettled: EVERYWHERE('beside the meaning'),
   Version: { ...EVERYWHERE('beside the meaning'), OpenAPI: 'through one door' },
   // Every writer refuses a root that says which documents it is of.
   Documents: OF_DOCUMENTS,
+  'Documents[of several]': { ...OF_DOCUMENTS, canonical: 'fails' },
   SourceDocument: OF_DOCUMENTS,
   OtherDocument: OF_DOCUMENTS,
   Unsaid: EVERYWHERE('beside the meaning'),
@@ -345,7 +364,7 @@ const TABLE: Readonly<Record<string, Row>> = {
   'Sourced[shape]': EVERYWHERE('beside the meaning'),
   Supplied: EVERYWHERE('beside the meaning'),
   Place: EVERYWHERE('beside the meaning'),
-  Use: { ...A_PART, editing: 'fails' },
+  Use: { ...A_PART, editing: 'through one door', canonical: 'kept whole' },
   Words: A_PART,
   Link: { ...UNWRITTEN, OpenAPI: 'fails' },
   Carrier: A_HOLDER,
@@ -354,25 +373,28 @@ const TABLE: Readonly<Record<string, Row>> = {
   Carried: A_HOLDER,
   'Carried[media]': {
     ...A_PART,
+    canonical: 'kept whole',
     types: 'refused whole',
     OpenAPI: 'refused whole',
     endpoints: 'refused whole',
   },
-  Styled: OF_CALLS,
+  Styled: { ...OF_CALLS, canonical: 'kept whole' },
   Media: A_HOLDER,
-  Content: A_PART,
+  ContentEntry: { ...A_PART, canonical: 'kept whole' },
   MediaRange: A_TEXT,
   Encoding: UNWRITTEN,
   Encodings: UNWRITTEN,
   Api: { ...OF_CALLS, types: 'fails' },
   // A schema is found by its operation's path and method.
-  'Api.paths': A_PART,
-  'Api.contact': UNWRITTEN,
-  'Api.licence': UNWRITTEN,
+  ApiPath: { ...A_PART, canonical: 'kept whole' },
+  'Api.contact': { ...UNWRITTEN, canonical: 'kept whole' },
+  'Api.licence': { ...UNWRITTEN, canonical: 'kept whole' },
   PathItem: A_PART,
+  'PathItem.operations': { ...A_PART, canonical: 'kept whole' },
   Method: A_TEXT,
   TemplatePart: A_TEXT,
   Operation: A_PART,
+  'Operation.responses': { ...A_PART, canonical: 'kept whole' },
   Body: A_PART,
   Response: A_PART,
   Status: A_TEXT,
@@ -380,15 +402,22 @@ const TABLE: Readonly<Record<string, Row>> = {
   Server: OF_CALLS,
   Requirement: OF_CALLS,
   Scheme: OF_CALLS,
-  'Scheme.by': { ...UNWRITTEN, endpoints: 'fails' },
-  'Scheme.by[http]': OF_CALLS,
+  'Scheme.by': { ...UNWRITTEN, endpoints: 'fails', canonical: 'kept whole' },
+  'Scheme.by[http]': { ...OF_CALLS, canonical: 'kept whole' },
   'Scheme.by[oauth2]': { ...UNWRITTEN, endpoints: 'refused whole' },
-  Flow: { ...UNWRITTEN, endpoints: 'refused whole' },
+  'Scheme.by[oauth2].implicit': A_FLOW,
+  'Scheme.by[oauth2].password': A_FLOW,
+  'Scheme.by[oauth2].clientCredentials': A_FLOW,
+  'Scheme.by[oauth2].authorisationCode': A_FLOW,
+  'Scheme.by[oauth2].deviceAuthorisation': A_FLOW,
+  Flow: A_FLOW,
   Example: UNWRITTEN,
+  'Example.value': { ...UNWRITTEN, canonical: 'kept whole' },
   Follow: UNWRITTEN,
-  Passed: UNWRITTEN,
-  Runtime: UNWRITTEN,
+  Passed: { ...UNWRITTEN, canonical: 'kept whole' },
+  Runtime: { ...UNWRITTEN, canonical: 'kept whole' },
   Callback: UNWRITTEN,
+  'Callback.calls': { ...UNWRITTEN, canonical: 'kept whole' },
   Tag: OF_CALLS,
 };
 

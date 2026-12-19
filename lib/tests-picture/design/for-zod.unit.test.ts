@@ -163,7 +163,7 @@ describe('keys matched by a shape have one form', () => {
   it.each<[string, Shape]>([
     ['a length beside it', text({ patterns: [X], length: { least: 3n } })],
     ['two expressions', text({ patterns: [X, expression('a')] })],
-    ['a format', text({ format: { name: 'email' } })],
+    ['a format', text({ format: { name: 'email', whose: 'shared' } })],
     ['a word said of it', { kind: 'said', said: { title: 'A' }, of: text({ patterns: [X] }) }],
     ['a list of values', AB],
   ])('a shape that says more stays a shape: %s', (_what, keys) => {

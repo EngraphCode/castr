@@ -4,7 +4,7 @@
 
 import type { Definition, Resource } from './definition.js';
 import type { DefinitionId } from './identity.js';
-import type { Sourced, Supplied, Written } from './record.js';
+import type { Ignored, Sourced, Spelling, Supplied } from './record.js';
 
 export interface Model {
   readonly definitions: readonly Definition[];
@@ -16,10 +16,12 @@ export interface Model {
    * are equal are one value, whatever their records say.
    */
   readonly record: {
-    readonly written: readonly Written[];
+    readonly written: readonly Spelling[];
     /** Where each thing came from. Empty where the model was read from no text. */
     readonly places: readonly Sourced[];
     /** The closures Castr supplied. */
     readonly closed: readonly Supplied[];
+    /** What its source states and its format has a reader ignore. */
+    readonly ignored: readonly Ignored[];
   };
 }

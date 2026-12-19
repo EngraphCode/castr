@@ -3,22 +3,23 @@
  * the schemas, the security schemes and the tags, each under its own name.
  */
 
+import type { Api, Operation, Use } from '../../../boundary.js';
 import type { JsonValue } from '../../../../refusals/judge.js';
 import type { DefinitionId, Step } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
 import { definitionAt, partsOf } from '../../../root.js';
-import type { Defined, RootApi, RootOperation, UseOf } from '../../../root.js';
+import type { Defined } from '../../../root.js';
 
 import { printTemplate } from '../../grammar/path-template.js';
 
 import { object, objectOf, placeOf } from './writing.js';
 import type { Writing } from './writing.js';
 
-type Server = RootApi['servers'][number];
+type Server = Api['servers'][number];
 type Variable = Server['variables'] extends ReadonlyMap<string, infer V> ? V : never;
-type Link = NonNullable<RootApi['more']>;
-type Security = RootApi['security'];
+type Link = NonNullable<Api['more']>;
+type Security = Api['security'];
 
 /** A server a document has where it names none. */
 const NO_SERVER: JsonValue = [{ url: '/' }];
@@ -26,7 +27,7 @@ const NO_SERVER: JsonValue = [{ url: '/' }];
 /** What is said of an API, all but its paths and its components. */
 export function writeApi(
   writing: Writing,
-  api: Omit<RootApi, 'paths'>,
+  api: Omit<Api, 'paths'>,
   id: DefinitionId,
 ): Readonly<Record<string, JsonValue | undefined>> {
   const {
@@ -110,7 +111,7 @@ export function writeSecurity(writing: Writing, security: Security, of: Definiti
 /** A tag by its name, whether the document declares it or not. */
 export function writeTagUsed(
   writing: Writing,
-  tag: RootOperation['tags'][number],
+  tag: Operation['tags'][number],
   operation: DefinitionId,
 ): JsonValue {
   if (tag.target.state !== 'undeclared') {
@@ -133,7 +134,7 @@ export function writeTagUsed(
 function nameAt<K extends 'scheme' | 'tag'>(
   writing: Writing,
   kind: K,
-  edge: UseOf<K>['edge'],
+  edge: Use<K>['edge'],
   from: DefinitionId,
 ): string {
   const { kind: _kind, target, ...left } = edge;
@@ -167,7 +168,7 @@ function nameIn(step: Step | undefined): string | undefined {
   return undefined;
 }
 
-function writeTag(writing: Writing, use: UseOf<'tag'>, api: DefinitionId): JsonValue {
+function writeTag(writing: Writing, use: Use<'tag'>, api: DefinitionId): JsonValue {
   const { target } = use.edge;
   const step = resolvedIn(target)?.place ?? [];
   const found = writing.part('tag', use, api, ...step);

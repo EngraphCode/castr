@@ -178,7 +178,7 @@ const ALONE: Model = {
   entry: ROOT,
   definitions: [],
   resources: [],
-  record: { written: [], places: [], closed: [] },
+  record: { written: [], places: [], closed: [], ignored: [] },
 };
 
 /** Every wrapper that some rule takes away from one shape. */

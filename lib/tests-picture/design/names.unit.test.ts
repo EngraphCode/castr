@@ -9,7 +9,7 @@ import { NOTHING, address, described, method, use as useOf } from './build-bound
 import { DOCUMENT, STRING, at, filedAs, identified, inResource, named } from './build.js';
 import type { DefinitionId, Edge, Resource } from './model.js';
 import { filedUnder } from './names.js';
-import { definitionAt, faultsIn, partAt } from './root.js';
+import { definitionAt, faultsIn, reachedBy } from './root.js';
 import type { Filed, Root } from './root.js';
 import { boundariesOf, parametersInForce } from './boundaries.js';
 import type { Boundaries, Parameter } from './boundary.js';
@@ -186,8 +186,30 @@ describe('a component that is a use of another, with words of its own', () => {
   it('is a definition an edge leads to, and the other keeps its own words', () => {
     expect(faultsIn(root)).toEqual([]);
     expect(definitionAt(root, 'scheme', PARTNER)).toEqual(partner(KEY, 'A partner’s key.'));
-    expect(partAt(root, 'scheme', PARTNER)).toBeUndefined();
-    expect(partAt(root, 'scheme', KEY)?.is.description).toBe('Any key.');
+    expect(definitionAt(root, 'scheme', PARTNER)?.is).toBeUndefined();
+    expect(definitionAt(root, 'scheme', KEY)?.is?.description).toBe('Any key.');
+  });
+
+  it('leads to that part, which is then as the last words given say', () => {
+    const used = { edge: edge('scheme', PARTNER) };
+    const key = one<'scheme'>(KEY, SCHEME);
+    const said = { ...SCHEME, description: 'A partner’s key.' };
+    const own = { ...used, instead: { description: 'Its own words.' } };
+
+    expect(reachedBy(root, used)).toEqual({ part: key, is: said });
+    expect(reachedBy(root, own)?.is.description).toBe('Its own words.');
+    expect(reachedBy(root, { edge: edge('scheme', KEY) })).toEqual({ part: key, is: SCHEME });
+    expect(reachedBy(withPartner(partner(PARTNER, 'Round.')), used)).toBeUndefined();
+    expect(reachedBy(withPartner(), used)).toBeUndefined();
+  });
+
+  it('cannot be a part and a use of one at once', () => {
+    const both = { ...one<'scheme'>(KEY, SCHEME), uses: use('scheme', PARTNER) };
+
+    // @ts-expect-error: what is filed is one or the other.
+    const filedTwice: Filed<'scheme'> = both;
+
+    expect(filedTwice).toBe(both);
   });
 
   it('leads somewhere, as any other use does', () => {
@@ -237,17 +259,20 @@ describe('a component that is a use of another, with words of its own', () => {
       extensions: NOTHING,
     };
     const item = {
-      parameters: [useOf(place('first'))],
+      parameters: [useOf('parameter', place('first'))],
       operations: [
         {
           method: { method: 'get' },
-          operation: useOf(place('read')),
+          operation: useOf('operation', place('read')),
         },
       ],
       extensions: NOTHING,
     } as const;
     const model: Boundaries = {
-      ...described({ paths: [{ path: address('/'), item: useOf(place('item')) }] }, []),
+      ...described(
+        { paths: [{ path: address('/'), item: useOf('path-item', place('item')) }] },
+        [],
+      ),
       parts: [
         { id: place('item'), aliases: [], part: { part: 'path-item', is: item } },
         { id: place('read'), aliases: [], part: { part: 'operation', is: OPERATION } },
@@ -257,9 +282,8 @@ describe('a component that is a use of another, with words of its own', () => {
           aliases: [],
           part: {
             part: 'used',
-            of: 'parameter',
             use: {
-              ...useOf(place('page')),
+              ...useOf('parameter', place('page')),
               instead: { description: 'The first page.' },
             },
           },

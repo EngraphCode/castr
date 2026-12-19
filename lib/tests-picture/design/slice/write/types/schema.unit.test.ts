@@ -12,7 +12,7 @@ import type { TypeNode } from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { ANY, EVERY, NONE, STRING, array, at, fields, named, object, ref } from '../../../build.js';
-import { constantOf } from '../../../exact.js';
+import { constantOf, exactOfText } from '../../../exact.js';
 import type { AtLeastOne, ObjectPart, Shape } from '../../../model.js';
 import { eachOf } from '../../../shapes.js';
 import { exportedInterface, identifier, print, property, stringNode } from '../../tree.js';
@@ -229,6 +229,25 @@ describe('what the type writer has not built', () => {
         at: { ...HERE, steps: [{ step: 'after' }, { step: 'field', name: 'c' }] },
       },
     ]);
+  });
+
+  it('is not a bound that no number holds, which JavaScript has no value for', () => {
+    const most = (text: string): Shape => {
+      const value = exactOfText(text);
+      if (!value.ok) {
+        throw new Error('not a number', { cause: value.error });
+      }
+      return {
+        kind: 'by-kind',
+        kinds: { number: { most: { value: value.value, exclusive: false } } },
+      };
+    };
+
+    expect(refusalsOf(most('300'))).toEqual([]);
+    expect(refusalsOf(most('0.5'))).toEqual([]);
+    expect(writeType(most('1e400'), HERE, refer)).toEqual(
+      unexpressible(HERE, 'numbers', 'no double is this bound'),
+    );
   });
 
   it('is refused for each kind of value it stands beside', () => {

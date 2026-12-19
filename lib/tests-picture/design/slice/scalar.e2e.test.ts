@@ -23,7 +23,7 @@ import type { Change } from './proof/agree.js';
 import { judge } from './proof/samples.js';
 
 const HUNDRED = { value: exact(100n), exclusive: false };
-const URI = { format: { name: 'uri' } } as const;
+const URI = { format: { name: 'uri', whose: 'shared' } } as const;
 
 /** Each form, as a source states it and as the model holds it. */
 const FORMS: readonly (readonly [string, object, Shape])[] = [

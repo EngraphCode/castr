@@ -4,14 +4,12 @@
  */
 
 import type { DefinitionId, ResourceId } from './types/identity.js';
-import type { Part, Reusable } from './types/part.js';
-
-/** The kinds of thing a document defines, which `root.ts` calls a `Kind`. */
-export type DefinedKind = 'shape' | Part['part'];
+import type { Kind } from './types/kind.js';
+import type { Reusable } from './types/use.js';
 
 /** A fault of the places, the names and the documents of what is defined. */
 export type DefinitionFault =
-  | { readonly fault: 'defined twice'; readonly kind: DefinedKind; readonly id: DefinitionId }
+  | { readonly fault: 'defined twice'; readonly kind: Kind; readonly id: DefinitionId }
   | {
       readonly fault: 'anchor of nothing';
       readonly resource: ResourceId;
@@ -21,7 +19,7 @@ export type DefinitionFault =
   /** One kind of thing, filed under one name by one document at two places. */
   | {
       readonly fault: 'one name for two';
-      readonly kind: DefinedKind;
+      readonly kind: Kind;
       readonly name: string;
       readonly in: ResourceId;
     }

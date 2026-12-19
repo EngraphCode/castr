@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { boundariesOf, parametersInForce, pathsSaidTwice } from '../../boundaries.js';
-import type { Boundaries, PathItem } from '../../boundary.js';
+import type { ApiPath, Boundaries, Header, PathItem, Use } from '../../boundary.js';
 import {
   address,
   byShape,
@@ -16,7 +16,7 @@ import { DOCUMENT, NUMBER, STRING, at } from '../../build.js';
 import { constantOf } from '../../exact.js';
 import type { DefinitionId, Step } from '../../model.js';
 import { faultsIn } from '../../root.js';
-import type { Defined, Definitions, Root, RootHeader, RootPath, UseOf } from '../../root.js';
+import type { Defined, Definitions, Root } from '../../root.js';
 import { readDocument } from '../../slice/read/boundary.js';
 import { readText } from '../../slice/read/source.js';
 import { writeDocument } from '../../slice/write/openapi/document.js';
@@ -59,7 +59,7 @@ function faultsOf(definitions: Partial<Definitions>): readonly string[] {
   return faultsIn(rootOf(definitions)).map(({ fault }) => fault);
 }
 
-function rootOf(definitions: Partial<Definitions>, paths: readonly RootPath[] = []): Root {
+function rootOf(definitions: Partial<Definitions>, paths: readonly ApiPath[] = []): Root {
   return {
     entry: {
       entry: 'api',
@@ -79,11 +79,11 @@ function rootOf(definitions: Partial<Definitions>, paths: readonly RootPath[] = 
     },
     definitions: { ...NOTHING, ...definitions },
     resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
-    record: { written: [], places: [], closed: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
   };
 }
 
-function header(shape: RootHeader['carried'] & { readonly by: 'shape' }): RootHeader {
+function header(shape: Header['carried'] & { readonly by: 'shape' }): Header {
   return {
     required: false,
     deprecated: false,
@@ -174,16 +174,21 @@ describe('a path item that takes in another, and says something beside it', () =
   const OTHER = at(GET_ITEM);
   const GET = at(GET_ITEM, { step: 'method', method: method('get') });
   const ID = at({ step: 'path', path: PATH }, { step: 'parameter', name: 'id', location: 'path' });
-  const FROM_OTHER = { target: { state: 'resolved', to: OTHER } } as const;
+  const FROM_OTHER = { kind: 'path-item', target: { state: 'resolved', to: OTHER } } as const;
 
   const theItem = (more: Partial<PathItem>): Boundaries =>
-    described({ paths: [{ path: PATH, item: use(AT_PATH) }] }, [
+    described({ paths: [{ path: PATH, item: use('path-item', AT_PATH) }] }, [
       [
         AT_PATH,
-        item({ from: FROM_OTHER, description: 'Remote Ref', parameters: [use(ID)], ...more }),
+        item({
+          from: FROM_OTHER,
+          description: 'Remote Ref',
+          parameters: [use('parameter', ID)],
+          ...more,
+        }),
       ],
       [ID, parameter('id', 'path', byShape(NUMBER, 'path'))],
-      [OTHER, item({ operations: [{ method: method('get'), operation: use(GET) }] })],
+      [OTHER, item({ operations: [{ method: method('get'), operation: use('operation', GET) }] })],
       [GET, operation()],
     ]);
 
@@ -204,16 +209,16 @@ describe('a path item that takes in another, and says something beside it', () =
     const shared = {
       description: 'An item',
       servers: [],
-      parameters: [use(ID)],
+      parameters: [use('parameter', ID)],
       extensions: new Map([['x-owner', constantOf('a')]]),
     };
-    const both = described({ paths: [{ path: PATH, item: use(AT_PATH) }] }, [
+    const both = described({ paths: [{ path: PATH, item: use('path-item', AT_PATH) }] }, [
       [
         AT_PATH,
         item({
           ...shared,
           from: FROM_OTHER,
-          operations: [{ method: method('get'), operation: use(OWN) }],
+          operations: [{ method: method('get'), operation: use('operation', OWN) }],
         }),
       ],
       [ID, parameter('id', 'path', byShape(NUMBER, 'path'))],
@@ -222,7 +227,7 @@ describe('a path item that takes in another, and says something beside it', () =
         item({
           ...shared,
           summary: 'Said by the other alone',
-          operations: [{ method: method('get'), operation: use(GET) }],
+          operations: [{ method: method('get'), operation: use('operation', GET) }],
         }),
       ],
       [GET, operation()],
@@ -267,7 +272,7 @@ describe('a path item that takes in another, and says something beside it', () =
     expect(faultsOf({ 'path-item': [taking(AT_PATH, OTHER), plain] })).toEqual([
       'nothing beside another item',
     ]);
-    expectTypeOf<UseOf<'path-item'>['instead']>().toEqualTypeOf<undefined>();
+    expectTypeOf<Use<'path-item'>['instead']>().toEqualTypeOf<undefined>();
   });
 
   it('must be there, and is never itself', () => {

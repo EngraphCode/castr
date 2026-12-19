@@ -4,8 +4,9 @@
 
 import { DOCUMENT, at } from '../build.js';
 import { NOTHING, address, on } from '../build-boundary.js';
-import type { DefinitionId, ResourceId, Step, TemplatePart } from '../model.js';
-import type { Defined, Definitions, EdgeTo, Kind, Root, RootApi, UseOf } from '../root.js';
+import type { Api, Use } from '../boundary.js';
+import type { DefinitionId, EdgeTo, ResourceId, Step, TemplatePart } from '../model.js';
+import type { Defined, Definitions, Kind, Root } from '../root.js';
 
 type PartStep = Extract<Step, { readonly step: 'part' }>;
 
@@ -25,7 +26,7 @@ const NO_DEFINITIONS: Definitions = {
   tag: [],
 };
 
-const API: RootApi = {
+const API: Api = {
   title: 'An API',
   version: '1',
   servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],
@@ -79,7 +80,7 @@ export function edge<K extends Kind>(kind: K, to: DefinitionId): EdgeTo<K> {
   return { kind, target: { state: 'resolved', to } };
 }
 
-export function use<K extends Kind>(kind: K, to: DefinitionId): UseOf<K> {
+export function use<K extends Kind>(kind: K, to: DefinitionId): Use<K> {
   return { edge: edge(kind, to) };
 }
 
@@ -96,13 +97,13 @@ export function path(
   template: string,
   item: DefinitionId,
   parts: readonly TemplatePart[] = address(template),
-): NonNullable<RootApi['paths']>[number] {
+): NonNullable<Api['paths']>[number] {
   return { path: parts, item: use('path-item', item) };
 }
 
 /** A document that describes an API. */
 export function describing(
-  api: Partial<RootApi>,
+  api: Partial<Api>,
   definitions: Partial<Definitions>,
   resources: readonly ResourceId[] = [DOCUMENT],
 ): Root {
@@ -110,7 +111,7 @@ export function describing(
     entry: { entry: 'api', api: { ...API, ...api } },
     definitions: { ...NO_DEFINITIONS, ...definitions },
     resources: resources.map((id) => ({ id, dynamicAnchors: NOTHING })),
-    record: { written: [], places: [], closed: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
   };
 }
 

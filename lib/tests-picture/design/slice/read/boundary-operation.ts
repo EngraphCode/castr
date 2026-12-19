@@ -5,8 +5,9 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
+import type { Carried, ContentEntry, Operation, Use } from '../../boundary.js';
 import type { MediaRange, ParameterLocation, Shape } from '../../model.js';
-import type { Defined, RootCarried, RootContent, RootOperation, UseOf } from '../../root.js';
+import type { Defined } from '../../root.js';
 
 import { readMediaType } from '../grammar/media-type.js';
 import { readStatus } from '../grammar/status.js';
@@ -17,7 +18,7 @@ import type { Fields, Place, Reading } from './reading.js';
 import type { SourceNode } from './source.js';
 
 type Location = Extract<ParameterLocation, 'path' | 'query'>;
-type Styled = Extract<RootCarried, { readonly by: 'shape' }>['styled'];
+type Styled = Extract<Carried, { readonly by: 'shape' }>['styled'];
 
 /** The one media type whose content is read. A schema of any other says what is not built. */
 const JSON_TYPE: MediaRange = { type: 'application', subtype: 'json', parameters: new Map() };
@@ -30,7 +31,7 @@ const STYLES: Readonly<Record<Location, Styled>> = {
 
 /** The parameters in one list. */
 export interface Parameters {
-  readonly uses: readonly UseOf<'parameter'>[];
+  readonly uses: readonly Use<'parameter'>[];
   /** Those in the path: the node that names each, by its name. */
   readonly inPath: ReadonlyMap<string, SourceNode>;
   /** Whether every one was read, so that one which is not here is missing. */
@@ -110,7 +111,7 @@ function readParameter(
   reading: Reading,
   { fields, name, location }: Named,
   holder: Place,
-): UseOf<'parameter'> {
+): Use<'parameter'> {
   const place: Place = [...holder, { step: 'parameter', name, location }];
   const required =
     location === 'path' ? requiredInPath(reading, fields) : readRequired(reading, fields, place);
@@ -132,7 +133,7 @@ function readParameter(
   });
 }
 
-function carriedBy(shape: Shape, styled: Styled): RootCarried {
+function carriedBy(shape: Shape, styled: Styled): Carried {
   return { by: 'shape', shape, styled };
 }
 
@@ -155,7 +156,7 @@ function readRequired(reading: Reading, { members }: Fields, place: Place): bool
   return reading.truth(required);
 }
 
-export function readBody(reading: Reading, node: SourceNode, operation: Place): UseOf<'body'> {
+export function readBody(reading: Reading, node: SourceNode, operation: Place): Use<'body'> {
   const fields = reading.fields(node, 'a body', ['description', 'required', 'content']);
   const place: Place = [...operation, { step: 'body' }];
   const stated = reading.required(fields, 'content');
@@ -173,7 +174,7 @@ function readHeaders(
   node: SourceNode | undefined,
   response: Place,
 ): Defined<'response'>['is']['headers'] {
-  const headers = new Map<string, UseOf<'header'>>();
+  const headers = new Map<string, Use<'header'>>();
   const stated = reading.members(node);
   const again = repeatedHeaders(stated.map(([name]) => name));
   for (const [name, header] of stated) {
@@ -188,7 +189,7 @@ function readHeaders(
   return headers;
 }
 
-function readHeader(reading: Reading, node: SourceNode, place: Place): UseOf<'header'> {
+function readHeader(reading: Reading, node: SourceNode, place: Place): Use<'header'> {
   const fields = reading.fields(node, 'a header', ['description', 'required', 'schema']);
   const required = readRequired(reading, fields, place);
   reading.leftUnsaid(place, 'style', 'the text');
@@ -213,7 +214,7 @@ export function readResponses(
   reading: Reading,
   node: SourceNode,
   operation: Place,
-): NonNullable<RootOperation['responses']> {
+): NonNullable<Operation['responses']> {
   if (node.kind === 'object' && node.members.size === 0) {
     reading.invalid(node, 'the responses hold no response');
   }
@@ -229,7 +230,7 @@ export function readResponses(
   });
 }
 
-function readResponse(reading: Reading, node: SourceNode, place: Place): UseOf<'response'> {
+function readResponse(reading: Reading, node: SourceNode, place: Place): Use<'response'> {
   const fields = reading.fields(node, 'a response', ['description', 'headers', 'content']);
   return reading.define(node, 'response', place, {
     description: reading.text(reading.required(fields, 'description')),
@@ -244,7 +245,7 @@ function readContent(
   reading: Reading,
   node: SourceNode | undefined,
   holder: Place,
-): readonly RootContent[] {
+): readonly ContentEntry[] {
   let met = false;
   return reading.members(node).flatMap(([text, media]) => {
     const read = readMediaType(text);

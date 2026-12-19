@@ -7,6 +7,7 @@ import { Ajv } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 
+import type { Api } from './boundary.js';
 import type { JsonValue } from '../refusals/judge.js';
 
 import {
@@ -26,7 +27,7 @@ import { canonical } from './canonical.js';
 import { asStated } from './evaluate.js';
 import type { DefinitionId, Model, Shape } from './model.js';
 import { faultsIn } from './root.js';
-import type { Root, RootApi } from './root.js';
+import type { Root } from './root.js';
 import { printTemplate } from './slice/grammar/path-template.js';
 import { readDocument } from './slice/read/boundary.js';
 import { readSchema } from './slice/read/schema.js';
@@ -102,7 +103,7 @@ function enteredAt(entry: DefinitionId): Model {
   return {
     entry,
     resources: [MAIN, PET].map((uri) => ({ id: identified(uri), dynamicAnchors: new Map() })),
-    record: { written: [], places: [], closed: [] },
+    record: { written: [], places: [], closed: [], ignored: [] },
     definitions: SHAPES.map(([id, shape]) => ({ id, aliases: [], shape: canonical(shape) })),
   };
 }
@@ -196,7 +197,7 @@ const OTHER_ITEM = inResource(OTHER, { step: 'path', path: address('/foo') });
 /** A second description, with a path of its own that is no path of the API. */
 function ofSeveral(): Root {
   const root = ofOneDocument();
-  const says: RootApi = {
+  const says: Api = {
     title: 'Another API',
     version: '7',
     servers: [{ address: address('/'), variables: NOTHING, extensions: NOTHING }],

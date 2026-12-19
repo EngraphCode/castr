@@ -216,7 +216,9 @@ pnpm test:picture   # check the rows are whole, the bars hold, and every cell is
 A second instrument stands beside the picture. `pnpm strings --all src`, run from `lib/`,
 counts where the source works on text and not on a syntax tree, by kind; without `--all`
 it leaves out what the first count of Castr did not hold. What it counts, and what it does
-not see, is in [`strings/string-use.ts`](strings/string-use.ts). No test pins the count.
+not see, is in [`strings/string-use.ts`](strings/string-use.ts). No test pins the count of `src`. In the
+prototype, `design/characters.e2e.test.ts` runs it and holds every file at none but those that
+[`design/characters-allowed.ts`](design/characters-allowed.ts) names.
 
 ## Where the rows come from
 

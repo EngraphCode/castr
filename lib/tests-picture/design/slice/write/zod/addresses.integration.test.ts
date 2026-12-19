@@ -22,8 +22,9 @@ import * as z from 'zod';
 import { DOCUMENT, NONE, array, at, fields, filedAs, named, object, ref } from '../../../build.js';
 import { NOTHING, method, on, range } from '../../../build-boundary.js';
 import { constantOf } from '../../../exact.js';
+import type { Carried, ContentEntry } from '../../../boundary.js';
 import type { DefinitionId, Method, ParameterLocation, Shape, Status } from '../../../model.js';
-import type { Defined, Definitions, Root, RootCarried, RootContent } from '../../../root.js';
+import type { Defined, Definitions, Root } from '../../../root.js';
 
 import { readMediaType } from '../../grammar/media-type.js';
 import { document, folderOf, held, loadFrom, printed, schemaAt, use } from './by-hand.js';
@@ -33,7 +34,7 @@ function own(name: string): Shape {
   return { kind: 'values', values: [constantOf(name), constantOf('other')] };
 }
 
-function carriedBy(shape: Shape): RootCarried {
+function carriedBy(shape: Shape): Carried {
   return { by: 'shape', shape, styled: { style: 'simple', explode: false, reserved: false } };
 }
 
@@ -45,7 +46,7 @@ function parameter(id: string, name: string, location: ParameterLocation): Defin
   return held<'parameter'>(id, is);
 }
 
-function content(text: string, media: string): RootContent {
+function content(text: string, media: string): ContentEntry {
   const range = readMediaType(text);
   if (!range.ok) {
     throw new Error('not a media type', { cause: range.error });

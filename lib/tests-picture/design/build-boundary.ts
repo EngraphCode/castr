@@ -27,6 +27,7 @@ import type {
   Step,
   TemplatePart,
 } from './model.js';
+import type { Kind } from './types/kind.js';
 
 export const NOTHING = new Map<string, never>();
 
@@ -35,8 +36,8 @@ export function placed(...place: Step[]): DefinitionId {
   return at(...place);
 }
 
-export function use(to: DefinitionId): Use {
-  return { edge: { target: { state: 'resolved', to } } };
+export function use<K extends Kind>(kind: K, to: DefinitionId): Use<K> {
+  return { edge: { kind, target: { state: 'resolved', to } } };
 }
 
 /** A templated address: text, and `{ variable }` for each variable. */

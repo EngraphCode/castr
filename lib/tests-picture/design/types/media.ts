@@ -7,7 +7,7 @@ import type { Encodings } from './encoding.js';
 import type { Extensions } from './extensions.js';
 import type { MediaRange } from './media-range.js';
 import type { Shape } from './shape.js';
-import type { Use } from './use.js';
+import type { Use, UsesByName } from './use.js';
 
 export interface Media {
   /** The whole content, where a shape is given for it. */
@@ -20,8 +20,14 @@ export interface Media {
   readonly encodings?: Encodings;
   /** One example, given without a name. It is never given beside named ones. */
   readonly example?: Constant;
-  readonly examples: ReadonlyMap<string, Use>;
+  readonly examples: UsesByName<'example'>;
   readonly extensions: Extensions;
 }
 
-export type Content = readonly { readonly range: MediaRange; readonly media: Use }[];
+/** One entry of a content. A writer keys it by the text its media type prints as. */
+export interface ContentEntry {
+  readonly range: MediaRange;
+  readonly media: Use<'media'>;
+}
+
+export type Content = readonly ContentEntry[];

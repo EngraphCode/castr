@@ -3,9 +3,10 @@
  * where the operation states none, or of the API where neither does.
  */
 
+import type { Api } from '../../../boundary.js';
 import type { TemplatePart } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
-import type { Defined, RootApi } from '../../../root.js';
+import type { Defined } from '../../../root.js';
 import { printTemplate } from '../../grammar/path-template.js';
 import { notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
@@ -16,6 +17,7 @@ interface Variable {
   readonly default: string;
   /** The only values it may have, where they are stated. */
   readonly allowed?: readonly string[];
+  readonly description?: string;
 }
 
 export interface Server {
@@ -23,6 +25,7 @@ export interface Server {
   readonly address: string;
   readonly parts: readonly TemplatePart[];
   readonly name?: string;
+  readonly description?: string;
   readonly variables: readonly Variable[];
 }
 
@@ -36,8 +39,8 @@ function writeServer(server: Stated[number]): Server {
     address,
     name,
     variables,
-    // Said for a person to read.
-    description: _description,
+    description,
+    // Left out, as `module.ts` says of every part.
     extensions: _extensions,
     ...left
   } = server;
@@ -46,12 +49,12 @@ function writeServer(server: Stated[number]): Server {
     address: printTemplate(address),
     parts: address,
     ...(name === undefined ? {} : { name }),
+    ...(description === undefined ? {} : { description }),
     variables: [...variables].map(([variable, stated]) => {
       const {
         default: usual,
         allowed,
-        // Said for a person to read.
-        description: _words,
+        description: words,
         extensions: _beside,
         ...others
       } = stated;
@@ -60,6 +63,7 @@ function writeServer(server: Stated[number]): Server {
         name: variable,
         default: usual,
         ...(allowed === undefined ? {} : { allowed }),
+        ...(words === undefined ? {} : { description: words }),
       };
     }),
   };
@@ -74,7 +78,7 @@ function writeServer(server: Stated[number]): Server {
  */
 export function writeServers(
   holders: readonly Holder[],
-  api: RootApi,
+  api: Api,
   of: ModelPlace,
 ): Written<readonly Server[]> {
   const [servers, at] = holders.find(([stated]) => stated !== undefined) ?? [api.servers, of];

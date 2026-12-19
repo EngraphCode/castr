@@ -3,25 +3,11 @@
  */
 
 import type { TemplatePart } from './address.js';
+import type { PartKind } from './kind.js';
 import type { MediaRange } from './media-range.js';
 import type { Method } from './method.js';
 import type { ParameterLocation } from './parameter-location.js';
 import type { Status } from './status.js';
-
-/** The kinds of part a description can state once and use twice. */
-type PartKind =
-  | 'path-item'
-  | 'operation'
-  | 'parameter'
-  | 'header'
-  | 'body'
-  | 'media'
-  | 'response'
-  | 'example'
-  | 'follow'
-  | 'callback'
-  | 'scheme'
-  | 'tag';
 
 /** Where a definition is, in the model's own terms. */
 export type Step =

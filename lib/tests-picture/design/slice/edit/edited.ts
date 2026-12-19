@@ -6,21 +6,10 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
+import type { Use } from '../../boundary.js';
 import type { DefinitionId, Method } from '../../model.js';
-import { nothingElse } from '../../nothing-else.js';
-import { resolvedIn } from '../../shapes.js';
-import { danglingEdges, definitionAt, faultsIn, isPart } from '../../root.js';
-import type {
-  Dangling,
-  Defined,
-  Definitions,
-  EdgeTo,
-  Filed,
-  Kind,
-  Reused,
-  Root,
-  UseOf,
-} from '../../root.js';
+import { danglingEdges, definitionAt, faultsIn, reachedBy } from '../../root.js';
+import type { Dangling, Defined, Definitions, Filed, Kind, Root } from '../../root.js';
 import { printTemplate } from '../grammar/path-template.js';
 import { THE_DOCUMENT } from '../write/refusal.js';
 import type { ModelPlace } from '../write/refusal.js';
@@ -36,29 +25,9 @@ export interface AtPath {
   readonly operation: Defined<'operation'>;
 }
 
-/** The definition a use points at. */
-export function targetOf<K extends Kind>(root: Root, use: UseOf<K>): Defined<K> | undefined {
-  // Words given at a use, in place of the part's own, lead nowhere.
-  const { edge, instead: _instead, ...unused } = use;
-  const { kind, target, ...left }: EdgeTo<K> = edge;
-  nothingElse(unused);
-  nothingElse(left);
-  const to = resolvedIn(target);
-  return to && partFrom(root, kind, to);
-}
-
-/** The part at a place, or the one that a use filed there is of, by way of any others. */
-function partFrom<K extends Kind>(root: Root, kind: K, id: DefinitionId): Defined<K> | undefined {
-  const met = new Set<object>();
-  let found: Defined<K> | Reused<K> | undefined = definitionAt(root, kind, id);
-  while (found !== undefined && !isPart(found) && !met.has(found)) {
-    met.add(found);
-    const { uses, id: _id, aliases: _aliases, ...left } = found;
-    nothingElse(left);
-    const to = resolvedIn(uses.edge.target);
-    found = to && definitionAt(root, kind, to);
-  }
-  return found !== undefined && isPart(found) ? found : undefined;
+/** The part a use leads to as it is filed, which an edit changes. Words given at a use lead nowhere. */
+export function targetOf<K extends Kind>(root: Root, use: Use<K>): Defined<K> | undefined {
+  return reachedBy(root, use)?.part;
 }
 
 export function operationsOf(root: Root): readonly AtPath[] {

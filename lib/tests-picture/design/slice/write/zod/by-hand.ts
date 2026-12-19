@@ -11,7 +11,9 @@ import * as z from 'zod';
 
 import { at, named } from '../../../build.js';
 import { NOTHING } from '../../../build-boundary.js';
-import type { Defined, Definitions, EdgeTo, Kind, Root, UseOf } from '../../../root.js';
+import type { EdgeTo } from '../../../model.js';
+import type { Use } from '../../../boundary.js';
+import type { Defined, Definitions, Kind, Root } from '../../../root.js';
 
 import { writeZodModule } from './module.js';
 
@@ -63,7 +65,7 @@ export function document(definitions: Partial<Definitions>): Root {
     },
     definitions: { ...NO_DEFINITIONS, ...definitions },
     resources: [],
-    record: { written: [], places: [], closed: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
   };
 }
 
@@ -71,7 +73,7 @@ export function held<K extends Kind>(name: string, is: Defined<K>['is']): Define
   return { id: at(named(name)), aliases: [], is };
 }
 
-export function use<K extends Kind>(kind: K, name: string): UseOf<K> {
+export function use<K extends Kind>(kind: K, name: string): Use<K> {
   const edge: EdgeTo<K> = { kind, target: { state: 'resolved', to: at(named(name)) } };
   return { edge };
 }

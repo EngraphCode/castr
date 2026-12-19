@@ -11,13 +11,18 @@ import { describe, expect, it } from 'vitest';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-describe('the canonical form of a shape', () => {
-  it('is asked for by no file of the prototype that is not a test', () => {
+describe('the canonical form', () => {
+  it('is asked for by no file of the prototype that is not a test, but that of a whole asks for that of a shape', () => {
     const project = new Project();
     project.addSourceFilesAtPaths([`${HERE}**/*.ts`, `!${HERE}**/*.test.ts`]);
-    const canonical = project.getSourceFileOrThrow(`${HERE}canonical.ts`);
+    const askers = (file: string): readonly string[] =>
+      project
+        .getSourceFileOrThrow(`${HERE}${file}`)
+        .getReferencingSourceFiles()
+        .map((one) => one.getBaseName());
 
     expect(project.getSourceFiles().length).toBeGreaterThan(100);
-    expect(canonical.getReferencingSourceFiles().map((file) => file.getBaseName())).toEqual([]);
+    expect(askers('canonical.ts')).toEqual(['canonical-root.ts']);
+    expect(askers('canonical-root.ts')).toEqual([]);
   });
 });

@@ -3,12 +3,13 @@
  * operation takes, in four places and in a body, and what each of its responses gives.
  */
 
+import type { Carried, ContentEntry, Use } from '../../../boundary.js';
 import type { TypeNode } from 'typescript';
 
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
 import { definitionAt, isPart } from '../../../root.js';
-import type { Defined, Reused, Root, RootCarried, RootContent, UseOf } from '../../../root.js';
+import type { Defined, Reused, Root } from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
 import {
   isIgnoredOfResponse,
@@ -70,7 +71,7 @@ export class PartWriter {
   }
 
   /** The definition a use is of. */
-  used<K extends WrittenKind>(kind: K, use: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
+  used<K extends WrittenKind>(kind: K, use: Use<K>, from: ModelPlace): Written<Defined<K>> {
     // Words given at a use, in place of the part's own, are not in a type.
     const { edge, instead: _instead, ...unused } = use;
     const { kind: _kind, target, ...left } = edge;
@@ -156,7 +157,7 @@ export class PartWriter {
     return mapped(type, (written) => ({ key, presence, type: written }));
   }
 
-  #carried(carried: RootCarried, at: ModelPlace): Written<TypeNode> {
+  #carried(carried: Carried, at: ModelPlace): Written<TypeNode> {
     if (carried.by === 'media') {
       return notYetBuilt(at, 'parameters and headers', 'carried by a media type');
     }
@@ -166,7 +167,7 @@ export class PartWriter {
     return this.#scope.write(shape, at);
   }
 
-  #body(use: UseOf<'body'> | undefined, from: ModelPlace): Written<Member> {
+  #body(use: Use<'body'> | undefined, from: ModelPlace): Written<Member> {
     const key = 'requestBody';
     if (use === undefined) {
       return { ok: true, value: absent(key) };
@@ -235,7 +236,7 @@ export class PartWriter {
       : mapped(typeOfAll(members, at), (type) => required('headers', type));
   }
 
-  #content(content: readonly RootContent[], from: ModelPlace): Written<TypeNode> {
+  #content(content: readonly ContentEntry[], from: ModelPlace): Written<TypeNode> {
     const members = content.map(({ range, media, ...left }) => {
       nothingElse(left);
       const used = this.used('media', media, from);

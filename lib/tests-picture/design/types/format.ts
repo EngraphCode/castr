@@ -5,7 +5,8 @@
  * decides nothing of a shape is said of it (`Said.format`). A name is shared by every
  * specification that gives it one meaning. Where two specifications give one name two
  * meanings, the one that is not the plain meaning says whose it is. That tells meanings
- * apart and never where a value was read.
+ * apart and never where a value was read. Every member says it, `shared` for the plain meaning,
+ * so that a member's own fields are taken with no other.
  */
 
 import type { Pattern } from './pattern.js';
@@ -76,7 +77,7 @@ export type PatternedFormat =
  * that defines it, then that of OpenAPI's registry of formats, then Zod's.
  */
 export type StringFormat =
-  | { readonly name: PlainFormat }
+  | { readonly name: PlainFormat; readonly whose: 'shared' }
   /** RFC 5322 and RFC 1034, where the later draft has RFC 5321 and RFC 1123. */
   | { readonly name: 'email' | 'hostname'; readonly whose: 'draft-07' }
   /** Stricter than the plain meaning, or looser, or both. */
@@ -104,13 +105,19 @@ export type StringFormat =
       readonly version?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
     }
   /** An address the WHATWG URL Standard parses, which is not a `uri`. */
-  | { readonly name: 'url'; readonly hostname?: Pattern; readonly protocol?: Pattern }
-  | { readonly name: 'nanoid'; readonly length: bigint }
-  | { readonly name: 'mac'; readonly delimiter: string }
+  | {
+      readonly name: 'url';
+      readonly whose: 'shared';
+      readonly hostname?: Pattern;
+      readonly protocol?: Pattern;
+    }
+  | { readonly name: 'nanoid'; readonly whose: 'shared'; readonly length: bigint }
+  | { readonly name: 'mac'; readonly whose: 'shared'; readonly delimiter: string }
   /** A JSON Web Token, signed by this algorithm where one is named. */
-  | { readonly name: 'jwt'; readonly algorithm?: string }
+  | { readonly name: 'jwt'; readonly whose: 'shared'; readonly algorithm?: string }
   | {
       readonly name: 'hash';
+      readonly whose: 'shared';
       readonly algorithm: 'md5' | 'sha1' | 'sha256' | 'sha384' | 'sha512';
       readonly encoding: 'hex' | 'base64' | 'base64url';
     };

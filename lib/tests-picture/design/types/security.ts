@@ -2,10 +2,13 @@
  * What lets a caller in.
  */
 
-import type { Edge } from './edge.js';
+import type { EdgeTo } from './edge.js';
 
 /** One way to be let in, with what it asks: scopes, or roles, by name. */
-type Requirement = readonly { readonly scheme: Edge; readonly asks: readonly string[] }[];
+type Requirement = readonly {
+  readonly scheme: EdgeTo<'scheme'>;
+  readonly asks: readonly string[];
+}[];
 
 /**
  * What lets a caller in: any one of these requirements, each of which needs all its

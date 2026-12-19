@@ -8,7 +8,7 @@ import type { PropertySignature, TypeNode } from 'typescript';
 import type { DefinitionId, Status } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { printStatus } from '../../grammar/status.js';
-import { property, stringNode } from '../../tree.js';
+import { identifier, property, stringNode } from '../../tree.js';
 import { allOf, mapped, notYetBuilt } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
@@ -56,7 +56,7 @@ export function signature({ key, presence, type }: Member): PropertySignature {
 /** The type of these members. `{}` would take nearly any value, so no members is its own type. */
 export function typeOfMembers(members: readonly Member[]): TypeNode {
   return members.length === 0
-    ? factory.createTypeReferenceNode('Record', [
+    ? factory.createTypeReferenceNode(identifier('Record'), [
         factory.createKeywordTypeNode(SyntaxKind.StringKeyword),
         factory.createKeywordTypeNode(SyntaxKind.NeverKeyword),
       ])
@@ -83,6 +83,6 @@ export function typeAt(exported: string, ...keys: readonly string[]): TypeNode {
   return keys.reduce<TypeNode>(
     (type, key) =>
       factory.createIndexedAccessTypeNode(type, factory.createLiteralTypeNode(stringNode(key))),
-    factory.createTypeReferenceNode(exported),
+    factory.createTypeReferenceNode(identifier(exported)),
   );
 }

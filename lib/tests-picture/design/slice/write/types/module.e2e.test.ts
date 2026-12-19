@@ -25,6 +25,7 @@ import {
   visitEachChild,
   visitNode,
 } from 'typescript';
+import type { Api, Carried, ContentEntry, Use } from '../../../boundary.js';
 import type { Node } from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -33,16 +34,7 @@ import { NOTHING, address, method, on, range } from '../../../build-boundary.js'
 import { constantOf } from '../../../exact.js';
 import type { DefinitionId, ParameterLocation, Shape, Status } from '../../../model.js';
 import { faultsIn, partsOf } from '../../../root.js';
-import type {
-  Defined,
-  Definitions,
-  Kind,
-  Root,
-  RootApi,
-  RootCarried,
-  RootContent,
-  UseOf,
-} from '../../../root.js';
+import type { Defined, Definitions, Kind, Root } from '../../../root.js';
 import { readOperation } from '../../read/boundary.js';
 import { readSchema } from '../../read/schema.js';
 import { readText } from '../../read/source.js';
@@ -72,7 +64,7 @@ function held<K extends Kind>(id: DefinitionId, is: Is<K>): Defined<K> {
   return { id, aliases: [], is };
 }
 
-function useOf<K extends Kind>(kind: K, to: DefinitionId): UseOf<K> {
+function useOf<K extends Kind>(kind: K, to: DefinitionId): Use<K> {
   return { edge: { kind, target: { state: 'resolved', to } } };
 }
 
@@ -80,7 +72,7 @@ function closed(shapes: Record<string, Shape>, required: readonly string[]): Sha
   return object({ fields: fields(shapes, required), rest: NONE });
 }
 
-function byShape(shape: Shape, location: ParameterLocation = 'header'): RootCarried {
+function byShape(shape: Shape, location: ParameterLocation = 'header'): Carried {
   const style = location === 'query' || location === 'cookie' ? 'form' : 'simple';
   return { by: 'shape', shape, styled: { style, explode: false, reserved: false } };
 }
@@ -105,7 +97,7 @@ function media(whole: Shape): Is<'media'> {
   return { whole, examples: NOTHING, extensions: NOTHING };
 }
 
-function json(name: string): RootContent {
+function json(name: string): ContentEntry {
   return {
     range: range('application', 'json'),
     media: useOf('media', inPlace(name)),
@@ -133,7 +125,7 @@ function item(more: Partial<Is<'path-item'>>): Is<'path-item'> {
   return { parameters: [], operations: [], extensions: NOTHING, ...more };
 }
 
-function parameters(...names: readonly string[]): readonly UseOf<'parameter'>[] {
+function parameters(...names: readonly string[]): readonly Use<'parameter'>[] {
   return names.map((name) => useOf('parameter', inPlace(name)));
 }
 
@@ -151,7 +143,7 @@ const REST: Status = { status: 'rest' };
 const THING = at(named('a.Thing'));
 const PROBLEM = at(named('Problem'));
 
-const API: RootApi = {
+const API: Api = {
   title: 'Things',
   version: '1',
   servers: [],
@@ -292,12 +284,12 @@ const DEFINITIONS: Definitions = {
   tag: [],
 };
 
-function root(definitions: Partial<Definitions> = {}, api: Partial<RootApi> = {}): Root {
+function root(definitions: Partial<Definitions> = {}, api: Partial<Api> = {}): Root {
   return {
     entry: { entry: 'api', api: { ...API, ...api } },
     definitions: { ...DEFINITIONS, ...definitions },
     resources: [{ id: THING.resource, dynamicAnchors: new Map() }],
-    record: { written: [], places: [], closed: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
   };
 }
 
@@ -554,7 +546,7 @@ describe(`${OPERATION}, from Oak's document to a client`, () => {
 
 //#region what is refused
 
-function refusals(definitions: Partial<Definitions>, api: Partial<RootApi> = {}) {
+function refusals(definitions: Partial<Definitions>, api: Partial<Api> = {}) {
   const written = writeTypesModule(root(definitions, api));
   const none: readonly WriterRefusal[] = [];
   return written.ok ? none : written.error;
@@ -575,13 +567,13 @@ function instead<K extends Kind>(
   return { [kind]: changed };
 }
 
-const BY_MEDIA: RootCarried = {
+const BY_MEDIA: Carried = {
   by: 'media',
   range: range('application', 'json'),
   media: useOf('media', inPlace('thing')),
 };
 
-const UNBUILT: readonly (readonly [string, Partial<Definitions>, Partial<RootApi>?])[] = [
+const UNBUILT: readonly (readonly [string, Partial<Definitions>, Partial<Api>?])[] = [
   ['webhooks', {}, { webhooks: new Map([['w', useOf('path-item', inPlace('things'))]]) }],
   ['a schema with no name', { shape: [...DEFINITIONS.shape, held(inPlace('nameless'), STRING)] }],
   [

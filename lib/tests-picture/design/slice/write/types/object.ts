@@ -54,9 +54,9 @@ function writeField(
     : mapped(scope.write(shape, place), (type) => property(name, type, presence));
 }
 
-/** The shape every key must satisfy, unless it is `string`, which every key is (SPEC-G-5). */
+/** The shape every key must satisfy, unless every key does, as each is a string (SPEC-G-5). */
 function refusingNames(names: Shape | undefined): Shape | undefined {
-  return isDeepStrictEqual(names, STRING) ? undefined : names;
+  return names?.kind === 'every' || isDeepStrictEqual(names, STRING) ? undefined : names;
 }
 
 /** Every key of an object that names none, as an index signature. */

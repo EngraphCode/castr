@@ -8,12 +8,13 @@
  */
 
 import { SyntaxKind, factory } from 'typescript';
+import type { Api, ApiPath } from '../../../boundary.js';
 import type { Statement, TypeNode } from 'typescript';
 
 import type { Method, Shape } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { definitionAt } from '../../../root.js';
-import type { Defined, Root, RootApi, RootPath } from '../../../root.js';
+import type { Defined, Root } from '../../../root.js';
 import { exportedInterface, identifier, print } from '../../tree.js';
 import { refusedOfAny } from '../documents.js';
 import { THE_DOCUMENT, allOf, mapped, notYetBuilt } from '../refusal.js';
@@ -89,7 +90,7 @@ class ModuleWriter {
     this.#parts = new PartWriter(root, this.#scope);
   }
 
-  write(api: RootApi): Written<string> {
+  write(api: Api): Written<string> {
     const operations: Written<Member>[] = [];
     const paths = (api.paths ?? []).map((stated) => {
       const { path, item, ...left } = stated;
@@ -132,7 +133,7 @@ class ModuleWriter {
   }
 
   /** The type of a path. Each operation with a name is put among the operations. */
-  #path(use: RootPath['item'], operations: Written<Member>[]): Written<TypeNode> {
+  #path(use: ApiPath['item'], operations: Written<Member>[]): Written<TypeNode> {
     const used = this.#parts.used('path-item', use, THE_DOCUMENT);
     if (!used.ok) {
       return used;

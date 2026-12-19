@@ -16,10 +16,11 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
+import type { ContentEntry } from '../../boundary.js';
 import type { ByKind, DefinitionId, Field, ObjectPart, Shape } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
 import { definitionAt } from '../../root.js';
-import type { Defined, Kind, Root, RootContent } from '../../root.js';
+import type { Defined, Kind, Root } from '../../root.js';
 import { atLeastOne, ofKinds, resolvedIn, saying } from '../../shapes.js';
 import { readMediaType } from '../grammar/media-type.js';
 import { within } from '../write/refusal.js';
@@ -283,7 +284,7 @@ function mediaAt(root: Root, address: ResponseAddress): Tried<Defined<'media'>> 
     return refused({ kind: 'UNKNOWN-RESPONSE', at: placeOf(operation.value), why: {} });
   }
   const asked = readMediaType(address.mediaType);
-  const entry: RootContent | undefined = response.is.content.find(
+  const entry: ContentEntry | undefined = response.is.content.find(
     ({ range }) => asked.ok && isDeepStrictEqual(range, asked.value),
   );
   const media = entry && targetOf(root, entry.media);

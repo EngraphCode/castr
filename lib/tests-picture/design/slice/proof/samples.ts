@@ -324,10 +324,13 @@ function restOf(schema: JsonObject): Json | undefined {
   );
 }
 
+/** What `propertyNames` may be and refuse no name, for each is a string. */
+const ANY_NAME: readonly unknown[] = [undefined, true, {}, { type: 'string' }];
+
 function objectValues(sampler: Sampler, schema: JsonObject): Values {
   const { properties = {}, required = [], propertyNames } = schema;
-  if (propertyNames !== undefined && !isDeepStrictEqual(propertyNames, { type: 'string' })) {
-    throw new Error('the judge knows only `type: string` as `propertyNames`');
+  if (!ANY_NAME.some((schema) => isDeepStrictEqual(propertyNames, schema))) {
+    throw new Error('the judge knows only `propertyNames` that refuse no name');
   }
   const fields = Object.entries(object(properties, '`properties`')).map(
     ([key, field]) => [key, valuesOf(sampler, field)] as const,

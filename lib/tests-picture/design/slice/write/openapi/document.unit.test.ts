@@ -111,7 +111,7 @@ describe('a document comes back as it was stated', () => {
   it('and every fact is stated where no record says it was not', () => {
     const value = written({
       ...read(WHOLE),
-      record: { written: [], places: [], closed: [], unsaid: [] },
+      record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
     });
 
     expect(value).toMatchObject({

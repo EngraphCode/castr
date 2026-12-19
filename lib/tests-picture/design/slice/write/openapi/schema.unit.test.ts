@@ -61,6 +61,10 @@ describe('a schema comes back as it was said', () => {
       },
     ],
     [
+      'any keys, by a schema of their names that says nothing',
+      { type: 'object', propertyNames: {}, additionalProperties: { type: 'number' } },
+    ],
+    [
       'a reference',
       { type: 'array', items: { $ref: '#/components/schemas/error.BAD~1REQUEST~0' } },
     ],

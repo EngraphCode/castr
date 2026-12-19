@@ -311,7 +311,7 @@ function rootOf(is: Shape): Root {
       tag: [],
     },
     resources: [{ id: DOCUMENT, dynamicAnchors: new Map() }],
-    record: { written: [], places: [], closed: [], unsaid: [] },
+    record: { written: [], places: [], closed: [], ignored: [], unsaid: [] },
   };
 }
 

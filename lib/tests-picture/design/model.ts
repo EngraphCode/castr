@@ -32,7 +32,7 @@ export type { AtLeastOne, HavingOne } from './types/at-least-one.js';
 export type { Deciding } from './types/deciding.js';
 export type { Constant } from './types/constant.js';
 export type { Resource } from './types/definition.js';
-export type { Edge } from './types/edge.js';
+export type { Edge, EdgeTo } from './types/edge.js';
 export type { Exact } from './types/exact.js';
 export type { DefinitionId, ResourceId } from './types/identity.js';
 export type { MediaRange } from './types/media-range.js';

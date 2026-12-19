@@ -9,8 +9,9 @@
  */
 
 import { DOCUMENT, NONE } from '../../build.js';
+import type { Use } from '../../boundary.js';
 import type { DefinitionId, Shape, Step, TemplatePart } from '../../model.js';
-import type { Defined, Definitions, Kind, Root, UseOf } from '../../root.js';
+import type { Defined, Definitions, Kind, Root } from '../../root.js';
 import type { Ignored, Sourced } from '../../types/record.js';
 import type { Version } from '../../types/version.js';
 
@@ -21,14 +22,6 @@ import type { ReadShape } from './keywords.js';
 import type { Read, Rejection, SourceNode, Words } from './source.js';
 
 type Unsaid = Root['record']['unsaid'][number];
-
-/**
- * A document as it is read. Its record says what else its source holds that means nothing,
- * so that nothing is passed over in silence.
- */
-export interface DocumentRoot extends Root {
-  readonly record: Root['record'] & { readonly ignored: readonly Ignored[] };
-}
 
 /** A place in the document, in the model's own terms. */
 export type Place = readonly Step[];
@@ -85,7 +78,7 @@ export class Reading {
     this.#readShape = readShape;
   }
 
-  result(entry: Root['entry'], version: Version): Read<DocumentRoot> {
+  result(entry: Root['entry'], version: Version): Read<Root> {
     const unreadable = this.#failures.filter((failure) => failure.kind === 'NOT-READ');
     const [first, ...rest] = unreadable.length > 0 ? unreadable : this.#failures;
     if (first !== undefined) {
@@ -203,7 +196,7 @@ export class Reading {
     kind: K,
     place: Place,
     is: Defined<K>['is'],
-  ): UseOf<K> {
+  ): Use<K> {
     const held: Defined<K>[] = this.#definitions[kind];
     held.push({ id: idAt(place), aliases: [], is });
     this.cameFrom(node, place);
@@ -220,7 +213,7 @@ export class Reading {
     this.#places.push({ thing: 'part', in: idAt(at), place });
   }
 
-  edge<K extends Kind>(kind: K, place: Place): UseOf<K>['edge'] {
+  edge<K extends Kind>(kind: K, place: Place): Use<K>['edge'] {
     return { kind, target: { state: 'resolved', to: { resource: DOCUMENT, place } } };
   }
 
@@ -235,7 +228,7 @@ export class Reading {
     this.#unsaid.push({ of: { resource: DOCUMENT, place }, fact, from });
   }
 
-  /** Names a definition that is not read, for the format says that it is ignored. */
+  /** Names what is not read, for the format says that it is ignored. */
   ignore({ place }: SourceNode, name: string, why: Ignored['why']): void {
     this.#ignored.push({ name, place, why });
   }

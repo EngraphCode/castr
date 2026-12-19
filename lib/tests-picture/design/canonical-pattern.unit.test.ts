@@ -30,8 +30,14 @@ const PLACES: readonly (readonly [string, (flags: Flags) => Shape])[] = [
     'a format given its own',
     (flags) => text({ format: { name: 'email', whose: 'zod', pattern: expression(flags) } }),
   ],
-  ['a host name', (flags) => text({ format: { name: 'url', hostname: expression(flags) } })],
-  ['a protocol', (flags) => text({ format: { name: 'url', protocol: expression(flags) } })],
+  [
+    'a host name',
+    (flags) => text({ format: { name: 'url', whose: 'shared', hostname: expression(flags) } }),
+  ],
+  [
+    'a protocol',
+    (flags) => text({ format: { name: 'url', whose: 'shared', protocol: expression(flags) } }),
+  ],
 ];
 
 describe.each(PLACES)('the flags of an expression of %s', (_place, stating) => {

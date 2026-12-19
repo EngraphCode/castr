@@ -147,6 +147,11 @@ describe('a long chain of named schemas', () => {
   });
 });
 
+/** What refuses a closing, in an order of its own, so that each is compared with one other. */
+function placesIn(closed: ReturnType<typeof closeObjects>): readonly string[] {
+  return closed.ok ? [] : closed.error.map((refusal) => JSON.stringify(refusal)).sort();
+}
+
 describe('a choice of the same schemas by many ways', () => {
   const beside = (schema: object): Schemas => ({ A: { type: 'object', ...schema } });
 
@@ -180,7 +185,7 @@ describe('a choice of the same schemas by many ways', () => {
     const [one, other] = [closeObjects(rootOf(schemas)), closeObjects(rootOf(around))];
 
     expect(one.ok).toBe(false);
-    expect(new Set(other.ok ? [] : other.error)).toEqual(new Set(one.ok ? [] : one.error));
+    expect(placesIn(other)).toEqual(placesIn(one));
   });
 });
 

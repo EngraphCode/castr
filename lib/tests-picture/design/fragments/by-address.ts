@@ -6,8 +6,9 @@
 import { STRING, all, at, fields, named, object, ref } from '../build.js';
 import { NOTHING, address, method, on, range } from '../build-boundary.js';
 import { constantOf } from '../exact.js';
+import type { Carried } from '../boundary.js';
 import type { Shape, Step } from '../model.js';
-import type { Root, RootCarried } from '../root.js';
+import type { Root } from '../root.js';
 
 import {
   ITEM,
@@ -28,7 +29,7 @@ const LIMIT = at(filed('parameter', 'Limit'));
 const WHOLE_NUMBER: Shape = { kind: 'by-kind', kinds: { number: { whole: true } } };
 const JSON_MEDIA = range('application', 'json');
 
-const inQuery = (shape: Shape): RootCarried => ({
+const inQuery = (shape: Shape): Carried => ({
   by: 'shape',
   shape,
   styled: { style: 'form', explode: true, reserved: false },

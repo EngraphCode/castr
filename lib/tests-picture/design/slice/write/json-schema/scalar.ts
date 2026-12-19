@@ -24,7 +24,7 @@ function writeFormat(format: StringFormat, at: ModelPlace): Written<JsonSchema> 
   if (format.name !== 'uri') {
     return notYetBuilt(at, 'formats', format.name);
   }
-  const { name, ...left } = format;
+  const { name, whose: _whose, ...left } = format;
   nothingElse(left);
   return { ok: true, value: { format: name } };
 }

@@ -22,6 +22,7 @@ import {
   SyntaxKind,
   TypeFlags,
   TypeFormatFlags,
+  createCompilerHost,
   createProgram,
   factory,
   flattenDiagnosticMessageText,
@@ -34,7 +35,17 @@ import {
   isVariableDeclaration,
   isIdentifier,
 } from 'typescript';
-import type { Diagnostic, Node, Program, Type, TypeChecker, TypeNode } from 'typescript';
+import type {
+  Diagnostic,
+  Node,
+  Program,
+  Type,
+  TypeChecker,
+  TypeNode,
+  CompilerHost,
+  CompilerOptions,
+  SourceFile,
+} from 'typescript';
 
 import { exportedInterface, identifier, print, property } from '../tree.js';
 import { typeAt } from '../write/types/members.js';
@@ -239,25 +250,49 @@ export function comparison(expected: Expected): string {
 //#endregion
 //#region compiling
 
+const DECLARED = new Map<string, SourceFile>();
+
+/**
+ * A host that reads the declarations of each library once for every program: those of the
+ * language, of Zod and of `openapi-fetch` are the most of what a program reads, and the same in
+ * each. No option that differs between the programs here changes how a file is parsed.
+ */
+function hostOf(options: CompilerOptions): CompilerHost {
+  const host = createCompilerHost(options);
+  return {
+    ...host,
+    getSourceFile: (file, ...others) => {
+      const known = DECLARED.get(file);
+      const read = known ?? host.getSourceFile(file, ...others);
+      if (read?.isDeclarationFile === true) {
+        DECLARED.set(file, read);
+      }
+      return read;
+    },
+  };
+}
+
 export function compileWhole(
   folder: string,
   names: readonly string[],
   exactOptionalPropertyTypes: boolean,
 ): Program {
+  const options: CompilerOptions = {
+    strict: true,
+    exactOptionalPropertyTypes,
+    declaration: true,
+    emitDeclarationOnly: true,
+    target: ScriptTarget.ESNext,
+    lib: ['lib.esnext.d.ts', 'lib.dom.d.ts'],
+    module: ModuleKind.ESNext,
+    moduleResolution: ModuleResolutionKind.Bundler,
+    types: [],
+    skipLibCheck: true,
+  };
   return createProgram(
     names.map((name) => join(folder, name)),
-    {
-      strict: true,
-      exactOptionalPropertyTypes,
-      declaration: true,
-      emitDeclarationOnly: true,
-      target: ScriptTarget.ESNext,
-      lib: ['lib.esnext.d.ts', 'lib.dom.d.ts'],
-      module: ModuleKind.ESNext,
-      moduleResolution: ModuleResolutionKind.Bundler,
-      types: [],
-      skipLibCheck: true,
-    },
+    options,
+    hostOf(options),
   );
 }
 

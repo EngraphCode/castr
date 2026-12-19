@@ -1,8 +1,8 @@
 /**
  * Finds each value of the boundary half that has no meaning and that its type cannot refuse.
  *
- * It reads the types of `boundary.ts`, whose edges do not say their kinds, so `root.ts` gives
- * it a whole document and it needs to know nothing of one.
+ * `root.ts` gives it what a document defines and what is said of its APIs, and it needs to know
+ * nothing more of one.
  */
 
 import { isDeepStrictEqual } from 'node:util';
@@ -13,41 +13,23 @@ import type {
   Media,
   Operation,
   Parameter,
-  Part,
   PathItem,
   Response,
   Server,
   Use,
 } from './boundary.js';
-import type { DefinitionId, Edge, ParameterLocation, Step } from './model.js';
-import { positionsOf } from './positions.js';
+import { partsOf, reachedBy } from './filed.js';
+import type { DefinitionId, EdgeTo, ParameterLocation, Step } from './model.js';
 import { holdsRuntime, readRuntime } from './slice/grammar/runtime.js';
+import { isSameParameter } from './slice/headers.js';
 import { schemeName } from './slice/grammar/scheme-name.js';
 import type { PartFault } from './part-fault.js';
-import type { Reusable } from './types/part.js';
+import type { Defined, Definitions } from './types/filed.js';
+import type { PartKind } from './types/kind.js';
 import type { Passed, Runtime } from './types/runtime.js';
 
-type Is<K extends Part['part']> = Extract<Part, { readonly part: K }>['is'];
-
-interface Held<K extends Part['part']> {
-  readonly id: DefinitionId;
-  readonly is: Is<K>;
-}
-
-/** A use of a part that stands where a part is defined. */
-interface UsedPart {
-  readonly id: DefinitionId;
-  readonly uses: Use;
-}
-
-/** What is defined at one place: a part, or a use of one where its kind has such uses. */
-type Filed<K extends Part['part']> = Held<K> | (K extends Reusable ? UsedPart : never);
-
-/** All that a document files, a list for each kind. */
-type AllFiled = { readonly [K in Part['part']]: readonly Filed<K>[] };
-
 /** The parts a document defines, a list for each kind, with no use of one. */
-type Parts = { readonly [K in Part['part']]: readonly Held<K>[] };
+type Parts = { readonly [K in PartKind]: readonly Defined<K>[] };
 
 type Placed = Extract<PartFault, { readonly steps: unknown }>;
 type Style = Extract<Parameter['carried'], { readonly by: 'shape' }>['styled']['style'];
@@ -79,62 +61,31 @@ function repeated<T>(list: readonly T[]): readonly T[] {
   );
 }
 
-function isHeld<K extends Part['part']>(one: Held<K> | UsedPart): one is Held<K> {
-  return 'is' in one;
-}
-
-function heldOf<K extends Part['part']>(
-  filed: readonly (Held<K> | UsedPart)[],
-): readonly Held<K>[] {
-  return filed.filter(isHeld);
-}
-
-function partsIn(filed: AllFiled): Parts {
+function partsIn(filed: Definitions): Parts {
   return {
     ...filed,
-    parameter: heldOf<'parameter'>(filed.parameter),
-    header: heldOf<'header'>(filed.header),
-    body: heldOf<'body'>(filed.body),
-    response: heldOf<'response'>(filed.response),
-    example: heldOf<'example'>(filed.example),
-    follow: heldOf<'follow'>(filed.follow),
-    scheme: heldOf<'scheme'>(filed.scheme),
+    parameter: partsOf<'parameter'>(filed.parameter),
+    header: partsOf<'header'>(filed.header),
+    body: partsOf<'body'>(filed.body),
+    response: partsOf<'response'>(filed.response),
+    example: partsOf<'example'>(filed.example),
+    follow: partsOf<'follow'>(filed.follow),
+    scheme: partsOf<'scheme'>(filed.scheme),
   };
 }
 
-/** The part an edge leads to, by way of any uses filed on the way. */
-function reached<K extends Part['part']>(all: AllFiled, kind: K, edge: Edge): Held<K> | undefined {
-  const filed: readonly (Held<K> | UsedPart)[] = all[kind];
-  const met = new Set<UsedPart>();
-  let { target } = edge;
-  while (target.state === 'resolved') {
-    const [first] = positionsOf(filed, target.to);
-    const found = first === undefined ? undefined : filed[first];
-    if (found === undefined || isHeld(found)) {
-      return found;
-    }
-    if (met.has(found)) {
-      return undefined;
-    }
-    met.add(found);
-    ({ target } = found.uses.edge);
-  }
-  return undefined;
-}
-
 /** A definition, and those it leads to one after another, each once. */
-function chainOf<K extends Part['part']>(
-  parts: AllFiled,
-  kind: K,
-  from: Held<K>,
-  next: (is: Is<K>) => Edge | undefined,
-): { readonly chain: readonly Held<K>[]; readonly returns: boolean } {
-  const chain = new Set<Held<K>>();
-  let at: Held<K> | undefined = from;
+function chainOf<K extends PartKind>(
+  definitions: Definitions,
+  from: Defined<K>,
+  next: (is: Defined<K>['is']) => EdgeTo<K> | undefined,
+): { readonly chain: readonly Defined<K>[]; readonly returns: boolean } {
+  const chain = new Set<Defined<K>>();
+  let at: Defined<K> | undefined = from;
   while (at !== undefined && !chain.has(at)) {
     chain.add(at);
     const edge = next(at.is);
-    at = edge && reached(parts, kind, edge);
+    at = edge && reachedBy({ definitions }, { edge })?.part;
   }
   return { chain: [...chain], returns: at === from };
 }
@@ -151,7 +102,7 @@ function operationNames({ operation }: Parts): readonly PartFault[] {
   });
 }
 
-function faultsOfParameter({ id, is }: Held<'parameter'>): readonly PartFault[] {
+function faultsOfParameter({ id, is }: Defined<'parameter'>): readonly PartFault[] {
   const { location, carried, required, mayBeEmpty } = is;
   const found: Placed['fault'][] = [];
   if (carried.by === 'shape' && location === 'whole-query') {
@@ -183,7 +134,7 @@ function stylesOfHeaders({ header }: Parts): readonly PartFault[] {
 }
 
 /** Each encoding among some, and within each of them, with the steps that lead to it. */
-function encodingsIn(
+export function encodingsIn(
   encodings: Encodings | undefined,
 ): readonly { readonly one: Encoding; readonly steps: readonly Step[] }[] {
   return placedIn(encodings).flatMap(([step, one]) => {
@@ -220,23 +171,26 @@ function stylesOfEncodings({ media }: Parts): readonly PartFault[] {
 }
 
 /** Whether some parameters hold the whole query, and something else of the query too. */
-function isQueryTwice(parts: AllFiled, uses: readonly Use[]): boolean {
-  const locations = uses.map(({ edge }) => reached(parts, 'parameter', edge)?.is.location);
+function isQueryTwice(definitions: Definitions, uses: readonly Use<'parameter'>[]): boolean {
+  const locations = uses.map((use) => reachedBy({ definitions }, use)?.is.location);
   const ofQuery = locations.filter((one) => one === 'query' || one === 'whole-query');
   return ofQuery.includes('whole-query') && ofQuery.length > 1;
 }
 
 /** The operations that a path's parameters and their own give the query to twice. */
-function queriesByPath(parts: AllFiled, item: Held<'path-item'>): readonly Held<'operation'>[] {
-  const { chain } = chainOf(parts, 'path-item', item, ({ from }) => from);
+function queriesByPath(
+  definitions: Definitions,
+  item: Defined<'path-item'>,
+): readonly Defined<'operation'>[] {
+  const { chain } = chainOf(definitions, item, ({ from }) => from);
   const shared = chain.find(({ is }) => is.parameters.length > 0)?.is.parameters ?? [];
   return chain
     .flatMap(({ is }) => is.operations)
-    .flatMap(({ operation }) => reached(parts, 'operation', operation.edge) ?? [])
-    .filter(({ is }) => isQueryTwice(parts, [...shared, ...is.parameters]));
+    .flatMap(({ operation }) => reachedBy({ definitions }, operation)?.part ?? [])
+    .filter(({ is }) => isQueryTwice(definitions, [...shared, ...is.parameters]));
 }
 
-function queriesTwice(parts: AllFiled): readonly PartFault[] {
+function queriesTwice(parts: Definitions): readonly PartFault[] {
   const items = parts['path-item'].filter(({ is }) => isQueryTwice(parts, is.parameters));
   const others = parts['path-item'].filter((item) => !items.includes(item));
   const byPath = new Set(others.flatMap((item) => queriesByPath(parts, item)));
@@ -272,8 +226,27 @@ function methodsTwice(id: DefinitionId, { operations }: PathItem): readonly Part
   );
 }
 
-function keysTwice(parts: Parts): readonly PartFault[] {
+/** The parameters that one list holds more than once, each said once. */
+function parametersTwice(
+  filed: Definitions,
+  kind: 'operation' | 'path-item',
+  { id, is }: Defined<'operation'> | Defined<'path-item'>,
+): readonly PartFault[] {
+  const list = is.parameters.flatMap((use) => reachedBy({ definitions: filed }, use)?.is ?? []);
+  return list
+    .filter(
+      (one, index) =>
+        list.slice(0, index).filter((other) => isSameParameter(one, other)).length === 1,
+    )
+    .map(({ name, location }) =>
+      fault('one parameter twice', kind, id, { step: 'parameter', name, location }),
+    );
+}
+
+function keysTwice(filed: Definitions, parts: Parts): readonly PartFault[] {
   return [
+    ...parts.operation.flatMap((one) => parametersTwice(filed, 'operation', one)),
+    ...parts['path-item'].flatMap((one) => parametersTwice(filed, 'path-item', one)),
     ...parts.body.flatMap(({ id, is }) => contentTwice('body', id, is)),
     ...parts.response.flatMap(({ id, is }) => contentTwice('response', id, is)),
     ...parts.operation.flatMap(({ id, is }) => statusesTwice(id, is)),
@@ -281,19 +254,19 @@ function keysTwice(parts: Parts): readonly PartFault[] {
   ];
 }
 
-function tagsUnderThemselves(parts: Parts): readonly PartFault[] {
-  return parts.tag
-    .filter((tag) => chainOf(parts, 'tag', tag, ({ parent }) => parent).returns)
+function tagsUnderThemselves(definitions: Definitions): readonly PartFault[] {
+  return definitions.tag
+    .filter((tag) => chainOf(definitions, tag, ({ parent }) => parent).returns)
     .map(({ id }) => fault('its own parent', 'tag', id));
 }
 
 /** Every server that is stated, of an API, of a path, of an operation and of a link. */
-export function serversOf(parts: AllFiled, apis: readonly Api[]): readonly Server[] {
+export function serversOf(parts: Definitions, apis: readonly Api[]): readonly Server[] {
   return [
     ...apis.flatMap(({ servers }) => servers),
     ...parts['path-item'].flatMap(({ is }) => is.servers ?? []),
     ...parts.operation.flatMap(({ is }) => is.servers ?? []),
-    ...heldOf<'follow'>(parts.follow).flatMap(({ is }) => is.server ?? []),
+    ...partsOf<'follow'>(parts.follow).flatMap(({ is }) => is.server ?? []),
   ];
 }
 
@@ -368,6 +341,29 @@ function faultsOfReadings({ follow, callback }: Parts): readonly PartFault[] {
   ];
 }
 
+/** Whether the last step to a tag or a parameter gives it a name, or a location, that it has not. */
+function isNamedOtherwise(
+  { place }: DefinitionId,
+  { name, location }: { readonly name: string; readonly location?: ParameterLocation },
+): boolean {
+  const last = place.at(-1);
+  if (last?.step === 'parameter') {
+    return last.name !== name || last.location !== location;
+  }
+  // A parameter filed as a part is filed under a name of its own, which is not the parameter's.
+  return last?.step === 'part' && last.kind === 'tag' && last.name !== name;
+}
+
+function namesOfOtherPlaces({ tag, parameter }: Parts): readonly PartFault[] {
+  const says = 'another name than its place gives';
+  return [
+    ...tag.filter(({ id, is }) => isNamedOtherwise(id, is)).map(({ id }) => fault(says, 'tag', id)),
+    ...parameter
+      .filter(({ id, is }) => isNamedOtherwise(id, is))
+      .map(({ id }) => fault(says, 'parameter', id)),
+  ];
+}
+
 function schemesByOtherNames({ scheme }: Parts): readonly PartFault[] {
   return scheme
     .filter(({ is: { by } }) => by.scheme === 'http' && schemeName(by.name) !== by.name)
@@ -375,7 +371,7 @@ function schemesByOtherNames({ scheme }: Parts): readonly PartFault[] {
 }
 
 /** Every value without meaning in the parts of a document, and in what is said of its APIs. */
-export function boundaryFaultsIn(filed: AllFiled, apis: readonly Api[]): readonly PartFault[] {
+export function boundaryFaultsIn(filed: Definitions, apis: readonly Api[]): readonly PartFault[] {
   const parts = partsIn(filed);
   return [
     ...operationNames(parts),
@@ -383,10 +379,11 @@ export function boundaryFaultsIn(filed: AllFiled, apis: readonly Api[]): readonl
     ...stylesOfHeaders(parts),
     ...stylesOfEncodings(parts),
     ...queriesTwice(filed),
-    ...keysTwice(parts),
-    ...tagsUnderThemselves(parts),
-    ...serversOf(parts, apis).flatMap(faultsOfServer),
+    ...keysTwice(filed, parts),
+    ...tagsUnderThemselves(filed),
+    ...serversOf(filed, apis).flatMap(faultsOfServer),
     ...faultsOfReadings(parts),
     ...schemesByOtherNames(parts),
+    ...namesOfOtherPlaces(parts),
   ];
 }

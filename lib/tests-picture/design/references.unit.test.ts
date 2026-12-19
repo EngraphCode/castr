@@ -87,7 +87,7 @@ describe('how a reference was spelt', () => {
     const shape = ofObjects({ fields: fields({ x: ref(A) }) });
     const spelt = (as: string): Model => ({
       ...model(shape, [[A, STRING, { kind: 'anchor', name: 'here' }]]),
-      record: { written: [{ in: ROOT, to: A, as }], places: [], closed: [] },
+      record: { written: [{ in: ROOT, to: A, as }], places: [], closed: [], ignored: [] },
     });
     const byAnchor = spelt('#here');
     const byPointer = spelt('#/$defs/a');
@@ -113,7 +113,7 @@ describe('a reference in scope', () => {
         { id: DOCUMENT, dynamicAnchors: new Map() },
         { id: TREE.resource, dynamicAnchors: new Map([['node', TREE]]) },
       ],
-      record: { written: [], places: [], closed: [] },
+      record: { written: [], places: [], closed: [], ignored: [] },
     };
 
     expect(accepts(plain, { child: { extra: 1 } })).toBe(true);

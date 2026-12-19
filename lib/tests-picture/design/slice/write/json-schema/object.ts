@@ -56,6 +56,11 @@ function writeRest(rest: ObjectPart['rest'], at: ModelPlace, scope: Scope): Writ
 }
 
 function writeNames(names: Shape | undefined, at: ModelPlace, scope: Scope): Written<JsonSchema> {
+  if (names?.kind === 'every') {
+    const { kind: _kind, ...left } = names;
+    nothingElse(left);
+    return { ok: true, value: { propertyNames: {} } };
+  }
   return names === undefined
     ? { ok: true, value: {} }
     : mapped(scope.writeWithin(names, within(at, { step: 'names' })), (schema) => ({

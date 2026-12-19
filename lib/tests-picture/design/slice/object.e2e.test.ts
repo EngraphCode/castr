@@ -9,7 +9,7 @@
 import { factory, isCallExpression, isPropertyAccessExpression } from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { NONE, STRING, array, at, fields, named, object, ref } from '../build.js';
+import { EVERY, NONE, STRING, array, at, fields, named, object, ref } from '../build.js';
 import type { AtLeastOne, Shape } from '../model.js';
 import { faultsIn } from '../root.js';
 import type { Root } from '../root.js';
@@ -54,6 +54,17 @@ const FORMS = {
     type: 'object',
     propertyNames: { type: 'string' },
     additionalProperties: { type: 'string', enum: ['ogl-compatible', 'restricted'] },
+  },
+  'any name, by `true`': {
+    type: 'object',
+    properties: { a: TEXT },
+    propertyNames: true,
+    additionalProperties: false,
+  },
+  'any name, by no keyword': {
+    type: 'object',
+    propertyNames: {},
+    additionalProperties: { type: 'string' },
   },
   'unstated, and nothing said': { type: 'object' },
   'unstated at every depth': {
@@ -162,7 +173,9 @@ describe('objects, from a document to compiled output', () => {
     const caught = decided.filter(({ disagreements }) => disagreements.length > 0);
 
     expect(caught.map(({ address }) => address[1])).toEqual(
-      Object.keys(FORMS).filter((name) => name !== 'extra keys'),
+      Object.keys(FORMS).filter(
+        (name) => !['extra keys', 'any name, by no keyword'].includes(name),
+      ),
     );
   });
 
@@ -294,6 +307,17 @@ describe('what of an object is not built', () => {
 
     expect(writeZodModule({ ...root, definitions: held })).toMatchObject(refused);
     expect(writeType(shape, { definition: id, steps: [] }, refer)).toMatchObject(refused);
+  });
+
+  it('names that refuse none are held, and one that says more is not taken for them', () => {
+    const EVERY_NAME = object({ names: EVERY, rest: NONE });
+    const naming = (propertyNames: unknown) =>
+      readForm({ type: 'object', propertyNames, additionalProperties: false });
+
+    expect(naming(true)).toMatchObject({ ok: true, value: EVERY_NAME });
+    expect(naming({})).toMatchObject({ ok: true, value: EVERY_NAME });
+    expect(naming(false)).toMatchObject({ ok: false, error: [{ kind: 'NOT-YET-BUILT' }] });
+    expect(naming({ title: 'A name' }).ok).toBe(false);
   });
 
   it('the reader refuses an object its source opens', () => {

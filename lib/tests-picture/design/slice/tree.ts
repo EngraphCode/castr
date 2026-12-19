@@ -148,6 +148,11 @@ export function memberNode(target: Expression, key: string): Expression {
   return factory.createElementAccessExpression(target, stringNode(key));
 }
 
+/** A value whose type is that of itself and nothing wider: `as const`. */
+export function asConstant(value: Expression): Expression {
+  return factory.createAsExpression(value, factory.createTypeReferenceNode('const'));
+}
+
 export function constant(
   name: Identifier,
   value: Expression,

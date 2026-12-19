@@ -52,7 +52,7 @@ function prototype(): Project {
     skipAddingFilesFromTsConfig: true,
   });
   project.addSourceFilesAtPaths([
-    `${HERE}{root,canonical,evaluate,closures,number-formats,string-formats}.ts`,
+    `${HERE}{root,canonical,canonical-root,evaluate,closures,number-formats,string-formats}.ts`,
     `${HERE}types/**/*.ts`,
     `${HERE}slice/**/*.ts`,
     `!${HERE}**/*.test.ts`,

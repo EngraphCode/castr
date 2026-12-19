@@ -7,26 +7,22 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { DefinedKind, DefinitionFault } from './definition-fault.js';
-import type { DefinitionId, Edge, Resource, ResourceId } from './model.js';
+import type { DefinitionFault } from './definition-fault.js';
+import { definitionAt } from './filed.js';
+import type { Resource, ResourceId } from './model.js';
 import { namesOfTwo } from './names.js';
 import { positionsOf } from './positions.js';
 import type { Alias } from './types/alias.js';
 import type { Boundaries } from './types/boundaries.js';
 import type { Documents } from './types/documents.js';
-import type { Reusable } from './types/part.js';
+import type { Definitions, Filed } from './types/filed.js';
+import type { Kind } from './types/kind.js';
+import type { Reusable } from './types/use.js';
 import type { Words } from './types/words.js';
-
-/** What is defined at one place: a thing, or a use of one. */
-interface Filing {
-  readonly id: DefinitionId;
-  readonly aliases: readonly Alias[];
-  readonly uses?: { readonly edge: Edge; readonly instead?: Words };
-}
 
 /** A document, as far as where its definitions are and what they are called. */
 interface Described {
-  readonly definitions: Readonly<Record<DefinedKind, readonly Filing[]>>;
+  readonly definitions: Definitions;
   readonly resources: readonly Resource[];
   readonly documents?: Documents;
   readonly record: Boundaries['record'];
@@ -39,7 +35,7 @@ export function distinct<T>(list: readonly T[]): readonly T[] {
 }
 
 /** Every kind. One that is missing here does not compile. */
-export const KINDS: { readonly [K in DefinedKind]: K } = {
+export const KINDS: { readonly [K in Kind]: K } = {
   shape: 'shape',
   'path-item': 'path-item',
   operation: 'operation',
@@ -89,25 +85,21 @@ const REUSABLE: { readonly [K in Reusable]: K } = {
   scheme: 'scheme',
 };
 
-function heldAt(
-  { definitions }: Described,
-  kind: DefinedKind,
-  id: DefinitionId,
-): Filing | undefined {
-  const [first] = positionsOf(definitions[kind], id);
-  return first === undefined ? undefined : definitions[kind][first];
-}
-
 /** The use a use leads to, where what is filed there is one. */
-function usedBy(described: Described, kind: Reusable, { uses }: Filing): Filing | undefined {
+function usedBy(
+  described: Described,
+  kind: Reusable,
+  { uses }: Filed<Reusable>,
+): Filed<Reusable> | undefined {
   const target = uses?.edge.target;
-  const found = target?.state === 'resolved' ? heldAt(described, kind, target.to) : undefined;
+  const found = target?.state === 'resolved' ? definitionAt(described, kind, target.to) : undefined;
   return found?.uses === undefined ? undefined : found;
 }
 
 function usesOfNothing(described: Described): readonly DefinitionFault[] {
   return Object.values(REUSABLE).flatMap((kind) => {
-    const filed = described.definitions[kind].filter(({ uses }) => uses !== undefined);
+    const all: readonly Filed<Reusable>[] = described.definitions[kind];
+    const filed = all.filter(({ uses }) => uses !== undefined);
     return [
       ...filed
         .filter(({ uses }) => uses?.edge.target.state === 'resolved' && !says(uses.instead))
@@ -126,7 +118,7 @@ function says(words: Words | undefined): boolean {
 function anchorsOfNothing(described: Described): readonly DefinitionFault[] {
   return described.resources.flatMap(({ id, dynamicAnchors }) =>
     [...dynamicAnchors].flatMap(([anchor, to]) =>
-      heldAt(described, 'shape', to) === undefined
+      definitionAt(described, 'shape', to) === undefined
         ? [{ fault: 'anchor of nothing' as const, resource: id, anchor, to }]
         : [],
     ),

@@ -1,8 +1,9 @@
 /** Schemas of an object: its named fields, and what it takes under any other key. */
 
-import { NONE } from '../../build.js';
+import { EVERY, NONE } from '../../build.js';
 import type { Field, ObjectPart, Shape, Step } from '../../model.js';
 import type { Keywords } from './keywords.js';
+import type { SourceNode } from './source.js';
 
 type Fields = ReadonlyMap<string, Field>;
 
@@ -64,9 +65,20 @@ function readRest(schema: Keywords, within: Within): ObjectPart['rest'] {
   return NONE;
 }
 
+/** Whether a schema is one of the two that say nothing: `true`, and one with no keyword. */
+function refusesNone(schema: SourceNode): boolean {
+  return schema.kind === 'boolean'
+    ? schema.value
+    : schema.kind === 'object' && schema.members.size === 0;
+}
+
 function readNames(schema: Keywords, within: Within): Shape | undefined {
   const names = schema.take('propertyNames');
-  return names && schema.inner(names, ...within, { step: 'names' });
+  if (names === undefined || !refusesNone(names)) {
+    return names && schema.inner(names, ...within, { step: 'names' });
+  }
+  schema.cameFrom(names, ...within, { step: 'names' });
+  return EVERY;
 }
 
 /** A schema with `type: object`. Beside a choice, it is one branch of all its schema says. */

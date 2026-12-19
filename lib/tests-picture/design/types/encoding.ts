@@ -6,7 +6,7 @@ import type { AtLeastOne } from './at-least-one.js';
 import type { Extensions } from './extensions.js';
 import type { MediaRange } from './media-range.js';
 import type { Styled } from './styled.js';
-import type { Use } from './use.js';
+import type { UsesByName } from './use.js';
 
 /**
  * How one part of a multipart or form body is written. One encoding may serve content of
@@ -24,7 +24,7 @@ interface Encoding {
    * the part to be follows from its shape, and the formats do not settle it for every shape.
    */
   readonly ranges?: AtLeastOne<MediaRange>;
-  readonly headers: ReadonlyMap<string, Use>;
+  readonly headers: UsesByName<'header'>;
   readonly within?: Encodings;
   readonly extensions: Extensions;
 }

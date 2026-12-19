@@ -5,9 +5,10 @@
  */
 
 import { nothingElse } from '../nothing-else.js';
-import type { Defined, RootCarried } from '../root.js';
+import type { Carried } from '../boundary.js';
+import type { Defined } from '../root.js';
 
-export function carriedByParameter({ is }: Defined<'parameter'>): RootCarried {
+export function carriedByParameter({ is }: Defined<'parameter'>): Carried {
   const {
     carried,
     name: _name,
@@ -25,7 +26,7 @@ export function carriedByParameter({ is }: Defined<'parameter'>): RootCarried {
   return carried;
 }
 
-export function carriedByHeader({ is }: Defined<'header'>): RootCarried {
+export function carriedByHeader({ is }: Defined<'header'>): Carried {
   const {
     carried,
     description: _description,

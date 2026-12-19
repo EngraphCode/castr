@@ -24,6 +24,7 @@ import type {
 } from './boundary.js';
 import { at as inDocument } from './build.js';
 import type { DefinitionId, TemplatePart } from './model.js';
+import type { Kind } from './types/kind.js';
 
 const NOTHING = new Map<string, never>();
 
@@ -31,8 +32,8 @@ function at(name: string): DefinitionId {
   return inDocument({ step: 'named', name });
 }
 
-function use(name: string): Use {
-  return { edge: { target: { state: 'resolved', to: at(name) } } };
+function use<K extends Kind>(kind: K, name: string): Use<K> {
+  return { edge: { kind, target: { state: 'resolved', to: at(name) } } };
 }
 
 function server(text: string): Server {
@@ -128,11 +129,13 @@ describe('the boundaries of an API', () => {
   it('are two where one item is used at two paths, with one operation', () => {
     const model = description(
       [
-        { path: path('/a'), item: use('shared') },
-        { path: path('/b'), item: use('shared') },
+        { path: path('/a'), item: use('path-item', 'shared') },
+        { path: path('/b'), item: use('path-item', 'shared') },
       ],
       {
-        shared: item({ operations: [{ method: { method: 'get' }, operation: use('read') }] }),
+        shared: item({
+          operations: [{ method: { method: 'get' }, operation: use('operation', 'read') }],
+        }),
         read: operation({ name: 'read' }),
       },
     );
@@ -143,7 +146,9 @@ describe('the boundaries of an API', () => {
   });
 
   it('are none at a path whose item has no operation, and the path is still held', () => {
-    const model = description([{ path: path('/hidden'), item: use('empty') }], { empty: item() });
+    const model = description([{ path: path('/hidden'), item: use('path-item', 'empty') }], {
+      empty: item(),
+    });
 
     expect(boundariesOf(model)).toEqual([]);
     expect(model.api.paths).toHaveLength(1);
@@ -151,19 +156,23 @@ describe('the boundaries of an API', () => {
 });
 
 describe('what is in force at a boundary', () => {
-  const key: Security = [[{ scheme: { target: { state: 'resolved', to: at('key') } }, asks: [] }]];
+  const key: Security = [
+    [{ scheme: { kind: 'scheme', target: { state: 'resolved', to: at('key') } }, asks: [] }],
+  ];
   const model = description(
-    [{ path: path('/things/', { variable: 'id' }), item: use('things') }],
+    [{ path: path('/things/', { variable: 'id' }), item: use('path-item', 'things') }],
     {
       things: item({
         servers: [server('https://path.example')],
-        parameters: [use('id'), use('trace-of-path')],
+        parameters: [use('parameter', 'id'), use('parameter', 'trace-of-path')],
         operations: [
-          { method: { method: 'get' }, operation: use('read') },
-          { method: { method: 'delete' }, operation: use('remove') },
+          { method: { method: 'get' }, operation: use('operation', 'read') },
+          { method: { method: 'delete' }, operation: use('operation', 'remove') },
         ],
       }),
-      read: operation({ parameters: [use('trace-of-read'), use('page')] }),
+      read: operation({
+        parameters: [use('parameter', 'trace-of-read'), use('parameter', 'page')],
+      }),
       remove: operation({ security: [], servers: [server('https://remove.example')] }),
       id: parameter('id', 'path', 'which thing'),
       'trace-of-path': parameter('trace', 'header', 'said of the path'),
@@ -198,7 +207,10 @@ describe('what is in force at a boundary', () => {
 describe('what a source left unsaid', () => {
   it('is in the record, so a style stated and the same style supplied are one value', () => {
     const parts = { things: item(), id: parameter('id', 'path', 'which thing') };
-    const stated = description([{ path: path('/things'), item: use('things') }], parts);
+    const stated = description(
+      [{ path: path('/things'), item: use('path-item', 'things') }],
+      parts,
+    );
     const supplied: Boundaries = {
       ...stated,
       record: { unsaid: [{ of: at('id'), fact: 'style', from: 'the text' }] },

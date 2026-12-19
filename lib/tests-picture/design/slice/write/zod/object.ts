@@ -9,6 +9,7 @@ import type { Expression } from 'typescript';
 import { STRING } from '../../../build.js';
 import type { Field, ObjectPart, Shape } from '../../../model.js';
 import { nothingElse } from '../../../nothing-else.js';
+import type { Look } from '../../look.js';
 import { callMethod, objectNode } from '../../tree.js';
 import {
   allOf,
@@ -21,6 +22,7 @@ import {
 } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 
+import { mayTakeFunction } from './functions.js';
 import { zod } from './scope.js';
 import type { Scope } from './scope.js';
 
@@ -28,17 +30,22 @@ type Entry = readonly [string, Expression];
 
 /**
  * Zod reads a key with `value[key]`, which finds what every object inherits. It skips
- * `__proto__`, and takes an absent `constructor` or `toString` to be present.
+ * `__proto__`, and takes an absent `constructor` or `toString` to be present, with a function
+ * for its value. Where the key is required, that is refused as it should be by any shape that
+ * takes no function.
  */
-function misread(name: string, presence: Field['presence']): boolean {
-  return name === '__proto__' || (presence === 'optional' && name in Object.prototype);
+function misread(name: string, { presence, shape }: Field, look: Look): boolean {
+  return (
+    name === '__proto__' ||
+    (name in Object.prototype && (presence === 'optional' || mayTakeFunction(shape, look)))
+  );
 }
 
 function writeField(name: string, field: Field, at: ModelPlace, scope: Scope): Written<Entry> {
   const { presence, shape, ...left } = field;
   nothingElse(left);
   const place = within(at, { step: 'field', name });
-  if (misread(name, presence)) {
+  if (misread(name, field, scope.look)) {
     return unexpressible(place, 'objects', 'Zod misreads a key that every object inherits');
   }
   return mapped(scope.write(shape, place), (schema) => [
@@ -47,9 +54,9 @@ function writeField(name: string, field: Field, at: ModelPlace, scope: Scope): W
   ]);
 }
 
-/** The shape every key must satisfy, unless it is `string`, which every key is (SPEC-G-5). */
+/** The shape every key must satisfy, unless every key does, as each is a string (SPEC-G-5). */
 function refusingNames(names: Shape | undefined): Shape | undefined {
-  return isDeepStrictEqual(names, STRING) ? undefined : names;
+  return names?.kind === 'every' || isDeepStrictEqual(names, STRING) ? undefined : names;
 }
 
 /**

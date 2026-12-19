@@ -2,12 +2,25 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 
 import type { JsonValue } from '../../../refusals/judge.js';
-import { EVERY, NUMBER, ROOT, STRING, all, fields, model, object } from '../../build.js';
+import {
+  EVERY,
+  NUMBER,
+  ROOT,
+  STRING,
+  all,
+  fields,
+  identified,
+  model,
+  object,
+} from '../../build.js';
 import { canonical } from '../../canonical.js';
 import { asStated } from '../../evaluate.js';
 import { constantOf } from '../../exact.js';
+import { describing, one } from '../../fragments/build.js';
 import { heardTogether } from '../../heard.js';
 import type { Constant, DefinitionId, Shape } from '../../model.js';
+import { faultsIn } from '../../root.js';
+import type { Root } from '../../root.js';
 import { saying } from '../../shapes.js';
 import { writeSchema } from '../../slice/write/json-schema/schema.js';
 import type { Destination } from '../../slice/write/json-schema/scope.js';
@@ -15,6 +28,7 @@ import { notYetBuilt } from '../../slice/write/refusal.js';
 import type { ModelPlace, Written } from '../../slice/write/refusal.js';
 import { writeShape } from '../../slice/write/zod/schema.js';
 import type { Scope } from '../../slice/write/zod/scope.js';
+import type { Place } from '../../types/place.js';
 import { owedIn } from '../kinds.js';
 
 import { UNDEFINED_KEYWORDS } from './undefined-keywords.js';
@@ -42,6 +56,31 @@ function answersOf(shape: Shape): readonly boolean[] {
 describe('P8i: undefined keywords', () => {
   it('owes nothing', () => {
     expect(owedIn(UNDEFINED_KEYWORDS)).toEqual([]);
+  });
+});
+
+/** A schema of Draft-07 that states `prefixItems`, which that draft does not define. */
+const OLDER = identified('older.json');
+const PREFIX: Place = { steps: ['prefixItems'], where: { line: 1, column: 40 } };
+
+describe('a keyword that the version of its document does not define, and a later one does', () => {
+  const holding = (is: Shape, ignored: Root['record']['ignored']): Root => {
+    const root = describing({}, { shape: [one({ resource: OLDER, place: [] }, is)] }, [OLDER]);
+    return { ...root, record: { ...root.record, ignored } };
+  };
+
+  it('is named as ignored, with why, and the model holds together', () => {
+    const why = 'a keyword that the version of its document does not define';
+    const root = holding(PAYMENT, [{ name: 'prefixItems', place: PREFIX, why }]);
+
+    expect(faultsIn(root)).toEqual([]);
+    expect(root.record.ignored).toEqual([{ name: 'prefixItems', place: PREFIX, why }]);
+  });
+
+  it('is never said of the shape, where a writer of a later version would give it a meaning', () => {
+    expect(faultsIn(holding(carrying({ prefixItems: [] }, PAYMENT), []))).toMatchObject([
+      { fault: 'keyword only said', name: 'prefixItems' },
+    ]);
   });
 });
 
@@ -97,7 +136,11 @@ describe('a keyword nothing defines', () => {
     const place = { definition: ROOT, steps: [] };
     const refer = (_to: DefinitionId, at: ModelPlace): Written<never> =>
       notYetBuilt(at, 'references', 'none is here');
-    const scope: Scope = { write: (inner, at) => writeShape(inner, at, scope), refer };
+    const scope: Scope = {
+      write: (inner, at) => writeShape(inner, at, scope),
+      look: () => undefined,
+      refer,
+    };
     const json: Destination = { target: 'json-schema', look: () => undefined, refer };
     const refused = notYetBuilt(place, 'annotations', 'extensions');
 

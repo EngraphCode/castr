@@ -15,11 +15,12 @@
  * the checks read every file there.
  */
 
-export type { Api } from './types/api.js';
+export type { Api, ApiPath } from './types/api.js';
 export type { Body } from './types/body.js';
 export type { Boundaries } from './types/boundaries.js';
 export type { Carried } from './types/carried.js';
-export type { Media } from './types/media.js';
+export type { Header } from './types/header.js';
+export type { ContentEntry, Media } from './types/media.js';
 export type { Operation } from './types/operation.js';
 export type { Parameter } from './types/parameter.js';
 export type { Part } from './types/part.js';

@@ -5,25 +5,16 @@
  *
  * The other modules hold the schemas. Each is here by its address there, which is made of
  * the operation's path and method and of the statuses, media types and names within it. An
- * operation's name is here where it has one, and is a second address there. Anything said of
- * an operation that has no place here is refused.
+ * operation's name is here where it has one, and is a second address there. Anything a format
+ * lets be said of an operation that has no place here is refused.
  */
-
-import { factory } from 'typescript';
 
 import { isJsonValue } from '../../../../refusals/judge.js';
 import { nothingElse } from '../../../nothing-else.js';
 import { resolvedIn } from '../../../shapes.js';
 import { definitionAt, isPart } from '../../../root.js';
-import type {
-  Defined,
-  Reused,
-  Root,
-  RootApi,
-  RootContent,
-  RootPath,
-  UseOf,
-} from '../../../root.js';
+import type { Api, ApiPath, ContentEntry, Use } from '../../../boundary.js';
+import type { Defined, Reused, Root } from '../../../root.js';
 import { printMediaType } from '../../grammar/media-type.js';
 import { printMethod } from '../../grammar/method.js';
 import { printTemplate } from '../../grammar/path-template.js';
@@ -34,7 +25,7 @@ import {
   isSameParameter,
   repeatedHeaders,
 } from '../../headers.js';
-import { constant, identifier, print, valueNode } from '../../tree.js';
+import { asConstant, constant, identifier, print, valueNode } from '../../tree.js';
 import { FILED, refusedOfAny } from '../documents.js';
 import { refusedFacts } from '../facts.js';
 import type { FatesByKind } from '../facts.js';
@@ -73,10 +64,14 @@ const CARRIER = {
   carried: 'written',
   example: 'not yet built',
   examples: 'not yet built',
-  extensions: 'not yet built',
+  extensions: 'left out',
 } as const;
 
-/** Nothing said of an operation is left out: what has no place in an endpoint is refused. */
+/**
+ * Of what a format defines, nothing said of an operation is left out: what has no place in an
+ * endpoint is refused. A field that no format defines says nothing to a reader of endpoints, so
+ * it refuses none of them. It is left out, and is so here for a report to say.
+ */
 const PARTS: FatesByKind<Opened> = {
   'path-item': {
     from: 'not yet built',
@@ -85,7 +80,7 @@ const PARTS: FatesByKind<Opened> = {
     servers: 'written',
     parameters: 'written',
     operations: 'written',
-    extensions: 'not yet built',
+    extensions: 'left out',
   },
   operation: {
     name: 'written',
@@ -96,12 +91,12 @@ const PARTS: FatesByKind<Opened> = {
     parameters: 'written',
     body: 'written',
     responses: 'written',
-    responsesExtensions: 'not yet built',
+    responsesExtensions: 'left out',
     callbacks: 'not yet built',
     deprecated: 'written',
     security: 'written',
     servers: 'written',
-    extensions: 'not yet built',
+    extensions: 'left out',
   },
   parameter: { ...CARRIER, name: 'written', location: 'written', mayBeEmpty: 'not yet built' },
   header: CARRIER,
@@ -109,7 +104,7 @@ const PARTS: FatesByKind<Opened> = {
     description: 'written',
     required: 'written',
     content: 'written',
-    extensions: 'not yet built',
+    extensions: 'left out',
   },
   media: {
     // By its address.
@@ -118,7 +113,7 @@ const PARTS: FatesByKind<Opened> = {
     encodings: 'not yet built',
     example: 'not yet built',
     examples: 'not yet built',
-    extensions: 'not yet built',
+    extensions: 'left out',
   },
   response: {
     summary: 'not yet built',
@@ -126,13 +121,13 @@ const PARTS: FatesByKind<Opened> = {
     headers: 'written',
     content: 'written',
     follows: 'not yet built',
-    extensions: 'not yet built',
+    extensions: 'left out',
   },
   scheme: {
     description: 'written',
     deprecated: 'written',
     by: 'written',
-    extensions: 'not yet built',
+    extensions: 'left out',
   },
   // An endpoint names its tags. What a tag is belongs to the document, and not to a call.
   tag: {
@@ -148,9 +143,9 @@ const PARTS: FatesByKind<Opened> = {
 
 class EndpointWriter {
   readonly #root: Root;
-  readonly #api: RootApi;
+  readonly #api: Api;
 
-  constructor(root: Root, api: RootApi) {
+  constructor(root: Root, api: Api) {
     this.#root = root;
     this.#api = api;
   }
@@ -187,7 +182,7 @@ class EndpointWriter {
     return joined(allOf<never>(refused), endpoints, (_, all) => all.flat());
   }
 
-  #used<K extends Opened>(kind: K, use: UseOf<K>, from: ModelPlace): Written<Defined<K>> {
+  #used<K extends Opened>(kind: K, use: Use<K>, from: ModelPlace): Written<Defined<K>> {
     const { edge, instead, ...unused } = use;
     const { kind: _kind, target, ...left } = edge;
     nothingElse(unused);
@@ -207,7 +202,7 @@ class EndpointWriter {
 
   /** Each media type of a content, with the address of its schema. */
   #content(
-    content: readonly RootContent[],
+    content: readonly ContentEntry[],
     from: ModelPlace,
     addressOf: (mediaType: string) => SchemaAddress,
   ): Written<readonly EndpointContent[]> {
@@ -224,7 +219,7 @@ class EndpointWriter {
     );
   }
 
-  #path({ path, item, ...others }: RootPath): Written<readonly Endpoint[]> {
+  #path({ path, item, ...others }: ApiPath): Written<readonly Endpoint[]> {
     nothingElse(others);
     const used = this.#used('path-item', item, THE_DOCUMENT);
     if (!used.ok) {
@@ -244,7 +239,7 @@ class EndpointWriter {
   }
 
   #operation(
-    use: UseOf<'operation'>,
+    use: Use<'operation'>,
     path: Defined<'path-item'>,
     place: OperationPlace,
   ): Written<Omit<Endpoint, 'method' | 'path' | 'parts'>> {
@@ -292,7 +287,7 @@ class EndpointWriter {
   }
 
   /** A tag by its name, whether the document declares it or not. */
-  #tag(edge: UseOf<'tag'>['edge'], from: ModelPlace): Written<string> {
+  #tag(edge: Use<'tag'>['edge'], from: ModelPlace): Written<string> {
     const undeclared = undeclaredTag(edge);
     if (undeclared !== undefined) {
       return { ok: true, value: undeclared };
@@ -302,7 +297,7 @@ class EndpointWriter {
   }
 
   #parameters(
-    uses: readonly UseOf<'parameter'>[],
+    uses: readonly Use<'parameter'>[],
     from: ModelPlace,
     place: OperationPlace,
   ): Written<readonly EndpointParameter[]> {
@@ -327,7 +322,7 @@ class EndpointWriter {
   }
 
   #body(
-    use: UseOf<'body'> | undefined,
+    use: Use<'body'> | undefined,
     from: ModelPlace,
     place: OperationPlace,
   ): Written<{ readonly body?: EndpointBody }> {
@@ -386,7 +381,7 @@ class EndpointWriter {
     }));
   }
 
-  #security(security: RootApi['security'], at: ModelPlace): Written<Endpoint['security']> {
+  #security(security: Api['security'], at: ModelPlace): Written<Endpoint['security']> {
     return allOf(
       security.map((requirement) =>
         allOf(
@@ -420,7 +415,7 @@ function withShared(
 /** What is said of a part for a person to read: at its use, or else by the part itself. */
 function description(
   is: { readonly description?: string },
-  use?: UseOf<'body' | 'header' | 'parameter' | 'response'>,
+  use?: Use<'body' | 'header' | 'parameter' | 'response'>,
 ): { readonly description?: string } {
   const said = use?.instead?.description ?? is.description;
   return said === undefined ? {} : { description: said };
@@ -429,7 +424,7 @@ function description(
 function carrier(
   name: string,
   part: Defined<'parameter'> | Defined<'header'>,
-  use: UseOf<'parameter' | 'header'>,
+  use: Use<'parameter' | 'header'>,
   schema: SchemaAddress,
 ): Written<EndpointHeader> {
   const { carried, required, deprecated } = part.is;
@@ -458,10 +453,7 @@ export function writeEndpointsModule(root: Root): Written<string> {
     if (!isJsonValue(endpoints)) {
       throw new TypeError('an endpoint is not plain data');
     }
-    const value = factory.createAsExpression(
-      valueNode(endpoints),
-      factory.createTypeReferenceNode('const'),
-    );
+    const value = asConstant(valueNode(endpoints));
     return print([constant(identifier('endpoints'), value, 'exported')]);
   });
 }

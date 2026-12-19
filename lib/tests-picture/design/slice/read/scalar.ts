@@ -44,7 +44,7 @@ function readString(schema: Keywords): 'any' | StringPart {
     schema.unbuilt(format, 'a format', format.value);
     return 'any';
   }
-  return { format: { name: 'uri' } };
+  return { format: { name: 'uri', whose: 'shared' } };
 }
 
 function readNumber(schema: Keywords): 'any' | NumberPart {

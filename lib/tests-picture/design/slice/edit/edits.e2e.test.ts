@@ -193,7 +193,7 @@ const URL_TEXT: Shape = {
   said: { description: 'Where the resource is on Oak’s website' },
   of: {
     kind: 'by-kind',
-    kinds: { string: { format: { name: 'uri' } } },
+    kinds: { string: { format: { name: 'uri', whose: 'shared' } } },
   },
 };
 const OAK_URL: Property = {
