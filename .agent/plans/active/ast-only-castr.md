@@ -166,9 +166,8 @@ and are all back before Castr moves. OCE uses Castr for none of this today.
 
 **State, 19 December 2026**
 
-- **Merged:** U1 (#213), U6 to U11 (#214) and wave T-EC (#217).
+- **Merged:** U1 (#213), U2 and U5 (#218), U6 to U11 (#214) and wave T-EC (#217).
 - **Done:** R1.1, R1.2 and R1.5; U12 and U13, by the pull request that carries this plan.
-- **In review:** U2 and U5, in #218.
 - **Lane P:** waves P-0 to P-6 are closed, on `design/model-prototype` at `d4d5e723`. Three independent reviews of the first
   slice found the structure sound and gave a wave of cures, P-6q, which is running now:
   - Q1: one meaning has one value.
@@ -178,7 +177,7 @@ and are all back before Castr moves. OCE uses Castr for none of this today.
   - Q5: the boundary says what OpenAPI says.
 - **Lane A:** wave A-1 is drafted.
 
-U2 to U5 and U14 (code-scanning alerts and the other SonarCloud issues) are off this path; they are done before step 7.
+U3, U4 and U14 (code-scanning alerts and the other SonarCloud issues) are off this path; they are done before step 7.
 
 Lane Z is in this plan by the owner's words of 19 December 2026: "Agreed on moving Zod -> OpenAPI up into the current
 high-level plan and creating subplans for it". Repeatable round trips are a later feature, on
