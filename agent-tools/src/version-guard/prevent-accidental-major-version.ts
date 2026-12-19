@@ -5,10 +5,10 @@
  * Checks commit messages for breaking change indicators
  */
 
-import { readFileSync } from 'node:fs';
 import { argv, exit } from 'node:process';
 import { writeErrorLine } from '../core/terminal-output.js';
 
+import { readCommitMessageFile } from './commit-message-file.js';
 import {
   checkForBangCommit,
   checkForBreakingChanges,
@@ -31,7 +31,7 @@ function getCommitMessage(): string {
   }
 
   try {
-    return readFileSync(commitMsgFile, 'utf8');
+    return readCommitMessageFile(commitMsgFile);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     writeErrorLine(`Error reading commit message file: ${message}`);

@@ -20,7 +20,7 @@ import type { Root } from '../../../root.js';
 import { readDocument } from '../../read/boundary.js';
 import { readSchema } from '../../read/schema.js';
 import { readText } from '../../read/source.js';
-import type { Result } from '../../read/source.js';
+import type { Result } from '../../result.js';
 import { folderOf, loadFrom } from '../zod/by-hand.js';
 
 import { endpointsOf, writeEndpointsModule } from './module.js';

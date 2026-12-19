@@ -1,4 +1,4 @@
-/** Why `types/template.ts` holds each of its strings. */
+/** Why `Piece`, in `types/shape.ts`, holds each of its strings. */
 
 import type { Reasons } from './reason.js';
 

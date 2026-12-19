@@ -1,4 +1,4 @@
-/** Why `types/shape.ts` holds each of its strings. */
+/** Why `Shape`, in `types/shape.ts`, holds each of its strings. */
 
 import { ANCHOR, type Reasons } from './reason.js';
 

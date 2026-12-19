@@ -16,7 +16,7 @@ import { closeObjects } from '../close.js';
 import { readDocument } from '../read/boundary.js';
 import { readSchema } from '../read/schema.js';
 import { readText } from '../read/source.js';
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 import { endpointsOf, writeEndpointsModule } from '../write/endpoints/module.js';
 import { writeTypesModule } from '../write/types/module.js';
 import { folderOf, loadFrom } from '../write/zod/by-hand.js';

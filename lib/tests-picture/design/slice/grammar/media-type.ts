@@ -9,7 +9,7 @@
 
 import type { MediaRange } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 
 import { Cursor } from './cursor.js';
 

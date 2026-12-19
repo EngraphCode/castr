@@ -10,7 +10,7 @@ import { closeObjects } from '../../close.js';
 import { readDocument } from '../../read/boundary.js';
 import { readSchema } from '../../read/schema.js';
 import { readText } from '../../read/source.js';
-import type { Result } from '../../read/source.js';
+import type { Result } from '../../result.js';
 
 import { writeDocument } from './document.js';
 import { schemasOf } from './schema.js';

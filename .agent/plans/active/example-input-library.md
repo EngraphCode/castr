@@ -3,7 +3,7 @@ title: Example-input library — a wide variety of pinned input documents
 status: active
 lane: active
 created: 2026-09-25
-last_updated: 2026-11-19
+last_updated: 2026-12-19
 owner_directive: >-
   Owner, 2026-09-25: "We also need a wide variety of example input schemas to
   test against"; "If the openapi-ts test suits is suitable and appropriately
@@ -17,15 +17,15 @@ todos:
     depends_on: []
   - id: EC-1
     content: The pin record's shape for many sources (repository kind, json and yaml, openapi and fragment kinds, a library directory beside the corpus with one source directory each, a notice per entry, the summary line), proved by the first pinned source, openapi-typescript's fixture files (MIT)
-    status: pending
+    status: completed
     depends_on: [EC-0]
   - id: EC-2
     content: hey-api/openapi-ts specs/3.0.x and specs/3.1.x pinned under the provenance rules, invalid/ included (MIT)
-    status: pending
+    status: completed
     depends_on: [EC-1]
   - id: EC-3
     content: readmeio/oas examples pinned under the provenance rules, JSON serialisation only (MIT and Apache 2.0 notices; train-travel and the third-party-owned documents left out)
-    status: pending
+    status: completed
     depends_on: [EC-1]
   - id: C2-GATE
     content: "Work on SPEC-C-2 begins: the course plan names its legs. The library's JSON Schema tranches wait for this (owner's decision card, 18 November 2026: 'The JSON Schema documents wait for the second capability')"
@@ -41,7 +41,7 @@ todos:
     depends_on: [EC-1, C2-GATE]
   - id: EC-6
     content: learn.openapis.org's two OpenAPI 3.2 examples pinned, YAML as the source (CC BY 4.0)
-    status: pending
+    status: completed
     depends_on: [EC-1]
   - id: EC-7
     content: The OpenAPI Initiative 3.1 and 3.2 meta-schemas, every schema document in src/schemas/validation at each branch commit (four on the day, schema, schema-base, dialect and meta), pinned with the json-schema kind (Apache 2.0); waits for SPEC-C-2 with EC-5
@@ -118,7 +118,12 @@ licence text and gotchas, is the evidence base:
   and both `schema-encoding-style` documents are Initiative-derived by readmeio's own
   `.licenses/openapi-specification.md` and are pinned under Apache 2.0 from that statement;
   readmeio's `train-travel.json` names a non-commercial licence in its API metadata and
-  readmeio states no origin for it, so it is left out; every other readmeio document,
+  readmeio states no origin for it, so it is left out; eight more, found at pickup on
+  19 December 2026, show another origin and are left out (3.0 `link-example`, the same value as
+  the Initiative's; 3.0 `callbacks` and 3.1 `webhooks`, the Initiative's examples changed; the
+  three `petstore-simple` documents, cut down from the Swagger Petstore; 3.0 `star-trek`,
+  another project's API; and 3.0 `http-status-codes`, whose text it says is MDN's); every
+  other readmeio document,
   the ten `openapi-workshop` documents included (their `info.license` says ISC, as API
   metadata), is readmeio's own and pinned under MIT.
 - **Named exclusion.** hey-api's `3.0.x/sdk-method-class-conflict.yaml` ("Internal API")
@@ -177,6 +182,10 @@ Each is taken from the survey's evidence and is open to the owner to strike.
   documents; the meta-schemas reuse it.
 - **C2-GATE before EC-4 and EC-5 (blocking).** The JSON Schema tranches wait until work on
   SPEC-C-2 begins, by the owner's decision of 18 November 2026; EC-7 follows EC-5.
+- **The plan in force (since 18 December 2026).** [The plan for an AST-only Castr](ast-only-castr.md)
+  replaced [the course](../archive/castr-course.md), which this plan calls "the course".
+  Its wave T-EC carries EC-1, EC-2, EC-3 and EC-6, its unit T4.1 is the first reader of the
+  library, and its Part D holds "MOVE: what travels".
 - **The course (since 18 November 2026, this plan precedes MOVE).** Until that day the plan
   sat beside the course and gated nothing in it. By the owner's decisions of 18 November
   the state Castr reaches before MOVE includes the library's standard on its OpenAPI

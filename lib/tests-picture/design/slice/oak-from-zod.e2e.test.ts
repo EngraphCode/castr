@@ -42,7 +42,7 @@ import type { Difference } from './proof/from-zod.js';
 import { readDocument } from './read/boundary.js';
 import { readSchema } from './read/schema.js';
 import { readText } from './read/source.js';
-import type { Result } from './read/source.js';
+import type { Result } from './result.js';
 import { writeZodModule } from './write/zod/module.js';
 
 const TEXT = readFileSync(

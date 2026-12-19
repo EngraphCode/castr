@@ -18,6 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
 import { resolveTrustedGit } from '../core/trusted-git.js';
+import { resolveTrustedPnpm } from '../core/trusted-pnpm.js';
 import {
   runCommitWorkflow,
   type CommitWorkflowDependencies,
@@ -87,7 +88,7 @@ async function runAdvisoryOrchestrator(
 ): Promise<CommitWorkflowProcessResult> {
   process.stderr.write(`${ADVISORY_BANNER}\n`);
   return runInheritedProcess({
-    command: 'pnpm',
+    command: resolveTrustedPnpm(),
     args: ['agent-tools:check-commit-skill-advisories', '-F', input.messageFilePath],
     cwd: input.repoRoot,
   });

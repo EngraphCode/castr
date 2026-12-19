@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Constant, Shape } from './model.js';
 import { nothingElse } from './nothing-else.js';
-import type { Said } from './types/said.js';
+import type { Said } from './types/shape.js';
 
 interface Annotated {
   readonly value: Constant;

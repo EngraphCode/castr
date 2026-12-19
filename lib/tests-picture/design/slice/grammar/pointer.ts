@@ -4,7 +4,7 @@
  */
 
 import type { Steps } from '../../types/place.js';
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 
 /** What stops a text being a JSON Pointer, and the offset it stops at. */
 interface PointerFault {

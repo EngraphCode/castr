@@ -3,6 +3,8 @@ import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
+import { resolveTrustedGit } from '../core/trusted-git.js';
+
 import { LEGACY_COMMS_ROOTS, absolutePath } from './live-types.js';
 import { evaluateLegacyEventRoot } from './path-evaluators.js';
 import { evaluateMergeTopology } from './topology-evaluators.js';
@@ -111,12 +113,13 @@ async function touchedMemoryStateFiles(repoRoot: string): Promise<readonly strin
 }
 
 async function git(repoRoot: string, args: readonly string[]): Promise<string> {
-  return (await execFileAsync('git', args, { cwd: repoRoot })).stdout;
+  return (await execFileAsync(resolveTrustedGit(), args, { cwd: repoRoot })).stdout;
 }
 
 async function gitExitCode(repoRoot: string, args: readonly string[]): Promise<number> {
+  const binary = resolveTrustedGit();
   try {
-    await execFileAsync('git', args, { cwd: repoRoot });
+    await execFileAsync(binary, args, { cwd: repoRoot });
     return 0;
   } catch (error) {
     return typeof error === 'object' && error !== null && 'code' in error ? Number(error.code) : 1;

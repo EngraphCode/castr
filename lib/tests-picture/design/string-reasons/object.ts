@@ -1,4 +1,4 @@
-/** Why `types/object.ts` holds each of its strings. */
+/** Why `ObjectPart`, in `types/shape.ts`, holds each of its strings. */
 
 import type { Reasons } from './reason.js';
 

@@ -43,7 +43,7 @@ import type { Address, Compared, Objection } from './proof/whole.js';
 import { readDocument } from './read/boundary.js';
 import { readSchema } from './read/schema.js';
 import { readText } from './read/source.js';
-import type { Result } from './read/source.js';
+import type { Result } from './result.js';
 import { writeTypesModule } from './write/types/module.js';
 import { writeZodModule } from './write/zod/module.js';
 

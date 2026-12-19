@@ -14,7 +14,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Heard } from './evaluate.js';
 import type { Constant } from './model.js';
 import { nothingElse } from './nothing-else.js';
-import type { Discriminator } from './types/discriminator.js';
+import type { Discriminator } from './types/shape.js';
 import type { Link } from './types/link.js';
 
 type Content = NonNullable<Heard['said']['content']>;

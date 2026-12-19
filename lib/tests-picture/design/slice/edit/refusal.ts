@@ -7,7 +7,7 @@
 
 import type { DefinitionId, Method, Status } from '../../model.js';
 import type { faultsIn } from '../../root.js';
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 import type { ModelPlace } from '../write/refusal.js';
 
 /** An operation by the name its source gives it, or by its path's own text and its method. */

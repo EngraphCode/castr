@@ -3,7 +3,7 @@
  *
  * Allowed types mirror principles.md (Git Commit Standards), the repo's
  * authority on commit format. Consumed by the agent-tools check-commit-message
- * validator, which runs `pnpm exec commitlint --edit <file>` from the repo root
+ * validator, which runs the installed commitlint from the repo root
  * and so resolves this config plus @commitlint/config-conventional here.
  *
  * Enforced at commit time by `.husky/commit-msg` (installed 2026-06-28, owner

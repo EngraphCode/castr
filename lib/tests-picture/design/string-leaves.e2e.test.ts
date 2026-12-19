@@ -3,7 +3,7 @@
  *
  * The check reads every file of types through the compiler, so a string added to the model
  * without a reason fails, and so does a reason for a string that is gone, or one given
- * twice. The reasons are under `string-reasons/`, one file for each file of types. It reads
+ * twice. The reasons are under `string-reasons/`, one file for each concept. It reads
  * source files of the repository, so it is an end-to-end test.
  */
 

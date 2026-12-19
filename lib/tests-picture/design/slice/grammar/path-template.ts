@@ -5,7 +5,7 @@
 
 import type { TemplatePart } from '../../model.js';
 
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 
 import { Cursor } from './cursor.js';
 

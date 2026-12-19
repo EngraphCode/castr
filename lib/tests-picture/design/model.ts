@@ -9,31 +9,37 @@
  * that holds an API's boundaries is `boundary.ts`.
  *
  * This file is a door: the types themselves are under `types/`, one concept a file, and
- * the checks read every file there. A new kind of shape is joined in `types/shape.ts`, a
- * new fact said of a shape in `types/said.ts`, and what a kind of value may be told in that
- * kind's own file.
+ * the checks read every file there. `types/shape.ts` holds the shapes, which are one
+ * recursion: a new kind of shape and a new fact said of a shape are joined there.
  */
 
 export type { TemplatePart } from './types/address.js';
-export type { ArrayPart } from './types/array.js';
+export type {
+  ArrayPart,
+  Bare,
+  ByKey,
+  ByKind,
+  Field,
+  ObjectPart,
+  Piece,
+  RestShape,
+  Shape,
+  Template,
+  Tested,
+} from './types/shape.js';
 export type { AtLeastOne, HavingOne } from './types/at-least-one.js';
-export type { ByKey, Deciding } from './types/by-key.js';
-export type { ByKind } from './types/by-kind.js';
+export type { Deciding } from './types/deciding.js';
 export type { Constant } from './types/constant.js';
 export type { Resource } from './types/definition.js';
 export type { Edge } from './types/edge.js';
 export type { Exact } from './types/exact.js';
-export type { ResourceId, DefinitionId } from './types/identity.js';
+export type { DefinitionId, ResourceId } from './types/identity.js';
 export type { MediaRange } from './types/media-range.js';
 export type { Method } from './types/method.js';
 export type { Model } from './types/model.js';
 export type { Bound, NumberPart } from './types/number.js';
-export type { RestShape, Field, ObjectPart } from './types/object.js';
 export type { ParameterLocation } from './types/parameter-location.js';
 export type { Pattern } from './types/pattern.js';
-export type { Bare, Shape } from './types/shape.js';
 export type { Status, StatusCode } from './types/status.js';
 export type { Step } from './types/step.js';
 export type { StringPart } from './types/string.js';
-export type { Piece, Template } from './types/template.js';
-export type { Tested } from './types/tested.js';

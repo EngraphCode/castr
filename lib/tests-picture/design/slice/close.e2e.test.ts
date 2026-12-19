@@ -46,7 +46,7 @@ import type { Change, Compiled } from './proof/agree.js';
 import { readOperation } from './read/boundary.js';
 import { readSchema } from './read/schema.js';
 import { readText } from './read/source.js';
-import type { Result } from './read/source.js';
+import type { Result } from './result.js';
 import { writeZodModule } from './write/zod/module.js';
 
 type Schemas = Readonly<Record<string, object>>;

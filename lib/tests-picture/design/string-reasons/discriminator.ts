@@ -1,4 +1,4 @@
-/** Why `types/discriminator.ts` holds each of its strings. */
+/** Why `Discriminator`, in `types/shape.ts`, holds each of its strings. */
 
 import type { Reasons } from './reason.js';
 

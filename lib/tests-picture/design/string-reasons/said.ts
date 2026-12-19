@@ -1,4 +1,4 @@
-/** Why `types/said.ts` holds each of its strings. */
+/** Why `Said`, in `types/shape.ts`, holds each of its strings. */
 
 import type { Reasons } from './reason.js';
 

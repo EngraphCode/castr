@@ -26,9 +26,7 @@ import { lineStarts } from '../grammar/lines.js';
 import { stepOfIndex } from '../grammar/pointer.js';
 import { yamlMajorBefore } from '../grammar/yaml-directive.js';
 import { isYamlNumber } from '../grammar/yaml-number.js';
-
-export type Result<T, E> =
-  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
+import type { Result } from '../result.js';
 
 type NotReadCase =
   'not well formed' | 'version' | 'dialect' | 'validity' | 'reference with no target';

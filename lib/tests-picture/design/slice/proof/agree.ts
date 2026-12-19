@@ -42,7 +42,7 @@ import { printMediaType } from '../grammar/media-type.js';
 import { readOperation } from '../read/boundary.js';
 import { readSchema } from '../read/schema.js';
 import { readText } from '../read/source.js';
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 import { exportedInterface, identifier, print, property, stringNode } from '../tree.js';
 import { unexpressible } from '../write/refusal.js';
 import { writeType } from '../write/types/schema.js';

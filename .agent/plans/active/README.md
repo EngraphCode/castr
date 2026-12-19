@@ -158,6 +158,9 @@ At the time of writing, this repo allows:
 - one primary active plan
 - one companion investigation plan when the work is tightly coupled
 
+The primary plan is [ast-only-castr.md](ast-only-castr.md). Its companion is
+[example-input-library.md](example-input-library.md).
+
 This is stricter than an open-ended “many active plans” model, but more realistic than insisting the directory be literally empty except for one file at all times.
 
 ## No Parking — Sequenced Positions Only (owner, 2026-06-09)

@@ -1,5 +1,10 @@
 # Castr correction
 
+> **The plan in force, 18 December 2026.** The owner approved
+> [the plan for an AST-only Castr](../../../plans/active/ast-only-castr.md). It is the one
+> statement of what is next. Where this record gives another order of work, or names a plan
+> now in the archive as the authority, that plan governs.
+
 ## Start here: 28 November 2026, a wrap across a compaction
 
 Written by Firefly binds Tallow (session prefix 5196d5) at the owner's word of
@@ -61,7 +66,7 @@ changed after the rest of this section was written:
 
 ### Where the work stands
 
-The design step (M4) of [the plan](../../../plans/active/model-design.md). **None of
+The design step (M4) of [the plan](../../../plans/archive/model-design.md). **None of
 the plan's six proofs is met.** One whole reworking of the structure remains.
 
 - **The third trial** is `core-proposal-third-trial.md` under
@@ -171,7 +176,7 @@ the assumptions reviewer first.
 
 | What                                                                                         | Where                                                                                      |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| The plan, its proofs and its limit                                                           | `.agent/plans/active/model-design.md`                                                      |
+| The plan, its proofs and its limit                                                           | `.agent/plans/archive/model-design.md`                                                     |
 | Every choice with what decided it                                                            | the step log, in the section below this one                                                |
 | The cases, and the tests that run them                                                       | `.agent/analysis-and-reports/model-design-cases-2026-11-25.md`; `lib/tests-picture/cases/` |
 | The second trial, the three attacks on it, the third trial, its dispositions, the reflection | `.agent/research/model-design-2026-11-24/`                                                 |
@@ -189,7 +194,7 @@ before acting.
 
 The owner, 24 November 2026, verbatim: "Please plan SPEC-N-1 using the OCE cognitive
 skills, once the plan is reviewed and you approve it, begin the implementation". The
-plan is [model-design.md](../../../plans/active/model-design.md). It is ahead of every
+plan is [model-design.md](../../../plans/archive/model-design.md). It is ahead of every
 other item in the one statement of order, and it says what is frozen while it runs
 (the queued changes to the model, and the `paths` module), what is stopped by a silence
 in the specification, and what goes on beside it. Read its section "The
@@ -866,7 +871,7 @@ What they mean for the work in hand:
 
 ### What to do next, in order
 
-The plan (`.agent/plans/active/after-0.8.0-next-steps.md`) is the authority; its
+The plan (`.agent/plans/archive/after-0.8.0-next-steps.md`) is the authority; its
 paragraph headed "Where the model is wrong, as the `paths` module showed on 24 November"
 gives the steps. In short:
 
@@ -1014,7 +1019,7 @@ subagents: use the model that fits the task.
 
 ### What to do next, in order
 
-The plan's ["What is next"](../../../plans/active/after-0.8.0-next-steps.md) is the one
+The plan's ["What is next"](../../../plans/archive/after-0.8.0-next-steps.md) is the one
 statement of order. Its second act holds the sorted table and a queue of nine units
 under "The sort"; work the queue from the first unit not yet merged.
 
@@ -1181,7 +1186,7 @@ below this one are the dated record; none of them is a newer instruction than th
 ### What is next, and the step log
 
 **What is next is in one place:**
-[after-0.8.0-next-steps.md](../../../plans/active/after-0.8.0-next-steps.md). Where this
+[after-0.8.0-next-steps.md](../../../plans/archive/after-0.8.0-next-steps.md). Where this
 record says something else about the next step, that plan governs.
 
 - **Owner decision fourteen, by question prompt, 22 November 2026.** Asked where a
@@ -2517,7 +2522,7 @@ Standing with the owner and not reopened: where the code not yet written is writ
 
 On 22 November the owner put a bounded fix of what stops Oak's document first, and the
 steps and their order are now in
-[after-0.8.0-next-steps.md](../../../plans/active/after-0.8.0-next-steps.md). What
+[after-0.8.0-next-steps.md](../../../plans/archive/after-0.8.0-next-steps.md). What
 follows is the plan as it stood the day before. Its notes on each part of the amendment
 still hold; its order does not.
 
@@ -3293,7 +3298,7 @@ repository before acting.
   into OCE and be fully integrated" (§10); "Where appropriate make sure that logging is
   explicit and informative, and make sure that we respect "strict, everywhere, all the
   time"" (SPEC-PR-8).
-- **Course:** [castr-course.md](../../../plans/active/castr-course.md). Order, fixed by the
+- **Course:** [castr-course.md](../../../plans/archive/castr-course.md). Order, fixed by the
   owner on 21 September: ALERTS, RATIFY, MEASURE (a throwaway probe scoring today's
   generator on the pinned Oak corpus against the source document with an independent
   validator; its verdict — evolve the present model or rebuild — decides what MOVE
@@ -3438,7 +3443,7 @@ repository before acting.
   the specification's ratification checklist, each in
   plain language with its reason and its cost, recording confirm, change or strike; then
   the owner's spoken approval recorded per SPEC-CC-2 and the status set to `ratified`.
-- **Course:** [castr-course.md](../../../plans/active/castr-course.md). Order, fixed by the
+- **Course:** [castr-course.md](../../../plans/archive/castr-course.md). Order, fixed by the
   owner on 21 September: ALERTS (done: `main` has zero open dependency alerts since
   `SHA:fc94488f`), RATIFY, MEASURE (a throwaway probe scoring today's generator on the
   pinned Oak corpus against the source document with an independent validator; its verdict

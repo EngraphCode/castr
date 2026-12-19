@@ -8,6 +8,12 @@ tmp/
 lib/tests-transforms/__fixtures__/corpus/*.json
 !lib/tests-transforms/__fixtures__/corpus/provenance.json
 
+# The example-input library: pinned the same way, one record for each source. Directories are
+# left open so that the records and the README stay formatted.
+lib/tests-transforms/__fixtures__/library/**/*.json
+lib/tests-transforms/__fixtures__/library/**/*.yaml
+!lib/tests-transforms/__fixtures__/library/*/provenance.json
+
 # Pinned published definitions of the formats: the committed bytes are the pin, and
 # the picture's own test recomputes their SHA-256 from those bytes.
 lib/tests-picture/__fixtures__/definitions/*.json

@@ -1,4 +1,4 @@
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
+import type { UnknownRecord } from 'type-fest';
 
 import { documentFor } from './schema-case.js';
 import type { Expectation, StructureCase } from './structure-case.js';

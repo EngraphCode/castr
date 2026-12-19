@@ -8,7 +8,7 @@ import type { Constant, Exact } from './model.js';
 import { nothingElse } from './nothing-else.js';
 import { decimalOfDouble, doubleOfDecimal, readDecimal } from './slice/grammar/decimal.js';
 import type { DecimalFault } from './slice/grammar/decimal.js';
-import type { Result } from './slice/read/source.js';
+import type { Result } from './slice/result.js';
 
 /** The one form of a number. */
 export function ofOneForm({ coefficient, exponent, ...left }: Exact): Exact {

@@ -6,7 +6,7 @@
 import type { DefinitionId, Step } from '../../model.js';
 import { nothingElse } from '../../nothing-else.js';
 import type { Nothing } from '../../nothing-else.js';
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 
 export interface WriterRefusal {
   readonly kind: 'NOT-YET-BUILT' | 'UNEXPRESSIBLE';

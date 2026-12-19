@@ -1,4 +1,4 @@
-import type { UnknownRecord } from '../../src/shared/type-utils/types.js';
+import type { UnknownRecord } from 'type-fest';
 
 import { referenceFor } from './reference.js';
 import { documentFor, type SchemaCase } from './schema-case.js';

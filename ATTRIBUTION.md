@@ -12,6 +12,9 @@ site, [OAI/learn.openapis.org](https://github.com/OAI/learn.openapis.org), repro
 the Creative Commons Attribution 4.0 International licence. The notices file lists the
 three that are not.
 
+The files under `lib/tests-transforms/__fixtures__/library/learn-openapis/` are its OpenAPI 3.2
+examples, from the same site and under the same licence.
+
 ## The Swagger Petstore authors
 
 `lib/examples/swagger/petstore.yaml` is derived from the Swagger Petstore OpenAPI 3.0
@@ -25,6 +28,25 @@ The Oak Curriculum API documents under `lib/tests-transforms/__fixtures__/corpus
 earlier one at `lib/tests-transforms/__fixtures__/arbitrary/oak-api.json`, are Oak National
 Academy's, served at <https://open-api.thenational.academy>. They are reproduced under the
 Open Government Licence v3.0.
+
+## The openapi-typescript authors
+
+The files under `lib/tests-transforms/__fixtures__/library/openapi-typescript/` are test
+fixtures written by Drew Powers and the contributors to
+[openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript), reproduced
+under the MIT licence.
+
+## The Hey API authors
+
+The files under `lib/tests-transforms/__fixtures__/library/hey-api/` are example documents
+written by Hey API and the contributors to
+[hey-api/openapi-ts](https://github.com/hey-api/openapi-ts), reproduced under the MIT licence.
+
+## ReadMe
+
+The files under `lib/tests-transforms/__fixtures__/library/readmeio/` are example documents
+written by ReadMe and the contributors to [readmeio/oas](https://github.com/readmeio/oas),
+reproduced under the MIT licence, with three under the Apache License 2.0.
 
 ## The publishers of the formats' definitions
 

@@ -8,7 +8,7 @@
 
 import type { Root } from '../../../root.js';
 import { lookIn } from '../../look.js';
-import type { Result } from '../../read/source.js';
+import type { Result } from '../../result.js';
 import { mapped } from '../refusal.js';
 import type { ModelPlace, Written } from '../refusal.js';
 import { RegistryWriter } from '../registries.js';

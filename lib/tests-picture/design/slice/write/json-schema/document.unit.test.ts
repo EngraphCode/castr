@@ -29,7 +29,7 @@ import type { AtLeastOne, Shape, Step } from '../../../model.js';
 import type { Definitions } from '../../../root.js';
 import { eachOf } from '../../../shapes.js';
 import { judge } from '../../proof/samples.js';
-import type { Result } from '../../read/source.js';
+import type { Result } from '../../result.js';
 import { document, held, use } from '../zod/by-hand.js';
 
 import { alone, together, writeJsonSchemas } from './document.js';

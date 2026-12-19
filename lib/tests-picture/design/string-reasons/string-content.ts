@@ -1,4 +1,4 @@
-/** Why `types/string-content.ts` holds each of its strings. */
+/** Why `types/content-encoding.ts` holds each of its strings. */
 
 import type { Reasons } from './reason.js';
 

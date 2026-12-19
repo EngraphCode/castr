@@ -8,7 +8,7 @@
  */
 
 import type { Steps } from '../../types/place.js';
-import type { Result } from '../read/source.js';
+import type { Result } from '../result.js';
 
 import { Cursor } from './cursor.js';
 import { printPointer, readPointer } from './pointer.js';

@@ -39,7 +39,7 @@ import { writeShape as writeZod } from '../../slice/write/zod/schema.js';
 import { notYetBuilt } from '../../slice/write/refusal.js';
 import type { Written } from '../../slice/write/refusal.js';
 import type { Scope } from '../../slice/write/zod/scope.js';
-import type { Said } from '../../types/said.js';
+import type { Said } from '../../types/shape.js';
 import { owedIn } from '../kinds.js';
 
 import { DISCRIMINATOR } from './discriminator.js';

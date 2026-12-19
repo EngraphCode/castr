@@ -1,4 +1,4 @@
-/** Why `types/by-key.ts` holds each of its strings. */
+/** Why `ByKey`, in `types/shape.ts`, holds each of its strings. */
 
 import type { Reasons } from './reason.js';
 

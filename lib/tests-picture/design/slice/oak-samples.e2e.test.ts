@@ -55,7 +55,7 @@ import { printMediaType } from './grammar/media-type.js';
 import { readDocument } from './read/boundary.js';
 import { readSchema } from './read/schema.js';
 import { readText } from './read/source.js';
-import type { Result } from './read/source.js';
+import type { Result } from './result.js';
 import { alone, writeJsonSchemas } from './write/json-schema/document.js';
 import { writeZodModule } from './write/zod/module.js';
 

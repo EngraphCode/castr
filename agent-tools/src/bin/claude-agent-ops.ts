@@ -24,6 +24,7 @@ import {
   runGit,
 } from '../core/runtime.js';
 import { writeErrorLine, writeLine } from '../core/terminal-output.js';
+import { resolveTrustedPnpm } from '../core/trusted-pnpm.js';
 async function run(): Promise<void> {
   const args = parseCliArgs(process.argv.slice(2));
   const handlers = createHandlers(args);
@@ -221,7 +222,7 @@ function resolveHomePath(): string {
     : exitWithError('Missing HOME environment variable');
 }
 function runPnpmGate(gate: string, root: string): boolean {
-  return spawnSync('pnpm', [gate], { cwd: root, stdio: 'ignore' }).status === 0;
+  return spawnSync(resolveTrustedPnpm(), [gate], { cwd: root, stdio: 'ignore' }).status === 0;
 }
 function waitMs(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
