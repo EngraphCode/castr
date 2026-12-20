@@ -147,8 +147,8 @@ function resolveCollaborationSeed(env: CollaborationStateEnvironment): SeedCandi
     { source: 'PRACTICE_AGENT_SESSION_ID_GEMINI', value: env.PRACTICE_AGENT_SESSION_ID_GEMINI },
     { source: 'PRACTICE_AGENT_SESSION_ID_CODEX', value: env.PRACTICE_AGENT_SESSION_ID_CODEX },
     // Cloud-seat ambient platform session id (PDR-027 cloud-seat clause):
-    // the untagged payload joins registry rows with Claude-Session commit
-    // trailers and the owner-visible session URL. EVERY explicit PRACTICE_*
+    // the untagged payload joins registry rows with the owner-visible
+    // session URL. EVERY explicit PRACTICE_*
     // seed stays ahead of it — they are the operator's stated contract —
     // while it outranks the harness-native fallbacks below.
     {
