@@ -398,7 +398,9 @@ OP-8.)
 No commit carries a `Claude-Session:` trailer or any other claude.ai project,
 thread, session or artifact address, whatever the harness provides: each puts
 account-level information in a repository (owner ruling, 2026-12-20). The same
-holds for pull request descriptions and comments.
+holds for pull request descriptions and comments. The plain
+`https://claude.ai/code` footer that a cloud session's GitHub proxy adds to a
+pull request body carries no session and stays (owner ruling, 2026-12-20).
 
 If a whole-repo hook fails on a minor issue such as formatting, markdown style,
 lint autofix, or generated shared-state read-model drift, fix the issue
