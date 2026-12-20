@@ -67,9 +67,9 @@ only — no hook writes it (PDR-027, 2026-08-24 amendment).
 
 The name always derives from the live seed at the point of use. On cloud
 seats the seed is the untagged payload of `CLAUDE_CODE_REMOTE_SESSION_ID`
-(`cse_`-tagged in env; session URLs and Claude-Session commit trailers carry
-the same payload `session_`-tagged), so registry rows, trailers, and the
-owner-visible session URL join on one key. CLI seats keep the harness
+(`cse_`-tagged in env; session URLs carry the same payload `session_`-tagged),
+so registry rows and the owner-visible session URL join on one key. Commits
+carry no session trailer (see the commit skill). CLI seats keep the harness
 `session_id`. Explicit `PRACTICE_AGENT_SESSION_ID_*` values outrank the
 ambient platform id — they are the operator's stated contract.
 
