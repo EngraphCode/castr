@@ -51,7 +51,9 @@ adapter** coverage. ⚠️ marks a known gap with a named position.
   `agent-tools/dist/src/hook-policy/check-blocked-patterns.js` through the
   verdict shim `.claude/hooks/run-pretooluse-guard.mjs`, so a built-but-broken
   artefact blocks the tool call (exit 2) while a not-yet-built artefact fails
-  open (loud, logged). Other platforms have no hook adapter; cross-platform
+  open (loud, logged). The guard hooks set `onFailure: "block"` (owner decision,
+  2026-12-22), so a guard hook that times out or cannot start also blocks the
+  call. Other platforms have no hook adapter; cross-platform
   hook parity is not yet a goal.
 
 ## Policy Spine
