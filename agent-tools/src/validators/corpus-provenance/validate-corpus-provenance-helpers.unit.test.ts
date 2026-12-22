@@ -99,6 +99,13 @@ const fragment: PinnedDocument = {
 
 const libraryRecord: ProvenanceRecord = { documents: [yamlDocument, fragment] };
 
+const tests: PinnedDocument = {
+  ...fragment,
+  file: 'tests/items.json',
+  kind: 'tests',
+  format: 'json',
+};
+
 describe('parseProvenanceRecord', () => {
   it('accepts a record of served documents', () => {
     const parsed = parseProvenanceRecord(JSON.stringify(record));
@@ -257,6 +264,13 @@ describe('checkPinnedDocument', () => {
     );
   });
 
+  it('checks a file of tests by its bytes alone', () => {
+    expect(checkPinnedDocument(tests, onDisk(bytesOf(FRAGMENT_TEXT)))).toStrictEqual([]);
+    expect(checkPinnedDocument(tests, onDisk(bytesOf('Item:\n  type: string\n')))).toStrictEqual([
+      { file: 'tests/items.json', message: expect.stringMatching(/sha256/u) },
+    ]);
+  });
+
   it('reports a pinned document that is not on disk as missing, and checks nothing else', () => {
     expect(checkPinnedDocument(servedDocument, { kind: 'missing' })).toStrictEqual([
       { file: 'pinned-1.0.0.json', message: expect.stringMatching(/missing/u) },
@@ -373,11 +387,17 @@ describe('resolveCorpusOutcome', () => {
     parsed: { ok: true, record: libraryRecord },
     violations: [],
   };
+  const testSuite: CheckedDirectory = {
+    directory: 'fixtures/suite',
+    parsed: { ok: true, record: { documents: [tests] } },
+    violations: [],
+  };
 
   it('exits 2 and names the record when any one cannot be parsed', () => {
     const outcome = resolveCorpusOutcome(
       corpus,
       [{ ...library, parsed: { ok: false, error: 'Unexpected token' } }],
+      testSuite,
       [],
     );
 
@@ -389,20 +409,21 @@ describe('resolveCorpusOutcome', () => {
   });
 
   it('exits 0 and counts the library by kind, version and source', () => {
-    const outcome = resolveCorpusOutcome(corpus, [library], []);
+    const outcome = resolveCorpusOutcome(corpus, [library], testSuite, []);
 
     expect(outcome.exitCode).toBe(0);
     expect(outcome.stderr).toStrictEqual([]);
     expect(outcome.stdout).toStrictEqual([
       '✓ 2 pinned corpus documents match provenance.json',
       '✓ 1 pinned library documents (OpenAPI 3.0.x: 1) and 1 fragments match, from 1 sources: project',
+      "✓ 1 pinned files of JSON Schema's official tests match",
     ]);
   });
 
   it('counts each minor version, in order, over every source', () => {
     const other = { ...library, directory: 'fixtures/library/other', parsed: corpus.parsed };
 
-    expect(resolveCorpusOutcome(corpus, [library, other], []).stdout[1]).toBe(
+    expect(resolveCorpusOutcome(corpus, [library, other], testSuite, []).stdout[1]).toBe(
       '✓ 3 pinned library documents (OpenAPI 3.0.x: 1, 3.1.x: 2) and 1 fragments match, from 2 sources: project, other',
     );
   });
@@ -411,16 +432,18 @@ describe('resolveCorpusOutcome', () => {
     const outcome = resolveCorpusOutcome(
       { ...corpus, violations: [{ file: 'pinned-1.0.0.json', message: 'sha256 differs' }] },
       [{ ...library, violations: [{ file: 'stray.json', message: 'not pinned' }] }],
+      { ...testSuite, violations: [{ file: 'tests/items.json', message: 'is missing' }] },
       [{ file: 'docs/LICENCE.txt', message: 'is missing' }],
     );
 
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stdout).toStrictEqual([]);
-    expect(outcome.stderr[0]).toMatch(/3 corpus pin violation/u);
+    expect(outcome.stderr[0]).toMatch(/4 corpus pin violation/u);
     expect(outcome.stderr).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/corpus\/pinned-1\.0\.0\.json.*sha256 differs/u),
         expect.stringMatching(/library\/project\/stray\.json.*not pinned/u),
+        '  fixtures/suite/tests/items.json: is missing',
         '  docs/LICENCE.txt: is missing',
       ]),
     );

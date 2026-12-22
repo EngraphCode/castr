@@ -1,0 +1,242 @@
+[
+  {
+    "formerName": "AllKeyStageAndSubjectUnitsResponseSchema",
+    "operationId": "getAllKeyStageAndSubjectUnitsGetAllKeyStageAndSubjectUnits",
+    "method": "get",
+    "path": "/key-stages/{keyStage}/subject/{subject}/units",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "AllSubjectsResponseSchema",
+    "operationId": "getSubjectsGetAllSubjects",
+    "method": "get",
+    "path": "/subjects",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "AllThreadsResponseSchema",
+    "operationId": "getThreadsGetAllThreads",
+    "method": "get",
+    "path": "/threads",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "KeyStageResponseSchema",
+    "operationId": "getKeyStagesGetKeyStages",
+    "method": "get",
+    "path": "/key-stages",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "KeyStageSubjectLessonsResponseSchema",
+    "operationId": "getKeyStageSubjectLessonsGetKeyStageSubjectLessons",
+    "method": "get",
+    "path": "/key-stages/{keyStage}/subject/{subject}/lessons",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "KeywordsResponseSchema",
+    "operationId": "getKeywordsGetKeywords",
+    "method": "get",
+    "path": "/keywords",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "LessonAssetResponseSchema",
+    "operationId": "getAssetsGetLessonAsset",
+    "method": "get",
+    "path": "/lessons/{lesson}/assets/{type}",
+    "status": "302",
+    "mediaType": null
+  },
+  {
+    "formerName": "LessonAssetsResponseSchema",
+    "operationId": "getAssetsGetLessonAssets",
+    "method": "get",
+    "path": "/lessons/{lesson}/assets",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "LessonSearchResponseSchema",
+    "operationId": "getLessonsSearchByTextSimilarity",
+    "method": "get",
+    "path": "/search/lessons",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "LessonSummaryResponseSchema",
+    "operationId": "getLessonsGetLesson",
+    "method": "get",
+    "path": "/lessons/{lesson}/summary",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "ProgrammeAssetsResponseSchema",
+    "operationId": "getAssetsGetProgrammeAssets",
+    "method": "get",
+    "path": "/programmes/{programme}/assets",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "ProgrammeResponseSchema",
+    "operationId": "getAllProgrammesForSubjectGetProgramme",
+    "method": "get",
+    "path": "/programmes/{programme}",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "ProgrammeUnitsResponseSchema",
+    "operationId": "getAllProgrammesForSubjectGetProgrammeUnits",
+    "method": "get",
+    "path": "/programmes/{programme}/units",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "QuestionForLessonsResponseSchema",
+    "operationId": "getQuestionsGetQuestionsForLessons",
+    "method": "get",
+    "path": "/lessons/{lesson}/quiz",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "QuestionsForKeyStageAndSubjectResponseSchema",
+    "operationId": "getQuestionsGetQuestionsForKeyStageAndSubject",
+    "method": "get",
+    "path": "/key-stages/{keyStage}/subject/{subject}/questions",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "QuestionsForProgrammeResponseSchema",
+    "operationId": "getQuestionsGetQuestionsForProgramme",
+    "method": "get",
+    "path": "/programmes/{programme}/questions",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "QuestionsForSequenceResponseSchema",
+    "operationId": "getQuestionsGetQuestionsForSequence",
+    "method": "get",
+    "path": "/sequences/{sequence}/questions",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "RateLimitResponseSchema",
+    "operationId": "getRateLimitGetRateLimit",
+    "method": "get",
+    "path": "/rate-limit",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SearchTranscriptResponseSchema",
+    "operationId": "searchTranscriptsSearchTranscripts",
+    "method": "get",
+    "path": "/search/transcripts",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SequenceAssetsResponseSchema",
+    "operationId": "getAssetsGetSequenceAssets",
+    "method": "get",
+    "path": "/sequences/{sequence}/assets",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SequenceUnitsResponseSchema",
+    "operationId": "getSequencesGetSequenceUnits",
+    "method": "get",
+    "path": "/sequences/{sequence}/units",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SubjectAssetsResponseSchema",
+    "operationId": "getAssetsGetSubjectAssets",
+    "method": "get",
+    "path": "/key-stages/{keyStage}/subject/{subject}/assets",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SubjectKeyStagesResponseSchema",
+    "operationId": "getSubjectsGetSubjectKeyStages",
+    "method": "get",
+    "path": "/subjects/{subject}/key-stages",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SubjectProgrammesResponseSchema",
+    "operationId": "getAllProgrammesForSubjectGetAllProgrammesForSubject",
+    "method": "get",
+    "path": "/subjects/{subject}/programmes",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SubjectResponseSchema",
+    "operationId": "getSubjectsGetSubject",
+    "method": "get",
+    "path": "/subjects/{subject}",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SubjectSequenceResponseSchema",
+    "operationId": "getSequencesGetSubjectSequence",
+    "method": "get",
+    "path": "/sequences/{sequence}",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "SubjectYearsResponseSchema",
+    "operationId": "getSubjectsGetSubjectYears",
+    "method": "get",
+    "path": "/subjects/{subject}/years",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "ThreadUnitsResponseSchema",
+    "operationId": "getThreadsGetThreadUnits",
+    "method": "get",
+    "path": "/threads/{threadSlug}/units",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "TranscriptResponseSchema",
+    "operationId": "getLessonTranscriptGetLessonTranscript",
+    "method": "get",
+    "path": "/lessons/{lesson}/transcript",
+    "status": "200",
+    "mediaType": "application/json"
+  },
+  {
+    "formerName": "UnitSummaryResponseSchema",
+    "operationId": "getUnitsGetUnit",
+    "method": "get",
+    "path": "/units/{unit}/summary",
+    "status": "200",
+    "mediaType": "application/json"
+  }
+]
