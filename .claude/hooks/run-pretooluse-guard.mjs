@@ -2,16 +2,20 @@
 // Verdict wrapper for the dist-built PreToolUse guards.
 //
 // The PreToolUse guards live in agent-tools/dist (gitignored, materialised by
-// the build). Invoking `node <missing>.js` directly exits 1, which Claude Code
-// treats as a NON-BLOCKING error — so a missing/broken guard would SILENTLY let
-// the dangerous tool call proceed unguarded. This wrapper takes control of the
-// verdict and splits the two failure shapes:
+// the build). Invoking `node <missing>.js` directly exits 1, a hook failure, which
+// Claude Code blocks where the hook sets `onFailure: "block"` (as
+// .claude/settings.json does) and lets through where it does not. Neither tells a
+// guard that is not built from one that is broken. This wrapper takes control of
+// the verdict and splits the two failure shapes:
 //
 //   - guard PRESENT but broken (crashes, killed, failed module load, bad args):
 //     fail CLOSED (exit 2) — a built guard that misbehaves is a suspicious signal.
 //   - guard NOT BUILT (artefact missing): fail OPEN (exit 0) with a loud, logged
 //     warning — blocking here would brick a fresh / branch-switched worktree by
 //     also blocking the `pnpm install` / `pnpm agent-tools:build` that recovers it.
+//
+// `onFailure: "block"` covers what this wrapper cannot: its own failure to start,
+// and the hook's timeout.
 //
 // The security-critical decisions live in (and are unit-tested as)
 // agent-tools/src/hook-policy/guard-runner-decisions.ts — committed source that
@@ -57,7 +61,8 @@ const appendHookErrorLog = (message) => {
 // this shim (the relative specifier resolves against this file, NOT
 // CLAUDE_PROJECT_DIR). Node strips the types at runtime. A dynamic import is used
 // so a load failure can be caught and made to fail closed — a static import that
-// threw would exit 1, which Claude Code treats as non-blocking (fail open).
+// threw would exit 1, a hook failure whose effect rests on the hook's `onFailure`
+// setting rather than on this wrapper.
 let resolveGuardExitCode;
 let decideMissingGuardArtifact;
 try {
