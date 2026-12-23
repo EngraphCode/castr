@@ -1,5 +1,8 @@
 # The rows Appendix B lacks for Oak's v1 document
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: SPEC-N-5. This is the work list for the five files of rows (A2d to A2h). It proposes no
 text for the specification.
 

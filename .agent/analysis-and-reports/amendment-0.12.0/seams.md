@@ -1,5 +1,8 @@
 # Seams: where each part of Castr lives
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clauses: SPEC-AR-4 (rewritten) and SPEC-N-2 (answered and retired). It rests on Appendix C of
 `string-exceptions.md`, which lists the parsers and printers.
 

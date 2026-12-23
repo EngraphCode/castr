@@ -1,5 +1,8 @@
 # What Castr does first, where it lives, and what green covers
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clauses: **SPEC-C-1**, **SPEC-C-2**, **SPEC-P-3**, **sections 6, 10 and 11**, and **SPEC-G-2**,
 which is put as a question of its own in section 7.
 

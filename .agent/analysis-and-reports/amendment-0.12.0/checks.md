@@ -1,5 +1,8 @@
 # The checks that change when the new core replaces the old
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: **SPEC-G-3**, with a new **Appendix D** that it names.
 
 In short: SPEC-G-3 says "removing or replacing a check amends this document". When the new core

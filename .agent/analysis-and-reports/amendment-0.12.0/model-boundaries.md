@@ -1,5 +1,8 @@
 # The model: an API's boundaries, its documents and its record
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: **SPEC-N-1**, the boundary half. The half that holds shapes is in `model-shapes.md`,
 which is Appendix D, sections D.1 to D.14. This file holds D.15 to D.27. Identity between schemas is
 stated there.

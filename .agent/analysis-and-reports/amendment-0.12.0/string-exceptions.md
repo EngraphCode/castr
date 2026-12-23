@@ -1,5 +1,8 @@
 # Strings: what may read text, what may make it, and what is kept as text
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: **SPEC-AR-3**, with a new **Appendix C** that it names.
 
 **What is asked.** The owner is asked to allow, by name: 65 places where the model keeps text that

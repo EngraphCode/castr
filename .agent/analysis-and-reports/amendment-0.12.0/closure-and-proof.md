@@ -1,5 +1,8 @@
 # Amendment 0.12.0: how an object is closed, and how agreement is proved
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Three clauses change here: SPEC-P-1 (unknown keys), SPEC-G-4 (the proof that the outputs
 agree with the source) and SPEC-P-8 (`z.url()`). Appendix A gains a row because of the
 last.

@@ -1,5 +1,8 @@
 # Amendment 0.12.0: the model, the half that holds shapes
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: **SPEC-N-1**, the open item "the model's concrete structure", with a new **Appendix D**
 that answers it. This file holds sections D.1 to D.14: what a shape is, what is said of one, and
 how one shape names another. The boundaries of an API, the whole description and the record of

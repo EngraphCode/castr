@@ -1,5 +1,8 @@
 # Amendment 0.12.0: rows for what a document says beside its operations and schemas
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: SPEC-N-5, new rows in Appendix B. They cover the 16 constructs of document content in Oak's
 v1 document, in the Zod, TypeScript and endpoint columns, and `openapi` in the TypeScript column.
 

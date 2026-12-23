@@ -3,7 +3,7 @@
 This is the work list for unit A3a of the plan (`.agent/plans/active/ast-only-castr.md`), which
 assembles the drafts in this folder into one text. It holds the corrections that cross two drafts,
 the findings to add, and what was decided between them. It proposes no text for the specification,
-and nothing in it is approved.
+and nothing in it is approved. [The README](README.md) says what comes before the join.
 
 ## From the clause drafts
 
@@ -16,6 +16,7 @@ and nothing in it is approved.
 - z.url(): the owner chose to keep refusing it on reading Zod; lane Z reads it. Settle before ZA3 (second version).
 - Findings of the slice reviews that change the model: to be added to A2a and A2b.
 - Every draft names the prototype commit once the cures are in.
+- Appendix D is claimed twice. checks.md calls its list of changed checks Appendix D, sections D.1 to D.4, and SPEC-G-3 there names it. model-shapes.md and model-boundaries.md give the model as Appendix D, sections D.1 to D.27. One takes another letter, and every sentence that names it follows.
 
 ## From the attempts to break the prototype (19 December)
 

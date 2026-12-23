@@ -748,7 +748,7 @@ The owed kinds total 103, counted on 19 December 2026. Zod's 57 formats are apar
 
 #### Lane A: Amendment
 
-**Where drafts live:** `.agent/analysis-and-reports/amendment-0.12.0/<clause>.md`, one file per unit, on one branch. `docs/SPECIFICATION.md` changes only in A4a, because the SPEC-CC-3 check fails on any text its latest approval does not match.
+**Where drafts live:** `.agent/analysis-and-reports/amendment-0.12.0/<clause>.md`, one file per unit, each with its status under its title. `docs/SPECIFICATION.md` changes only in A4a, because the SPEC-CC-3 check fails on any text its latest approval does not match.
 
 **Every draft states:** the clause's new text, what it replaces, the evidence by test name, and what breaks if the owner says no. Tables are generated from the prototype's checks where one exists.
 
@@ -770,7 +770,7 @@ These rest on evidence, not on the coverage map.
 | **A1e** Run report and endpoint definitions   | SPEC-N-4, SPEC-PR-8, SPEC-P-1, P-6, P-7 and P-8 reporting                | `report-and-endpoints.md`  | Report entries defined: 0, all five clauses                | 12 min | type-expert               |
 | **A1f** Check changes at the swap             | SPEC-G-3                                                                 | `checks.md`                | Checks with a stated fate: 0, every CI job and `qg` script | 12 min | config-expert             |
 | **A1g** Capability and home                   | SPEC-C-1 additions, SPEC-C-2, section 10, section 11, SPEC-G-2, SPEC-P-3 | `capability-and-home.md`   | Items: 0, 6, with SPEC-G-2 as its own question             | 10 min | assumptions-expert        |
-| **A1h** What the two proofs show              | A new round-trip clause                                                  | `round-trip.md`            | Proofs stated in text: 0, 2 (P5g, P5h)                     | 10 min | architecture-expert-wilma |
+| **A1h** What the two proofs show              | A new round-trip clause                                                  | `what-returns.md`          | Proofs stated in text: 0, 2 (P5g, P5h)                     | 10 min | architecture-expert-wilma |
 
 - **A1f:** SPEC-G-3 says removing or replacing a check amends the document. List the five `adr-036-*` rules and `boundaries/dependencies` (replaced by S05's seams), the picture lists that shrink at the swap, `character`, `test:snapshot`, `test:gen`, `test:transforms`, the old core's dependency rules, and what replaces each. Say in plain words that approving it retires `test:transforms`.
 - **A1h:** the clause states what P5g and P5h show, judged outside Castr, with only the declared differences. It promises no cycle yet, does not settle the unit maps of SPEC-C-2, and adds no input.
@@ -823,7 +823,7 @@ SPEC-N-5 stays open for the rest, so SPEC-PR-6 still stops Castr being advertise
 | ----- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | A-1   | Does any clause decide something the evidence does not show? | Yes: cut it, or send lane P one unit to show it                                                                  |
 | A-2   | Is every row needed by the first landing?                    | No: cut it; SPEC-N-5 keeps it open                                                                               |
-| A-3   | Would a finding change the model itself?                     | Yes: return to P-6; the draft is closed, not patched                                                             |
+| A-3   | Would a finding change the model itself?                     | Yes: return to P-6; the drafts are marked stopped in their status lines, not patched                             |
 | A-4   | Are findings now about wording only?                         | Yes: ask the owner. No: one more round, then tell the owner what does not settle                                 |
 | A-5   | Did the owner approve, refuse, or approve in part?           | Approve: lane S starts. Refuse: S stays shut. Part: cut to the approved clauses and ask again with a new version |
 

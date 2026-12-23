@@ -1,5 +1,8 @@
 # Amendment 0.12.0: rows for objects, arrays, choices and bounds
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: SPEC-N-5. This file gives the rows Appendix B lacks for ten constructs of Oak's v1
 document: `type: object`, `properties`, `required`, `additionalProperties: false`,
 `type: array`, `items`, `minItems`, `maximum`, `anyOf` and `oneOf`. It covers the Zod,

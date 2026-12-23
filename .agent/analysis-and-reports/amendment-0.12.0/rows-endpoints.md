@@ -1,5 +1,8 @@
 # Rows for a document's structure, in Zod and the endpoint definitions
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: SPEC-N-5, for Appendix B. These rows answer the 26 constructs that `rows-gap.md` lists
 under "Document structure", in two columns each: 52 gaps. The TypeScript column of the same
 constructs is in Appendix B.4 already.

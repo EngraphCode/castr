@@ -1,5 +1,8 @@
 # Amendment 0.12.0: rows for annotations
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: SPEC-N-5. An annotation is what a document says about a shape or a boundary without
 changing which values are accepted. Oak's v1 document uses nine: four on a schema, and five on an
 operation and its parts. `default` already has its row in B.3, which needs a JSON Schema cell only.

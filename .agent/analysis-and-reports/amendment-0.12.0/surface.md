@@ -1,5 +1,8 @@
 # The public surface: what a consumer can call
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clauses: SPEC-S-1 to SPEC-S-6 (new), SPEC-N-4 (answered and retired), and one sentence of
 Appendix B.4.
 

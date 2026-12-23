@@ -1,5 +1,8 @@
 # Amendment 0.12.0: the JSON Schema column
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: SPEC-N-5, a new part of Appendix B. It gives JSON Schema 2020-12 its outcome for 65 of the 74
 constructs in Oak's v1 document. The other nine are annotations, and are in `rows-annotations.md`.
 

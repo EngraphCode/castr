@@ -1,5 +1,8 @@
 # Amendment 0.12.0: what returns
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 One new clause. It says what has been shown to come back from what Castr writes, and from
 where, so that nobody reads more into the proof than it holds.
 

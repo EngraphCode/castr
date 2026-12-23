@@ -1,5 +1,8 @@
 # Amendment 0.12.0: the words the tables use, and the decisions of 20 November 2026
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 The owner took nine decisions on 20 November 2026. The specification holds three of them
 in part or whole, and six are in no clause. This file gives text for all that is missing.
 

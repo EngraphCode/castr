@@ -1,5 +1,8 @@
 # The run's report, and the endpoint definitions
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clauses: SPEC-R-1 to SPEC-R-3 and SPEC-E-1 (new); the reporting parts of SPEC-P-1, SPEC-P-6,
 SPEC-P-7 and SPEC-P-8; SPEC-PR-8, which gains one sentence. With SPEC-S-1 to SPEC-S-6 (in
 `surface.md`) they answer SPEC-N-4.

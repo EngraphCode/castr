@@ -1,5 +1,8 @@
 # Amendment 0.12.0: rows for scalars, literals and references
 
+**Status: a draft for specification 0.12.0, not reviewed and not approved.** It changes nothing in
+`docs/SPECIFICATION.md`. [The README](README.md) says what comes first.
+
 Clause: SPEC-N-5. A scalar is a string, a number, a boolean or null. Oak's v1 document uses nine
 constructs of this group that Appendix B does not answer: `type`, four of its values, a list of
 types, `const`, `enum` and `$ref`. The JSON Schema column of each is in `rows-json-schema.md`.
