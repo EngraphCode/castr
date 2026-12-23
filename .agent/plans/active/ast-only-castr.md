@@ -832,7 +832,7 @@ SPEC-N-5 stays open for the rest, so SPEC-PR-6 still stops Castr being advertise
 | ----- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | A-1   | Does any clause decide something the evidence does not show? | Yes: cut it, or send lane P one unit to show it                                                                  |
 | A-2   | Is every row needed by the first landing?                    | No: cut it; SPEC-N-5 keeps it open                                                                               |
-| A-3   | Would a finding change the model itself?                     | Yes: return to P-6; the drafts are marked stopped in their status lines, not patched                             |
+| A-3   | Would a finding change the model itself?                     | Yes: return to P-6; the draft is closed, not patched                                                             |
 | A-4   | Are findings now about wording only?                         | Yes: ask the owner. No: one more round, then tell the owner what does not settle                                 |
 | A-5   | Did the owner approve, refuse, or approve in part?           | Approve: lane S starts. Refuse: S stays shut. Part: cut to the approved clauses and ask again with a new version |
 

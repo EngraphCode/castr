@@ -11,6 +11,9 @@ check is retired or a clause is new, that is proposed and not done. "Decided", i
 chosen for the draft, not approved. "Ready to paste" is said to the
 author of unit A3a, who makes the drafts one text.
 
+Where the plan's step back A-3 says that the draft "is closed", for these files it means that they are
+marked stopped in their status lines and are not patched.
+
 ## What comes first
 
 [The plan](../../plans/active/ast-only-castr.md) governs. Under "Order", "State", it says whether
