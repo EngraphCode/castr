@@ -11,8 +11,9 @@ write up the results". Those capabilities are definitions and skills for strateg
 plans. No unit is running, and none starts until they are in place. Where the work stands, and what
 comes first on resuming, is in the plan under "Order", "State". In short: pull requests 213, 214 and
 216 to 219 are merged; the prototype is on `design/model-prototype` at `SHA:6ef235ae`, with its wave P-14
-not started; the clauses of specification 0.12.0 are drafted in draft pull request 220, not reviewed and
-not approved; the shipped package is unchanged.
+not started; the clauses of specification 0.12.0 are drafted in
+[a folder of their own](../../analysis-and-reports/amendment-0.12.0/README.md), not reviewed and not
+approved; the shipped package is unchanged.
 
 The destination is [the specification](../../../docs/SPECIFICATION.md). The plan is
 [the plan for an AST-only Castr](../../plans/active/ast-only-castr.md), which the owner
