@@ -47,3 +47,7 @@ and nothing in it is approved. [The README](README.md) says what comes before th
 - For the owner, plainly: `whose` names a source (`zod`, `draft-07`) inside the neutral model only where two sources give one name two meanings.
 - `partAt` is gone (`definitionAt`); the record's `Written` is `Spelling`; every string format's `whose` is stated, `shared` for the plain meaning; canonical for a description is `canonicalRoot` and leaves the record alone; Appendix C.1 gains the printers for template literals and runtime expressions; C.4's check exists and its list is the appendix's list.
 - `/a/{x}` beside `/a/{y}`: the prototype at `6ef235ae` finds no fault, and its next wave, P-14, makes it one. OpenAPI says templated paths with the same hierarchy but different names are identical and must not both exist: that stands, after the author of the fault reads the sentence in both versions.
+
+## From the hosted review of pull request 220
+
+- SPEC-R-1 (report-and-endpoints.md): its closed list, and the `ReportEntry` type, have no entry for a keyword that the source's dialect ignores, such as `prefixItems` in draft-07. D.14 of model-shapes.md, and "From wave A-2, decided" above, say that the report states it. Give the list and the type an entry with the keyword, its place and why, or take the promise out of both.
