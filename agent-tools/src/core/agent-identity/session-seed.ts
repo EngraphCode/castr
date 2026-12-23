@@ -4,11 +4,10 @@
  * @remarks
  * Cloud seats expose the platform session id with a leading type tag whose
  * spelling varies by surface: the container environment carries
- * `CLAUDE_CODE_REMOTE_SESSION_ID=cse_<id>` while session URLs and
- * Claude-Session commit trailers carry `session_<id>` — the same payload
- * under different tags. The PDR-027 identity seed is the untagged payload,
- * so registry rows, commit trailers, and the owner-visible session URL all
- * join on one key.
+ * `CLAUDE_CODE_REMOTE_SESSION_ID=cse_<id>` while session URLs carry
+ * `session_<id>` — the same payload under different tags. The PDR-027
+ * identity seed is the untagged payload, so registry rows and the
+ * owner-visible session URL join on one key.
  */
 
 const SESSION_ID_TAG_PATTERN = /^[a-z]+_(?<payload>.+)$/u;

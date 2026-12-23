@@ -1,6 +1,6 @@
 ---
 title: AST-only Castr — from its present state to ready for integration into OCE
-status: active
+status: paused
 lane: active
 created: 2026-12-18
 last_updated: 2026-12-19
@@ -20,7 +20,7 @@ todos:
     depends_on: []
   - id: LANE-A
     content: 'Amendment: specification 0.12.0 approved in the words of the owner, then the second version (wave A-6)'
-    status: pending
+    status: in_progress
     depends_on: [LANE-P]
   - id: LANE-S
     content: 'Spine: new core workspace, rules, reader frame, proof harness'
@@ -44,7 +44,7 @@ todos:
     depends_on: [LANE-X, LANE-A]
   - id: LANE-Z
     content: 'Zod read and OpenAPI written; instruments and clauses now, the rest in step 6; no lane waits for it'
-    status: pending
+    status: in_progress
     depends_on: []
   - id: LANE-M
     content: 'Move: Castr in OCE, under the rules of OCE'
@@ -58,8 +58,9 @@ todos:
 
 # Castr: from its present state to ready for integration into OCE
 
-**Status: approved by the owner on 18 December 2026, in the session; not checked by Fable; nothing had been run when it
-was written.**
+**Status: approved by the owner on 18 December 2026, in the session, and paused at the owner's word of 19 December 2026
+until the planning definitions and skills are in place ("State", under "Order"). Not checked by Fable; nothing had been
+run when it was written.**
 
 Part A is the plan. Part B is the evidence. Part C holds every sub-plan, lane by lane. Part D holds what is carried from
 the plans this one replaced. This is the repository's copy: security detail that is not yet cured, and where the planning
@@ -164,20 +165,28 @@ and are all back before Castr moves. OCE uses Castr for none of this today.
 | 7    | M Move                                                                                                                       | Castr in OCE, under OCE's rules                                                                                                              | R, T                                            |
 | 8    | O Cutover                                                                                                                    | OCE has no other source of OpenAPI                                                                                                           | M, and OCE's own v1 move                        |
 
-**State, 19 December 2026**
+**State, 19 December 2026: paused at the owner's word.** The owner, that day: "Yes to pausing the Castr work until we
+have the planning capabilities in place, but bring what you are doing to a safe and sensible stop and write up the
+results". Those capabilities are definitions and skills for strategic, delivery and work plans. No unit is running, and
+none starts until they are in place.
 
-- **Merged:** U1 (#213), U2 and U5 (#218), U6 to U11 (#214) and wave T-EC (#217).
-- **Done:** R1.1, R1.2 and R1.5; U12 and U13, by the pull request that carries this plan.
-- **Lane P:** waves P-0 to P-6 are closed, on `design/model-prototype` at `d4d5e723`. Three independent reviews of the first
-  slice found the structure sound and gave a wave of cures, P-6q, which is running now:
-  - Q1: one meaning has one value.
-  - Q2: no field can vanish.
-  - Q3: editing never changes another answer silently.
-  - Q4: big and deep documents end in time or in a located refusal.
-  - Q5: the boundary says what OpenAPI says.
-- **Lane A:** wave A-1 is drafted.
+On resuming, this plan is first read against those definitions and its part still to do is rewritten. Then come wave
+P-14, the type reviewer's second look and A3a, in that order.
 
-U3, U4 and U14 (code-scanning alerts and the other SonarCloud issues) are off this path; they are done before step 7.
+- **Merged:** U1 (#213), U2 and U5 (#218), U3 and U4 (#219), U6 to U11 (#214), U12 and U13 (#216), and wave T-EC (#217).
+- **Done:** R1.1, R1.2 and R1.5. The report of what v1 breaks in OCE is `.agent/analysis-and-reports/oce-v1-baseline.md`.
+- **Lane P:** waves P-0 to P-13 are closed, on `design/model-prototype` at `6ef235ae`. All of Oak's v1 goes through the
+  candidate model. The three attacks of wave P-10 found two cases that changed the model's structure, both with OpenAPI, and
+  wave P-11 cured what they found. A review of the model's types then judged it fit with named changes, which P12 and wave
+  P-13 made. Wave P-14 is not started: faults that writing the specification's text found. A path that does not begin
+  with `/`, and two paths alike but for the names of their variables, still pass, and a writer does not yet check the
+  model it is given.
+- **Lane A:** every clause and row of 0.12.0 has a draft, in draft pull request #220. The drafts are not one text, not
+  reviewed and not approved.
+- **Lane Z:** Z01, Z02, Z04a, Z04b and Z05 are done, on the prototype's branch.
+- **Not started:** U14, the lanes after A, and the rest of lane Z.
+
+U14 (the other SonarCloud issues) is off this path, and is done before step 7.
 
 Lane Z is in this plan by the owner's words of 19 December 2026: "Agreed on moving Zod -> OpenAPI up into the current
 high-level plan and creating subplans for it". Repeatable round trips are a later feature, on
@@ -197,7 +206,7 @@ the first two units. Two rows (T4.n, R3.1n) are placeholders: their sub-plans ar
 | Measure                                                          | Today                     | Target                                                                                         | Read by                                                                                  |
 | ---------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Open dependency alerts                                           | 0 (7 on 18 December 2026) | 0                                                                                              | `gh api 'repos/EngraphCode/castr/dependabot/alerts?state=open&per_page=100' --jq length` |
-| Open code-scanning alerts                                        | 25                        | 0 before the move                                                                              | same, `code-scanning/alerts`                                                             |
+| Open code-scanning alerts                                        | 2 (25 on 18 December)     | 0 before the move                                                                              | same, `code-scanning/alerts`                                                             |
 | String uses: old core / new core                                 | 614 / none yet            | gone at the swap / 0 outside named parsers                                                     | U8's counter                                                                             |
 | Oak operations through the candidate model                       | 32                        | 1, then 32                                                                                     | P3, P5c                                                                                  |
 | Oak schema forms; schema nodes, new core                         | 0 of 18; 0 of 1,294       | all                                                                                            | S30 `progress`                                                                           |

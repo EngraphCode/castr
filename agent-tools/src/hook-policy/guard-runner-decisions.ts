@@ -14,8 +14,9 @@
 /**
  * Map a spawned guard's outcome to the hook exit code, failing closed.
  *
- * Claude Code blocks a tool call only on exit 2; exit 1 (and any other non-zero)
- * is non-blocking and lets the tool proceed. The guards only ever exit `0`
+ * Claude Code always blocks a tool call on exit 2; exit 1 (and any other non-zero)
+ * is a hook failure, which blocks only where the hook sets `onFailure: "block"`.
+ * Exit 2 makes the verdict independent of that setting. The guards only ever exit `0`
  * (allow, or a stdout deny-payload) or `2` (fail closed). Treat those as a
  * closed set: a signal kill (`status === null`), a broken module load
  * (`status === 1`), or any other value is an unavailable guard and must block.

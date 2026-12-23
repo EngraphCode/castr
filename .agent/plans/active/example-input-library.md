@@ -1,6 +1,6 @@
 ---
 title: Example-input library — a wide variety of pinned input documents
-status: active
+status: paused
 lane: active
 created: 2026-09-25
 last_updated: 2026-12-19

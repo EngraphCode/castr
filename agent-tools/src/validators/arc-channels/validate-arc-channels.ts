@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { isArcChannelFileName } from '../../arc/arc-channel-grammar.js';
 import { resolveRepoRoot } from '../../core/repo-root.js';
 import { writeLine, writeErrorLine } from '../../core/terminal-output.js';
+import { resolveTrustedGit } from '../../core/trusted-git.js';
 
 import {
   validateArcChannelSurfaces,
@@ -28,10 +29,12 @@ import {
 
 const repoRoot = resolveRepoRoot(import.meta.url);
 
+const git = resolveTrustedGit();
+
 const CHANNELS_DIR = '.agent/collaboration/rapid-comms';
 
 function listTrackedChannelFiles(): readonly string[] {
-  const stdout = execFileSync('git', ['ls-files', '-z', '--', `${CHANNELS_DIR}/*.md`], {
+  const stdout = execFileSync(git, ['ls-files', '-z', '--', `${CHANNELS_DIR}/*.md`], {
     cwd: repoRoot,
     encoding: 'utf8',
   });
@@ -49,7 +52,7 @@ function readIndexBlob(
 ): { readonly content: string } | { readonly finding: ArcValidationFinding } {
   try {
     return {
-      content: execFileSync('git', ['show', `:${relPath}`], { cwd: repoRoot, encoding: 'utf8' }),
+      content: execFileSync(git, ['show', `:${relPath}`], { cwd: repoRoot, encoding: 'utf8' }),
     };
   } catch (error) {
     return {

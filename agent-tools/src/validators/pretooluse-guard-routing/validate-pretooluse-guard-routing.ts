@@ -12,12 +12,13 @@ import { findUnroutedGuardCommands } from './validate-pretooluse-guard-routing-h
  * `.claude/settings.json` runs a dist-built hook-policy guard directly instead
  * of routing through the shim `.claude/hooks/run-pretooluse-guard.mjs`.
  *
- * Direct invocation (`node <guard>.js`) fails OPEN *silently* when the artefact
- * is missing (node exits 1, which Claude Code treats as non-blocking). The shim
+ * Direct invocation (`node <guard>.js`) exits 1 when the artefact is missing, a
+ * hook failure: under `onFailure: "block"` it would block every guarded call, the
+ * build that recovers it included, and without that setting it fails open. The shim
  * takes control of the verdict instead — fail closed (exit 2) for a
  * built-but-broken guard, deliberate loud-and-logged fail open for a not-yet-built
- * one. This gate locks in shim routing so a silent revert cannot reopen the
- * uncontrolled window.
+ * one. This gate locks in shim routing so a revert cannot lose
+ * that control.
  *
  * Wired into root `repo-validators:check`, so it runs on every pre-commit and
  * pre-push alongside the sibling validators.
@@ -63,7 +64,7 @@ async function main(): Promise<void> {
       `${unrouted.map((command) => `  ${command}`).join('\n')}\n\n` +
       `Route each through the shim, e.g. ` +
       `\`node "$\{CLAUDE_PROJECT_DIR}/.claude/hooks/run-pretooluse-guard.mjs" <guard-dist-path>\`. ` +
-      `Direct \`node <guard>.js\` fails OPEN *silently* when the artefact is missing; ` +
+      `Direct \`node <guard>.js\` cannot tell a missing artefact from a broken one; ` +
       `the shim makes the verdict controlled (loud + logged).`,
   );
   process.exit(1);

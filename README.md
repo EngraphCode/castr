@@ -12,8 +12,8 @@ course from the present code to that destination is
 [the plan for an AST-only Castr](./.agent/plans/active/ast-only-castr.md).
 
 Castr's first consumer is the Engraph Open Curriculum Ecosystem, which the
-specification names. The current work ratifies the specification and measures
-the present generator against it. No published package is currently planned;
+specification names. The work is paused until the planning
+definitions and skills are in place; the plan says where it stands. No published package is currently planned;
 use a local checkout.
 
 ## Local quick start

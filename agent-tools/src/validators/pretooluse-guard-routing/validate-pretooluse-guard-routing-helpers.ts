@@ -3,13 +3,13 @@
  * instead of routing through the verdict shim.
  *
  * The guards live in `agent-tools/dist` (gitignored, built on install). Invoking
- * them directly with `node <missing>.js` exits 1 — which Claude Code treats as a
- * non-blocking error, so a missing/broken guard would *silently* let the tool
- * call proceed unguarded. The shim `.claude/hooks/run-pretooluse-guard.mjs` takes
- * control of the verdict instead: fail closed (exit 2) for a built-but-broken
+ * them directly with `node <missing>.js` exits 1, a hook failure: under
+ * `onFailure: "block"` a guard that is not built would block every guarded call,
+ * the build that recovers it included, and without that setting the call would
+ * proceed unguarded and unlogged. The shim `.claude/hooks/run-pretooluse-guard.mjs`
+ * takes control of the verdict instead: fail closed (exit 2) for a built-but-broken
  * guard, deliberate loud-and-logged fail open for a not-yet-built one. This gate
- * prevents a silent revert to the direct-`node` form, which would reopen the
- * uncontrolled silent fail-open window.
+ * prevents a revert to the direct-`node` form, which cannot tell the two apart.
  *
  * The helper is pure; the runtime that reads `.claude/settings.json` lives in
  * `validate-pretooluse-guard-routing.ts`.

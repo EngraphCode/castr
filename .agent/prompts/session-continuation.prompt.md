@@ -7,7 +7,9 @@ Read [AGENT.md](../directives/AGENT.md), then use `engraph-start-right-thorough`
 The destination is [the specification](../../docs/SPECIFICATION.md), ratified and changed
 only by an approved amendment, and the
 [plan for an AST-only Castr](../plans/active/ast-only-castr.md), approved by the owner on
-18 December 2026, is the primary active plan and the one statement of what is next. Its
+18 December 2026, is the primary plan and the one statement of what is next. The work is
+paused at the owner's word of 19 December 2026 until the planning definitions and skills are
+in place; the plan's "State" says where it stands. Its
 companion is the [example-input library](../plans/active/example-input-library.md), worked
 in that plan's wave T-EC. Start from the [correction thread](../memory/operational/threads/castr-correction.next-session.md),
 which carries the next step and the owner's standing rulings; the

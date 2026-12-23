@@ -16,8 +16,7 @@ const SHELL_SINGLE_QUOTE_ESCAPE = String.raw`'\''`;
  * `CLAUDE_CODE_REMOTE_SESSION_ID` is present on cloud seats only: the
  * platform session id with a `cse_` type tag. Its untagged payload is the
  * PDR-027 seed there — it is the identifier the owner sees in the session
- * URL, the one Claude-Session commit trailers carry, and the one that
- * survives container recycling; the harness-internal `session_id` from
+ * URL and the one that survives container recycling; the harness-internal `session_id` from
  * hook stdin remains the seed on CLI seats.
  */
 export interface ClaudeSessionIdentityHookEnvironment {

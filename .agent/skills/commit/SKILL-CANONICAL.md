@@ -393,16 +393,14 @@ verify-staged) are welcome upgrades; until one lands, this documented
 path is the contract. (Owner-directed landing 2026-08-24, loop-review
 OP-8.)
 
-### Session trailer on unattended commits
+### No session link in a commit
 
-Commits authored by a scheduled or otherwise zero-context session carry
-the session's `Claude-Session:` trailer (as the harness provides it) in
-the message footer — it is the per-firing durable discriminator that
-attribution questions on shared branches are settled from (measured: the
-PR #35 multi-writer incident was resolved by trailer evidence). Merge
-conclusions using the deviation above are exempt (default merge
-messages). Interactive sessions follow their harness conventions
-unchanged. (Owner-directed landing 2026-08-24, loop-review OP-8.)
+No commit carries a `Claude-Session:` trailer or any other claude.ai project,
+thread, session or artifact address, whatever the harness provides: each puts
+account-level information in a repository (owner ruling, 2026-12-20). The same
+holds for pull request descriptions and comments. The plain
+`https://claude.ai/code` footer that a cloud session's GitHub proxy adds to a
+pull request body carries no session and stays (owner ruling, 2026-12-20).
 
 If a whole-repo hook fails on a minor issue such as formatting, markdown style,
 lint autofix, or generated shared-state read-model drift, fix the issue

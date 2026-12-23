@@ -4,6 +4,7 @@ import { runBranchTouchedFilesCli } from '../branch-touched-files/cli.js';
 import { runCodexExecCli } from '../codex-exec/cli.js';
 import { parseCommitQueueArgs, runCommitQueueCli } from '../commit-queue/index.js';
 import { runContextCostCli } from '../context-cost/cli.js';
+import { resolveTrustedGit } from '../core/trusted-git.js';
 import { runPrWatchCli } from '../pr-watch/cli.js';
 import type { AgentToolsCliInput, AgentToolsCliResult } from './agent-tools-cli-types.js';
 
@@ -110,7 +111,7 @@ export async function runPrWatchTopic(
 }
 
 function resolveRepoRoot(cwd: string): string {
-  return execFileSync('git', ['rev-parse', '--show-toplevel'], {
+  return execFileSync(resolveTrustedGit(), ['rev-parse', '--show-toplevel'], {
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
