@@ -277,6 +277,12 @@ most two review rounds); EC-2 to EC-6 are independent of each other.
 - **EC-4** — JSON-Schema-Test-Suite `tests/draft7` and `tests/draft2020-12` files, whole,
   under the rules; the `json-schema-test-suite` kind lands here with its header check.
   MIT notice.
+  Before pinning anything, settle one clash: `design/model-prototype` at `SHA:6ef235ae`, not on
+  `main`, already pins this suite in `lib/tests-transforms/__fixtures__/json-schema-test-suite/`,
+  by other rules (only the files that apply to Draft 2020-12, from upstream's
+  `validation/tests/`, as kind `tests`), and code there, in
+  `lib/tests-picture/design/official-suite/`, reads those files and asserts their expected
+  results, which AC-4 forbids.
 - **EC-5** — SchemaStore `src/schemas/json` files declaring the 2020-12 `$schema`; the
   `json-schema` kind lands here, checked by its `$schema` field. Apache 2.0 notice.
 - **EC-6** — learn.openapis.org `examples/v3.2` (two documents), YAML. CC BY 4.0 notice,
