@@ -3,7 +3,7 @@ title: AST-only Castr — from its present state to ready for integration into O
 status: paused
 lane: active
 created: 2026-12-18
-last_updated: 2026-12-19
+last_updated: 2026-12-23
 destination: docs/SPECIFICATION.md
 owner_directive: >-
   Owner, 2026-12-18: "Plan how to bring Castr into the proper state for integration
@@ -181,8 +181,8 @@ P-14, the type reviewer's second look and A3a, in that order.
   P-13 made. Wave P-14 is not started: faults that writing the specification's text found. A path that does not begin
   with `/`, and two paths alike but for the names of their variables, still pass, and a writer does not yet check the
   model it is given.
-- **Lane A:** every clause and row of 0.12.0 has a draft, in draft pull request #220. The drafts are not one text, not
-  reviewed and not approved.
+- **Lane A:** every clause and row of 0.12.0 has a draft, in `.agent/analysis-and-reports/amendment-0.12.0/`. The drafts are
+  not one text, not reviewed and not approved. The README there says what wave P-14, the second look and A3a take up.
 - **Lane Z:** Z01, Z02, Z04a, Z04b and Z05 are done, on the prototype's branch.
 - **Not started:** U14, the lanes after A, and the rest of lane Z.
 
@@ -873,14 +873,14 @@ refuses it. A6d drafts it, T3.3 judges it and T3.8 reads it.
    - a slot for `example`
    - a source-place record
    - corrected closures
-3. **Every S and F unit starts by porting its prototype file and test** from `D/slice/`, named for the same family, then adds what the product needs: the rejection frame, exact numbers, the run report. Resize lane F after F01.
+3. **Every S and F unit starts by porting its prototype file and test** from `D/slice/`, named for the same family, then adds what the product needs: the rejection frame, exact numbers, the run report. Resize lane F after F01. A port also needs these files outside `D/`, at commit `6ef235ae` of `design/model-prototype`: JSON Schema's official tests in `lib/tests-transforms/__fixtures__/json-schema-test-suite/`, with their line in `.prettierignore`, their check in `agent-tools/src/validators/corpus-provenance/`, and their licence and notices in `ATTRIBUTION.md`, `docs/THIRD_PARTY_NOTICES.md` and `docs/third-party-licences/`; `oas-format-registry-2026-12-17.json` and its entry in `provenance.json`, in `lib/tests-picture/__fixtures__/definitions/`, with the count of 21 pins in `lib/tests-picture/rows/published-rows.e2e.test.ts`; the development dependencies `js-yaml` and `zod-4-5` in `lib/package.json` and the lockfile; and `testTimeout: 30000` in `lib/vitest.picture.config.ts`.
 4. **Started before approval:** S03, S04, S09 to S11, S13 and S15 to S19 assume no answer about the model, so they are written on the prototype branch under `D/spine/`, beside P-6 to A-5. The lane P integrator declares `js-yaml` and `fast-uri` as development dependencies on that branch, and they do not stay in `lib`. S01 moves the files into `core/`; after approval their rows need only the move and their own command.
 5. **Seam proposal (SPEC-N-2):** one new workspace, `core/`, package `@engraph/castr-core`.
    - Each concept is a directory with one `index.ts`: `model` (with `model/document`), `source`, `grammar/uri`, `grammar/http`, `exact`, `reader`, `tree`, `zod`, `typescript`, `json-schema`, `endpoints`, `report`, `result`, `rejection`, `view`, `edit`, `embed`, `compile`.
    - Directory edges are enforced by dependency-cruiser. Splitting into packages later means moving directories.
    - The proof lives in `core/proof/`. It may import only `core/src/index.ts` and the writer tables.
    - One workspace costs one set of coverage thresholds, one knip file and one boundary file. Each further one repeats all three (`ci.yml`, "Assert every workspace produced a coverage report").
-6. Lane U delivers the type-checked string counter with a path argument. S02 points it at `core/src`.
+6. Lane U delivers the type-checked string counter with a path argument. S02 points it at `core/src`. A more complete counter is in `lib/tests-picture/strings/` on `design/model-prototype`, at commit `6ef235ae`: it also sees text measured by `length`, given to `Number` or handed to the TypeScript compiler as code. It is outside `D/`, so it is taken before S02 points the counter at the new core.
 7. Work sits on one unmerged branch with a draft pull request to `main`, because `ci.yml` runs only for pull requests to `main`.
 8. Canonical form: `type` beside `enum` or `const` becomes one `values` shape holding only the constants that type allows. If the amendment keeps both parts, F03 depends on F02.
 9. `example` is written to `.meta` as the amendment's row states. Appendix B.3 covers only `default` and `format: uri`.
