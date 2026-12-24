@@ -112,7 +112,7 @@ describe('runGitleaks', () => {
     expect(run(CLEAN).environments).toEqual([
       expect.objectContaining({
         GIT_CONFIG_KEY_2: 'core.attributesFile',
-        GIT_CONFIG_VALUE_2: expect.stringMatching(/^\/.+\/every-file-as-text\.gitattributes$/u),
+        GIT_CONFIG_VALUE_2: expect.stringMatching(/[\\/]every-file-as-text\.gitattributes$/u),
         // The tree with no file in it, whose id is the same in every repository.
         GIT_ATTR_SOURCE: expect.stringMatching(/^4b825dc64/u),
       }),

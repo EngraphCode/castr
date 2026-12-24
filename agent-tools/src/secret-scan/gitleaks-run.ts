@@ -37,6 +37,11 @@ export interface GitleaksHost {
   readonly show: (text: string) => void;
 }
 
+/** The attributes file by which git shows every file as text. git says nothing when it is missing. */
+export const EVERY_FILE_AS_TEXT = fileURLToPath(
+  new URL('every-file-as-text.gitattributes', import.meta.url),
+);
+
 /**
  * The git settings a scan needs, over whatever the person's own configuration
  * says. gitleaks reads git's plain diff, so the diff is never coloured; a large
@@ -51,7 +56,7 @@ const GIT_SETTINGS = {
   GIT_CONFIG_KEY_1: 'color.diff',
   GIT_CONFIG_VALUE_1: 'never',
   GIT_CONFIG_KEY_2: 'core.attributesFile',
-  GIT_CONFIG_VALUE_2: fileURLToPath(new URL('every-file-as-text.gitattributes', import.meta.url)),
+  GIT_CONFIG_VALUE_2: EVERY_FILE_AS_TEXT,
   GIT_ATTR_SOURCE: '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
 };
 
