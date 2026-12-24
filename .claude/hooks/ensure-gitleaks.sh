@@ -4,9 +4,9 @@
 # containers (proof-programme Q-01; ADR-051 clause 1 evidence line).
 #
 # Contract:
-# - Fast path (correct binary already resolvable, pin sources consistent,
-#   guards built): print NOTHING, exit 0. Consistency warnings (pin drift,
-#   unbuilt guards) may print before the gitleaks probe on any start.
+# - Fast path (correct binary already resolvable, where the commit hook looks,
+#   pin sources consistent, guards built): print NOTHING, exit 0.
+#   Consistency warnings (pin drift, unbuilt guards) may print before the gitleaks probe on any start.
 # - Provisioning path: download the content-pinned release asset, verify its
 #   sha256 BEFORE extraction, install atomically, re-verify through PATH.
 # - Any failure: print a loud warning to STDOUT (SessionStart stdout is
@@ -19,6 +19,17 @@
 set -u
 
 warn() { printf 'ensure-gitleaks WARNING: %s\n' "$1"; }
+
+# The commit hook runs gitleaks from these folders only, never through PATH
+# (agent-tools/src/core/trusted-gitleaks.ts holds its list).
+warn_unless_commit_hook_finds_gitleaks() {
+  for trusted_dir in /opt/homebrew/bin /usr/local/bin /usr/bin; do
+    if [ -e "${trusted_dir}/gitleaks" ]; then
+      return 0
+    fi
+  done
+  warn "gitleaks is at $(dirname "$(command -v gitleaks)"), where the commit hook does not look, so it will refuse every commit. Link it into /usr/local/bin; if you cannot write there, ask the person who sets up this container."
+}
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pin_file="${script_dir}/_lib/gitleaks-pin.env"
@@ -62,6 +73,7 @@ fi
 
 if [ -n "$current_version" ]; then
   if [ "$current_version" = "$GITLEAKS_VERSION" ]; then
+    warn_unless_commit_hook_finds_gitleaks
     exit 0
   fi
   # A prerelease of the pinned core (e.g. 8.30.0-rc1 against pin 8.30.0) is
@@ -74,6 +86,7 @@ if [ -n "$current_version" ]; then
   esac
   if [ "$is_prerelease_of_pin" = false ] && version_ge "$current_version" "$GITLEAKS_VERSION"; then
     warn "gitleaks ${current_version} on PATH is newer than the pin (${GITLEAKS_VERSION}); leaving it in place — CI runs the pinned binary, so recheck on any scan divergence"
+    warn_unless_commit_hook_finds_gitleaks
     exit 0
   fi
   # Older than the pin: gitleaks only WARNS on minVersion and scans anyway,
@@ -162,4 +175,5 @@ if [ -n "${persist_path_dir:-}" ]; then
 fi
 
 printf 'ensure-gitleaks: installed pinned gitleaks %s to %s\n' "$GITLEAKS_VERSION" "$install_dir"
+warn_unless_commit_hook_finds_gitleaks
 exit 0

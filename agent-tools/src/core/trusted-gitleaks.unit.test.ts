@@ -4,7 +4,8 @@ import { resolveTrustedGitleaks } from './trusted-gitleaks.js';
 
 describe('resolveTrustedGitleaks', () => {
   it('returns the first trusted directory that holds gitleaks', () => {
-    const exists = (candidate: string): boolean => candidate === '/usr/local/bin/gitleaks';
+    const present = ['/usr/bin/gitleaks', '/usr/local/bin/gitleaks'];
+    const exists = (candidate: string): boolean => present.includes(candidate);
 
     expect(resolveTrustedGitleaks(exists)).toBe('/usr/local/bin/gitleaks');
   });

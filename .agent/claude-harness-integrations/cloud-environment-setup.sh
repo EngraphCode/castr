@@ -133,7 +133,7 @@ apt-get install -y -qq git
 git --version
 
 phase "gitleaks (github.com release asset)"
-# gitleaks for pre-push secret scans — checksum-verified before install
+# gitleaks for the hooks' secret scans — checksum-verified before install
 curl -fsSL --proto '=https' --proto-redir '=https' "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
   -o /tmp/gitleaks.tgz
 echo "${GITLEAKS_SHA256_LINUX_X64}  /tmp/gitleaks.tgz" | sha256sum -c -

@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 
-import type { PathExists } from '../core/trusted-git.js';
+import type { PathExists } from '../core/trusted-binary.js';
 import { resolveTrustedGitleaks } from '../core/trusted-gitleaks.js';
 import type { GitleaksRun } from './gitleaks-run.js';
 
@@ -63,7 +63,8 @@ function refusal(report: string): string {
   if (lines.length === 0) {
     return (
       'The secret scan did not pass and gave no list of findings, so nothing is committed. ' +
-      'The lines above say why.'
+      "Any lines above are gitleaks' own: mend what they name. If there are none, " +
+      'check that this gitleaks is 8.30.0 or later, then run the commit again.'
     );
   }
   return [
@@ -85,7 +86,11 @@ function refusal(report: string): string {
  */
 export function runStagedSecretScan({ indexFile, exists, run, say }: StagedSecretScan): number {
   if (indexFile !== undefined && !exists(indexFile)) {
-    say(`The secret scan cannot read what is staged: there is no index at ${indexFile}.`);
+    say(
+      `The secret scan cannot read what is staged: there is no index at ${indexFile}. ` +
+        'Nothing is committed. Run `git commit` again; ' +
+        'if you ran the scan by hand, unset GIT_INDEX_FILE first.',
+    );
     return 1;
   }
   let gitleaks: string;

@@ -27,11 +27,10 @@
 
 import { existsSync } from 'node:fs';
 
+import { resolveTrustedBinary, type PathExists } from './trusted-binary.js';
+
 /** Fixed, well-known directories that may hold the `git` binary (searched by absolute path, never via `PATH`). */
 const TRUSTED_GIT_DIRS = ['/usr/bin', '/bin', '/opt/homebrew/bin', '/usr/local/bin'] as const;
-
-/** Existence-probe seam — injectable so {@link resolveTrustedGit} is testable without a real filesystem. */
-export type PathExists = (candidate: string) => boolean;
 
 /**
  * Resolve the absolute path to `git` from a fixed allowlist of well-known system
@@ -52,17 +51,16 @@ export type PathExists = (candidate: string) => boolean;
  * @throws when no `git` exists in any trusted directory.
  */
 export function resolveTrustedGit(exists: PathExists = existsSync): string {
-  for (const dir of TRUSTED_GIT_DIRS) {
-    const candidate = `${dir}/git`;
-    if (exists(candidate)) {
-      return candidate;
-    }
-  }
-  throw new Error(
-    `No trusted git binary found. Searched: ${TRUSTED_GIT_DIRS.join(', ')}. ` +
-      `git is resolved by a fixed absolute path from these well-known directories (never via PATH) ` +
-      `to defeat PATH-search hijacking (SonarCloud S4036). ` +
-      `If git is installed elsewhere (asdf/mise, Nix, a custom prefix), symlink it into one of ` +
-      `those directories.`,
+  return resolveTrustedBinary(
+    {
+      name: 'git',
+      directories: TRUSTED_GIT_DIRS,
+      remedy:
+        `git is resolved by a fixed absolute path from these well-known directories (never via PATH) ` +
+        `to defeat PATH-search hijacking (SonarCloud S4036). ` +
+        `If git is installed elsewhere (asdf/mise, Nix, a custom prefix), symlink it into one of ` +
+        `those directories.`,
+    },
+    exists,
   );
 }

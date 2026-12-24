@@ -88,9 +88,11 @@ not count mere bookkeeping activity as substantive progress.
      SessionStart hooks, so never assume it ran). Then confirm `command -v gitleaks`
      resolves in a NEW shell command: the hook's PATH persistence needs `CLAUDE_ENV_FILE`,
      which tool shells may lack — if unresolved, prepend the install directory the hook's
-     output names to `PATH` yourself before any commit. The blocking `pnpm secrets:scan`
-     must be able to pass BEFORE push; CI's copy of the scan runs after the push, which is
-     too late for a leaked secret — never skip, bypass, or defer it to CI.
+     output names to `PATH` yourself before any commit. The commit hook does not read `PATH`:
+     it needs gitleaks in `/usr/local/bin` or `/usr/bin`, so link it there. The blocking
+     `pnpm secrets:scan` must be able to pass BEFORE push; CI's copy of the scan
+     runs after the push, which is too late for a leaked secret — never skip, bypass, or
+     defer it to CI.
    - Ground with the `engraph-start-right-thorough` skill (owner ruling, 2026-08-26:
      cloud sessions ground thorough — full one-gate-at-a-time discipline);
      register identity per `register-active-areas-at-session-open`. The thorough

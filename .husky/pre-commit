@@ -24,7 +24,7 @@ fi
 # made are scanned at the push (`pnpm check:ci`) and in CI.
 echo "🛡️ Running secret scan (staged changes only)..."
 if ! pnpm exec tsx agent-tools/src/secret-scan/secret-scan-cli.ts; then
-  echo "❌ Secret scan refused the commit: the lines above say why."
+  echo "❌ Secret scan refused the commit."
   exit 1
 fi
 

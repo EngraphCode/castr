@@ -42,8 +42,9 @@ refuses it. One id of nine characters passes, and git finds the commit by it.
 
 ## Hook / Tooling Layer
 
-There is no write-time hook for this rule — failure surfaces in
-`pnpm secrets:scan`, which the hooks and CI run.
+There is no write-time hook for this rule — failure surfaces in the
+secret scans: the pre-commit hook's, of what is staged, and
+`pnpm secrets:scan`, which the pre-push hook and CI run.
 
 ## Related Surfaces
 

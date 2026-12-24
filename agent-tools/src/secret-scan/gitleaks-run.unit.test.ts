@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { gitleaksRunPasses, printableLog, scannerEnvironment } from './gitleaks-run.js';
+import {
+  gitleaksRunPasses,
+  printableLog,
+  runGitleaks,
+  scannerEnvironment,
+  type SpawnOutcome,
+} from './gitleaks-run.js';
 
 describe('scannerEnvironment', () => {
   it('replaces the git settings that the environment carries', () => {
@@ -51,6 +57,55 @@ describe('gitleaksRunPasses', () => {
     ],
   ])('refuses a run that logs an error and exits 0 (%s)', (_form, error) => {
     expect(gitleaksRunPasses(0, `${error}${NO_LEAKS}`)).toBe(false);
+  });
+});
+
+describe('runGitleaks', () => {
+  const CLEAN: SpawnOutcome = { status: 0, stdout: '[]', stderr: '7:24PM INF no leaks found\n' };
+
+  function run(outcome: SpawnOutcome): {
+    passes: boolean;
+    stdout: string;
+    shown: string;
+    environments: NodeJS.ProcessEnv[];
+  } {
+    const shown: string[] = [];
+    const environments: NodeJS.ProcessEnv[] = [];
+    const result = runGitleaks('/usr/bin/gitleaks', ['git'], {
+      environment: { HOME: 'home', GIT_CONFIG_COUNT: '9' },
+      spawn: (_gitleaks, _args, environment) => {
+        environments.push(environment);
+        return outcome;
+      },
+      show: (text) => shown.push(text),
+    });
+    return { ...result, shown: shown.join(''), environments };
+  }
+
+  it('passes a clean run, and hands on its report and its log', () => {
+    expect(run(CLEAN)).toMatchObject({ passes: true, stdout: '[]', shown: CLEAN.stderr });
+  });
+
+  it('does not pass a run that did not start, and says why', () => {
+    const { passes, shown } = run({ ...CLEAN, error: new Error('spawn EACCES') });
+
+    expect(passes).toBe(false);
+    expect(shown).toContain('spawn EACCES');
+  });
+
+  it('does not pass a run that a signal ended', () => {
+    expect(run({ ...CLEAN, status: null })).toMatchObject({ passes: false });
+  });
+
+  it('starts gitleaks in the environment given, with colour in git diffs off', () => {
+    expect(run(CLEAN).environments).toEqual([
+      expect.objectContaining({
+        HOME: 'home',
+        GIT_CONFIG_COUNT: '2',
+        GIT_CONFIG_KEY_1: 'color.diff',
+        GIT_CONFIG_VALUE_1: 'never',
+      }),
+    ]);
   });
 });
 

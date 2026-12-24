@@ -47,6 +47,8 @@ describe('runStagedSecretScan', () => {
           '--redact=100',
           '--log-level=debug',
           '--config=.gitleaks.toml',
+          '--report-format=json',
+          '--report-path=-',
         ]),
       },
     ]);
@@ -93,6 +95,7 @@ describe('runStagedSecretScan', () => {
 
     expect(exit).toBe(1);
     expect(said).toContain('gave no list of findings');
+    expect(said).toContain('check that this gitleaks is 8.30.0 or later');
   });
 
   it('refuses when the index that git names is not there', () => {
@@ -101,6 +104,8 @@ describe('runStagedSecretScan', () => {
 
     expect(exit).toBe(1);
     expect(said).toContain(indexFile);
+    expect(said).toContain('Run `git commit` again');
+    expect(said).toContain('unset GIT_INDEX_FILE first');
   });
 
   it('scans when the index that git names is there', () => {

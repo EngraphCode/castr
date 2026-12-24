@@ -4,14 +4,36 @@
  */
 import { spawnSync } from 'node:child_process';
 
-import { writeErrorLine } from '../core/terminal-output.js';
-
 /** What a scan learns from one run of gitleaks. */
 export interface GitleaksRun {
   /** True for a clean run; false for a finding, an error or a run that did not start. */
   readonly passes: boolean;
   /** The standard output, where gitleaks writes the report that the arguments ask for. */
   readonly stdout: string;
+}
+
+/** What a finished or failed start of gitleaks gives back. */
+export interface SpawnOutcome {
+  /** The exit code, or null when a signal ended the run or it did not start. */
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+  /** Set when the run did not start. */
+  readonly error?: Error;
+}
+
+/** What a run of gitleaks needs from its host. */
+export interface GitleaksHost {
+  /** The environment the run starts from. */
+  readonly environment: NodeJS.ProcessEnv;
+  /** Starts the gitleaks at this path and waits for it to end. */
+  readonly spawn: (
+    gitleaks: string,
+    args: readonly string[],
+    environment: NodeJS.ProcessEnv,
+  ) => SpawnOutcome;
+  /** Shows text to the person who runs the scan. */
+  readonly show: (text: string) => void;
 }
 
 /**
@@ -58,25 +80,39 @@ export function printableLog(log: string): string {
     .join('');
 }
 
-/**
- * Run gitleaks with these arguments and print the lines of its log that may be
- * shown. The arguments ask for the debug level, at which a git failure is logged.
- *
- * @param gitleaks - The absolute path the trusted resolver found.
- * @param args - The arguments, the scan's own.
- */
-export function runGitleaks(gitleaks: string, args: readonly string[]): GitleaksRun {
-  const result = spawnSync(gitleaks, [...args], {
+/** Start gitleaks as a process of its own: the `spawn` of a real run. */
+export function spawnGitleaks(
+  gitleaks: string,
+  args: readonly string[],
+  environment: NodeJS.ProcessEnv,
+): SpawnOutcome {
+  return spawnSync(gitleaks, [...args], {
     encoding: 'utf8',
     // The debug log grows with what is scanned; node's default limit would end a long scan.
     maxBuffer: Number.POSITIVE_INFINITY,
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: scannerEnvironment(process.env),
+    env: environment,
   });
+}
+
+/**
+ * Run gitleaks with these arguments and show the lines of its log that may be
+ * shown. The arguments ask for the debug level, at which a git failure is logged.
+ *
+ * @param gitleaks - The absolute path the trusted resolver found.
+ * @param args - The arguments, the scan's own.
+ * @param host - The environment, the way to start a process and the place to show text.
+ */
+export function runGitleaks(
+  gitleaks: string,
+  args: readonly string[],
+  { environment, spawn, show }: GitleaksHost,
+): GitleaksRun {
+  const result = spawn(gitleaks, args, scannerEnvironment(environment));
   if (result.error !== undefined) {
-    writeErrorLine(`gitleaks failed to run: ${result.error.message}`);
+    show(`gitleaks failed to run: ${result.error.message}\n`);
     return { passes: false, stdout: '' };
   }
-  process.stderr.write(printableLog(result.stderr));
+  show(printableLog(result.stderr));
   return { passes: gitleaksRunPasses(result.status, result.stderr), stdout: result.stdout };
 }

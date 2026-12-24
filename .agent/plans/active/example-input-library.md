@@ -302,7 +302,7 @@ The plan skill's executable-plan requirements, stated here where the one-page de
 template omits them.
 
 - **Quality gates.** Each todo lands through the repository's own chain: the pre-commit
-  hook (format, markdownlint, secret scan, manifest keys, `repo-validators:check`, knip,
+  hook (format, secret scan, markdownlint, manifest keys, `repo-validators:check`, knip,
   dependency boundaries, build, type-check, lint, tests) and the pre-push `check:ci`; a
   tranche's focused proof is `pnpm --filter @engraph/agent-tools validate-corpus-provenance`
   exiting 0 with its summary line, and the validator's unit tests. Milestone readiness uses

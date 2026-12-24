@@ -13,7 +13,7 @@ Install these before running the quality gate or pushing:
   - or a release binary from <https://github.com/gitleaks/gitleaks/releases>
 
   The pre-commit hook scans what is staged, and refuses the commit if it finds
-  what looks like a secret or cannot scan. It looks for gitleaks in
+  what looks like a secret or the scan fails. It looks for gitleaks in
   `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin` only: link an install from
   anywhere else, such as `~/go/bin`, into one of them. The aggregate verification
   chain, which the pre-push hook runs, scans the commits already made with

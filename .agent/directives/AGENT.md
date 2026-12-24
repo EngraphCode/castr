@@ -171,9 +171,10 @@ Domain experts (castr schema surface):
   a linked worktree that has not run `pnpm install` halts merges on `.agent/memory/**/*.md` with a
   module-resolution error until it is installed.
 - `pre-commit` (hardened 2026-07-03, owner-directed) auto-formats staged files with Prettier and
-  refreshes the Git index, then runs the blocking gate chain: markdownlint on staged Markdown,
-  `secrets:scan`, `repo-validators:check`, `knip`, `depcruise`, the `madge` circular/orphan pair,
-  and a fail-closed `turbo run build type-check lint test` (log at `.turbo/last-gate.log`).
+  refreshes the Git index, then runs the blocking gate chain: a secret scan of what is staged,
+  markdownlint on staged Markdown, `repo-validators:check`, `knip`, `depcruise`, the `madge`
+  circular/orphan pair, and a fail-closed `turbo run build type-check lint test` (log at
+  `.turbo/last-gate.log`).
 - `commit-msg` runs the accidental-major-version guard, then commitlint.
 - `pre-push` runs `pnpm check:ci` (clean + frozen install + the full qg chain incl. e2e) — the
   strongest gate; its clean phase transiently removes built workspace dist (announce before
