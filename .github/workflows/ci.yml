@@ -49,7 +49,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Branch + tag secret scan. Independent of node_modules, so it runs from t=0
+  # Secret scan of HEAD, the branches and the tags. Independent of node_modules, so it runs from t=0
   # in parallel with `install`. gitleaks is a security control, so its binary is
   # content-pinned (sha256), not just version-pinned.
   secret-scan:
@@ -61,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # secrets:scan runs gitleaks --branches --tags; needs full history
+          fetch-depth: 0 # the scan reads the full history and refuses a shallow clone
 
       - name: Install pinned gitleaks
         run: |
