@@ -157,7 +157,7 @@ THEM"_.
 | Impulse                                     | Wrong move                        | Right move                                                                                                     |
 | ------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | "Reference the canonical example"           | "see `abc1234` in `path/file.ts`" | Name the structural concept; if a worked example helps, code-fence it inline                                   |
-| "Cite the post-mortem incident"             | bare SHA in prose                 | Date + a one-line summary; full SHA in the napkin archive                                                      |
+| "Cite the post-mortem incident"             | bare SHA in prose                 | Date + a one-line summary; the commit's first nine characters in the napkin                                    |
 | "Pin the version"                           | "v3.7.2 introduces…"              | "the version that introduced X (see `package.json`)"                                                           |
 | "Reference a commit for historical context" | bare backticked SHA               | Add the explicit `(historical reference)` marker on the same line, so the citation is a deliberate audit trail |
 

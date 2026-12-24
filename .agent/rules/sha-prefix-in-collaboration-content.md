@@ -1,15 +1,10 @@
-# SHA-Prefix in Collaboration Content
+# Commit SHAs in Collaboration Content
 
 When writing a git commit SHA into ANY collaboration surface authored
-during a session, the SHA MUST be prefixed exactly with `SHA:`
-(optional single space after the colon).
+during a session, write its first nine characters.
 
-Origin: Oak's gitleaks pre-push allowlist (`.gitleaks.toml`) honours
-`SHA: <hash>` as an audit reference while bare SHAs in
-`<word>: <40-hex>` patterns trip the `generic-api-key` rule and block
-push (cross-host). castr has no secrets-scan gate today; the discipline
-still applies so collaboration content stays portable across
-Practice-bearing hosts and ready for any future secrets gate.
+A `SHA:` mark before it is allowed. It says to a reader that the value
+is a commit.
 
 ## In-Scope Surfaces
 
@@ -30,49 +25,29 @@ The rule applies to agent-authored content in collaboration state:
 Permanent docs (ADRs, PDRs, governance docs, principles,
 testing-strategy, rules) remain governed by the
 [no-moving-targets-in-permanent-docs](./no-moving-targets-in-permanent-docs.md)
-rule — prefix or not, SHAs do not belong in those surfaces.
+rule — marked or not, SHAs do not belong in those surfaces.
 
 ## Why
 
-`gitleaks` `generic-api-key` matches `<word>: <40-hex>` patterns and
-reads the trailing hex as a credential. Bare-SHA citations in
-collaboration prose (`Landed PDR-073: 6ebaae58…`) trip the rule and
-block pre-push, even though the matched value is a public git commit
-SHA already visible in `git log`.
-
-The `SHA:` prefix is the agent's discipline marker declaring "this is
-an audit reference, not a credential." The gitleaks allowlist matches
-`SHA: <hex>` on the line and skips the finding. Bare-prefix patterns
-keep tripping — preserving the rule's reach for actual credentials.
+`gitleaks` `generic-api-key` can read a full SHA as a credential where a
+word such as "token" or "key" stands before it, and the scan then
+refuses it. One id of nine characters passes, and git finds the commit by it.
 
 ## What to Write
 
-Canonical form: `SHA:<hash>` or `SHA: <hash>` (one space, optional).
-
-| Impulse                                                     | Wrong move                  | Right move                      |
-| ----------------------------------------------------------- | --------------------------- | ------------------------------- |
-| "Reference the landed commit in a marshal-update broadcast" | `Landed PDR-073: 6ebaae58…` | `Landed PDR-073: SHA:6ebaae58…` |
-| "Cite the wide-sweep commit in a handoff record"            | `1ea4e2e1 wide-sweep`       | `SHA:1ea4e2e1 wide-sweep`       |
-| "Cross-reference a parent commit in a claim note"           | `parent commit: ab438d1f`   | `parent commit: SHA:ab438d1f`   |
-
-Short SHAs (7+ hex characters) match the same allowlist regex; both
-short and full SHAs work behind the prefix.
+| Impulse                                                     | Wrong move                       | Right move                                                                                                                                 |
+| ----------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| "Reference the landed commit in a marshal-update broadcast" | all forty characters             | `Landed PDR-073: 21fca254c`                                                                                                                |
+| "The scan refuses a value in my text"                       | Rewrite the line until it passes | Run `git cat-file -t <its first nine characters>`: if it prints `commit`, write those nine characters; if not, treat the value as a secret |
 
 ## Hook / Tooling Layer
 
-In Oak (cross-host origin) the discipline is operationalised at
-gitleaks config: `.gitleaks.toml` `[[allowlists]]` with
-`regexTarget = "line"` + regex `'''SHA: ?[0-9a-f]{7,40}\b'''`, surfacing
-through Oak's `secrets:scan` gate and pre-push. castr currently has no
-secrets-scan gate (the Oak Sonar/secrets infra was deliberately not brought); the
-discipline is write-time authoring practice here, and any future castr
-secrets gate should honour the same `SHA:` allowlist shape.
+There is no write-time hook for this rule — failure surfaces in
+`pnpm secrets:scan`, which the hooks and CI run.
 
 ## Related Surfaces
 
 - [`.agent/rules/no-moving-targets-in-permanent-docs.md`](./no-moving-targets-in-permanent-docs.md)
   — the broader principle for permanent-doc surfaces.
 - [`.agent/skills/commit/SKILL-CANONICAL.md`](../skills/commit/SKILL-CANONICAL.md)
-  — commit workflow that fires the pre-push hook.
-- Oak's `.gitleaks.toml` — the runtime allowlist that honours this rule
-  in the originating host (cross-host).
+  — commit workflow, whose hook runs the scan.
