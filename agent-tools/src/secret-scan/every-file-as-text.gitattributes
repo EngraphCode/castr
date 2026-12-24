@@ -1,0 +1,3 @@
+# The secret scan of what is staged has git read this file (gitleaks-run.ts):
+# git then shows every file as text.
+* diff

@@ -101,9 +101,20 @@ describe('runGitleaks', () => {
     expect(run(CLEAN).environments).toEqual([
       expect.objectContaining({
         HOME: 'home',
-        GIT_CONFIG_COUNT: '2',
+        GIT_CONFIG_COUNT: '3',
         GIT_CONFIG_KEY_1: 'color.diff',
         GIT_CONFIG_VALUE_1: 'never',
+      }),
+    ]);
+  });
+
+  it('has git show every file as text, whatever a .gitattributes file says of it', () => {
+    expect(run(CLEAN).environments).toEqual([
+      expect.objectContaining({
+        GIT_CONFIG_KEY_2: 'core.attributesFile',
+        GIT_CONFIG_VALUE_2: expect.stringMatching(/[\\/]every-file-as-text\.gitattributes$/u),
+        // The tree with no file in it, whose id is the same in every repository.
+        GIT_ATTR_SOURCE: expect.stringMatching(/^4b825dc64/u),
       }),
     ]);
   });

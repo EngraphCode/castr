@@ -46,6 +46,7 @@ describe('runStagedSecretScan', () => {
           '--staged',
           '--redact=100',
           '--log-level=debug',
+          '--ignore-gitleaks-allow',
           '--config=.gitleaks.toml',
           '--report-format=json',
           '--report-path=-',
@@ -106,6 +107,18 @@ describe('runStagedSecretScan', () => {
     expect(said).toContain(indexFile);
     expect(said).toContain('Run `git commit` again');
     expect(said).toContain('unset GIT_INDEX_FILE first');
+  });
+
+  it('refuses when the file that has git show every file as text is missing', () => {
+    const { exit, said, asked } = scan(CLEAN, {
+      missing: (path) => path.endsWith('every-file-as-text.gitattributes'),
+    });
+
+    expect(exit).toBe(1);
+    expect(said).toContain('The secret scan did not run');
+    expect(said).toContain('every-file-as-text.gitattributes is missing');
+    expect(said).toContain('git checkout origin/main --');
+    expect(asked).toEqual([]);
   });
 
   it('scans when the index that git names is there', () => {

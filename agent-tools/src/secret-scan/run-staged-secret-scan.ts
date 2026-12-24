@@ -9,13 +9,13 @@ import { z } from 'zod';
 
 import type { PathExists } from '../core/trusted-binary.js';
 import { resolveTrustedGitleaks } from '../core/trusted-gitleaks.js';
-import type { GitleaksRun } from './gitleaks-run.js';
+import { EVERY_FILE_AS_TEXT, type GitleaksRun } from './gitleaks-run.js';
 
 /** What the staged scan needs from its host. */
 export interface StagedSecretScan {
   /** The index git names in `GIT_INDEX_FILE`, or undefined when the scan is run by hand. */
   readonly indexFile: string | undefined;
-  /** Existence probe, for the index and for gitleaks. */
+  /** Existence probe, for the attributes file, the index and gitleaks. */
   readonly exists: PathExists;
   /** Runs the gitleaks at this path with these arguments. */
   readonly run: (gitleaks: string, args: readonly string[]) => GitleaksRun;
@@ -29,6 +29,7 @@ const STAGED_SCAN_ARGS = [
   '--staged',
   '--redact=100',
   '--log-level=debug',
+  '--ignore-gitleaks-allow',
   '--config=.gitleaks.toml',
   '--report-format=json',
   '--report-path=-',
@@ -79,12 +80,21 @@ function refusal(report: string): string {
 
 /**
  * Scan what is staged. A finding, an error of the scanner, a gitleaks that is in
- * no trusted place and an index that is not there each refuse the commit: git
- * reads a missing index as an empty one, in which there would be nothing to find.
+ * no trusted place, and an attributes file or an index that is not there each
+ * refuse the commit: git says nothing of a missing attributes file, and reads a
+ * missing index as an empty one, in which there would be nothing to find.
  *
  * @returns the process exit code: 0 when the scan is clean, 1 otherwise.
  */
 export function runStagedSecretScan({ indexFile, exists, run, say }: StagedSecretScan): number {
+  if (!exists(EVERY_FILE_AS_TEXT)) {
+    say(
+      'The secret scan did not run: every-file-as-text.gitattributes is missing. Get it back with ' +
+        '`git checkout origin/main -- agent-tools/src/secret-scan/every-file-as-text.gitattributes`, ' +
+        'then commit again.',
+    );
+    return 1;
+  }
   if (indexFile !== undefined && !exists(indexFile)) {
     say(
       `The secret scan cannot read what is staged: there is no index at ${indexFile}. ` +

@@ -11,12 +11,3 @@ useDefault = true
 description = "Example tokens in the copy of the MCP documentation"
 targetRules = ["generic-api-key", "jwt"]
 paths = ['''^\.agent/reference/mcp/mcp-docs-for-agents\.md$''']
-
-# Test fixture API keys in unit/integration tests are not real secrets.
-# Pattern: 'oak-key-12345', 'elastic-key-12345', 'search-key-12345' etc.
-# The entry matches findings of the generic API-key rule; every other rule
-# applies, so a fixture that a vendor's rule would report is built at run time.
-[[allowlists]]
-description = "Generic API-key matches in test files (*.test.ts)"
-targetRules = ["generic-api-key"]
-paths = ['''\.test\.ts$''']

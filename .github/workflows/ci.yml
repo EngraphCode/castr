@@ -49,7 +49,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Secret scan of HEAD, the branches and the tags. Independent of node_modules, so it runs from t=0
+  # Secret scan of HEAD, the branches and the tags. It refuses a merge of three or more
+  # parents, and names it. Independent of node_modules, so it runs from t=0
   # in parallel with `install`. gitleaks is a security control, so its binary is
   # content-pinned (sha256), not just version-pinned.
   secret-scan:

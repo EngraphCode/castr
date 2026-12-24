@@ -17,7 +17,13 @@ Install these before running the quality gate or pushing:
   `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin` only: link an install from
   anywhere else, such as `~/go/bin`, into one of them. The aggregate verification
   chain, which the pre-push hook runs, scans the commits already made with
-  `pnpm secrets:scan`. CI runs that scan too, with its own pinned gitleaks.
+  `pnpm secrets:scan`. CI runs that scan too, with its own pinned gitleaks. That
+  scan refuses a merge of three or more parents, and names it: merge the branches
+  one at a time.
+
+  An exception that this repository makes is an entry of `.gitleaks.toml`, held to
+  the rule and the file it is for; no comment in a file makes one. Write a
+  placeholder in an example, and have a test build a token-like value when it runs.
 
 - **Every checkout builds its own agent tooling.** `pnpm install` runs a `postinstall` that
   builds `agent-tools/dist` and binds the semantic-merge git driver for the repository; a
