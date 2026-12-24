@@ -18,7 +18,7 @@ import { userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execPath } from 'node:process';
 
-import type { PathExists } from './trusted-git.js';
+import { resolveTrustedBinary, type PathExists } from './trusted-binary.js';
 
 /** Fixed system directories that may hold `pnpm`. */
 const SYSTEM_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'] as const;
@@ -58,17 +58,16 @@ export function resolveTrustedPnpm(
     ...SYSTEM_DIRS,
     ...PNPM_HOMES.flatMap((home) => [join(homeDirectory, home, 'bin'), join(homeDirectory, home)]),
   ];
-  const found = directories
-    .map((directory) => join(directory, 'pnpm'))
-    .find((candidate) => exists(candidate));
-  if (found === undefined) {
-    throw new Error(
-      `No trusted pnpm binary found. Searched: ${directories.join(', ')}. ` +
+  return resolveTrustedBinary(
+    {
+      name: 'pnpm',
+      directories,
+      remedy:
         `pnpm is resolved by a fixed absolute path from these places (never via PATH) ` +
         `to defeat PATH-search hijacking (SonarCloud S4036). ` +
         `If pnpm is installed elsewhere, add a script named pnpm to one of those directories that ` +
         `runs it by its absolute path (a symlink to pnpm's own launcher may not start).`,
-    );
-  }
-  return found;
+    },
+    exists,
+  );
 }

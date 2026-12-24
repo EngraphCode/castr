@@ -302,7 +302,7 @@ The plan skill's executable-plan requirements, stated here where the one-page de
 template omits them.
 
 - **Quality gates.** Each todo lands through the repository's own chain: the pre-commit
-  hook (format, markdownlint, secret scan, manifest keys, `repo-validators:check`, knip,
+  hook (format, secret scan, markdownlint, manifest keys, `repo-validators:check`, knip,
   dependency boundaries, build, type-check, lint, tests) and the pre-push `check:ci`; a
   tranche's focused proof is `pnpm --filter @engraph/agent-tools validate-corpus-provenance`
   exiting 0 with its summary line, and the validator's unit tests. Milestone readiness uses
@@ -348,9 +348,8 @@ template omits them.
 
 ## Risks
 
-- **Secret scanning over third-party bytes.** `secrets:scan` runs `gitleaks detect` over
-  committed history, so a finding on a pinned document appears after the commit, when
-  leaving the document out no longer removes it from history. Each tranche runs
+- **Secret scanning over third-party bytes.** The pre-commit hook scans what is staged, so
+  a finding on a pinned document refuses the commit that adds it. Each tranche runs
   `gitleaks dir` over its source directory before staging; the survey measured no findings
   in any planned set, and all findings in hey-api sit in vendor copies the rules exclude.
 - **An upstream licence change after the pin.** The grant is the licence at the pinned

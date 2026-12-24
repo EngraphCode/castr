@@ -12,9 +12,12 @@ Install these before running the quality gate or pushing:
   - `go install github.com/gitleaks/gitleaks/v8@latest` (Go)
   - or a release binary from <https://github.com/gitleaks/gitleaks/releases>
 
-  The aggregate verification chain and hooks run `pnpm secrets:scan`
-  (`gitleaks detect`). A missing executable fails verification. CI provides
-  its own pinned gitleaks; local development requires the executable too.
+  The pre-commit hook scans what is staged, and refuses the commit if it finds
+  what looks like a secret or the scan fails. It looks for gitleaks in
+  `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin` only: link an install from
+  anywhere else, such as `~/go/bin`, into one of them. The aggregate verification
+  chain, which the pre-push hook runs, scans the commits already made with
+  `pnpm secrets:scan`. CI runs that scan too, with its own pinned gitleaks.
 
 - **Every checkout builds its own agent tooling.** `pnpm install` runs a `postinstall` that
   builds `agent-tools/dist` and binds the semantic-merge git driver for the repository; a

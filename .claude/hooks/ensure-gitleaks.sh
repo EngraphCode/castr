@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # SessionStart provisioning: ensure the pinned gitleaks binary is available so
-# the blocking pre-commit chain (pnpm secrets:scan) passes unattended in fresh
+# the secret scans of the commit and push hooks pass unattended in fresh
 # containers (proof-programme Q-01; ADR-051 clause 1 evidence line).
 #
 # Contract:
-# - Fast path (correct binary already resolvable, pin sources consistent,
-#   guards built): print NOTHING, exit 0. Consistency warnings (pin drift,
-#   unbuilt guards) may print before the gitleaks probe on any start.
+# - Fast path (correct binary already resolvable, where the commit hook looks,
+#   pin sources consistent, guards built): print NOTHING, exit 0.
+#   Consistency warnings (pin drift, unbuilt guards) may print before the gitleaks probe on any start.
 # - Provisioning path: download the content-pinned release asset, verify its
 #   sha256 BEFORE extraction, install atomically, re-verify through PATH.
 # - Any failure: print a loud warning to STDOUT (SessionStart stdout is
 #   injected as agent-visible context) and exit 0 — SessionStart must never
-#   block a session; pnpm secrets:scan fails loudly later if gitleaks is
+#   block a session; those scans fail loudly later if gitleaks is
 #   genuinely unusable. log-hook-errors.sh (the wrapper) captures crashes.
 # - Never sudo. Never downgrade a newer binary (warn instead): the pin is the
 #   floor for unattended containers; a deliberately newer dev install is a
@@ -19,6 +19,17 @@
 set -u
 
 warn() { printf 'ensure-gitleaks WARNING: %s\n' "$1"; }
+
+# The commit hook runs gitleaks from these folders only, never through PATH
+# (agent-tools/src/core/trusted-gitleaks.ts holds its list).
+warn_unless_commit_hook_finds_gitleaks() {
+  for trusted_dir in /opt/homebrew/bin /usr/local/bin /usr/bin; do
+    if [[ -e "${trusted_dir}/gitleaks" ]]; then
+      return 0
+    fi
+  done
+  warn "gitleaks is at $(dirname "$(command -v gitleaks)"), where the commit hook does not look, so it will refuse every commit. Link it into /usr/local/bin; if you cannot write there, ask the person who sets up this container."
+}
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pin_file="${script_dir}/_lib/gitleaks-pin.env"
@@ -62,6 +73,7 @@ fi
 
 if [ -n "$current_version" ]; then
   if [ "$current_version" = "$GITLEAKS_VERSION" ]; then
+    warn_unless_commit_hook_finds_gitleaks
     exit 0
   fi
   # A prerelease of the pinned core (e.g. 8.30.0-rc1 against pin 8.30.0) is
@@ -74,6 +86,7 @@ if [ -n "$current_version" ]; then
   esac
   if [ "$is_prerelease_of_pin" = false ] && version_ge "$current_version" "$GITLEAKS_VERSION"; then
     warn "gitleaks ${current_version} on PATH is newer than the pin (${GITLEAKS_VERSION}); leaving it in place — CI runs the pinned binary, so recheck on any scan divergence"
+    warn_unless_commit_hook_finds_gitleaks
     exit 0
   fi
   # Older than the pin: gitleaks only WARNS on minVersion and scans anyway,
@@ -125,7 +138,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
 url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${asset}"
 if ! curl -sSfL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 40 -o "${tmp_dir}/${asset}" "$url"; then
-  warn "download failed for ${url}; pre-commit secrets:scan will fail until gitleaks ${GITLEAKS_VERSION} is installed"
+  warn "download failed for ${url}; the hooks' secret scans will fail until gitleaks ${GITLEAKS_VERSION} is installed"
   exit 0
 fi
 if ! printf '%s  %s\n' "$GITLEAKS_SHA256_LINUX_X64" "${tmp_dir}/${asset}" | sha256sum -c - >/dev/null 2>&1; then
@@ -162,4 +175,5 @@ if [ -n "${persist_path_dir:-}" ]; then
 fi
 
 printf 'ensure-gitleaks: installed pinned gitleaks %s to %s\n' "$GITLEAKS_VERSION" "$install_dir"
+warn_unless_commit_hook_finds_gitleaks
 exit 0
