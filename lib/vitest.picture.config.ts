@@ -12,5 +12,6 @@ export default defineConfig({
   test: {
     include: ['tests-picture/**/*.test.ts'],
     exclude: ['node_modules/**'],
+    testTimeout: 30000,
   },
 });

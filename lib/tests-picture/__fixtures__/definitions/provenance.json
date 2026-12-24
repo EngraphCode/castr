@@ -259,6 +259,20 @@
       },
       "publisher": "OpenAPI Initiative",
       "licence": "Apache-2.0"
+    },
+    {
+      "file": "oas-format-registry-2026-12-17.json",
+      "id": "https://spec.openapis.org/registry/format/",
+      "bytes": 30658,
+      "sha256": "ddc5cb5ee06d630e8f538f3c0918e86ce2991ad33427ce2f8c125cb05b1d7e4d",
+      "source": {
+        "kind": "assembled",
+        "url": "https://github.com/OAI/spec.openapis.org/tree/20c5433b4dbc51e5052207ab9b88565bfa96d81c/registries/_format",
+        "commit": "20c5433b4dbc51e5052207ab9b88565bfa96d81c",
+        "fetchedAt": "2026-12-19T09:31:26Z"
+      },
+      "publisher": "OpenAPI Initiative",
+      "licence": "Apache-2.0"
     }
   ]
 }
