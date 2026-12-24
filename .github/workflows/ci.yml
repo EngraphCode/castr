@@ -86,8 +86,22 @@ jobs:
         with:
           node-version: '24'
 
+      # The step passes when the scan exits 0 and its log reports at least one
+      # commit, no line of level ERR and no `command aborted`. Of the debug log,
+      # only the lines that report on the run are let through to this public log.
+      # `shell: bash` sets pipefail, which keeps the scan's own exit code.
       - name: Scan for secrets
-        run: pnpm secrets:scan
+        shell: bash
+        run: |
+          echo 'Scanning; if no report follows, the scan did not start or did not finish.'
+          pnpm secrets:scan --log-level debug 2>&1 |
+            grep -aE '^The secret scan |^[^ ]+ [^ ]*((INF|WRN|ERR|FTL)\b|DBG[^ ]* [^ ]*command aborted)' |
+            tee "$RUNNER_TEMP/secret-scan.log"
+          if grep -qE '^[^ ]+ [^ ]*(ERR\b|DBG[^ ]* [^ ]*command aborted)' "$RUNNER_TEMP/secret-scan.log" ||
+            ! grep -qE '[1-9][0-9]* commits scanned' "$RUNNER_TEMP/secret-scan.log"; then
+            echo '::error::The secret scan met an error or read no commit.'
+            exit 1
+          fi
 
   # Cold-cache install gate: performs the one network install on a changed
   # lockfile and saves the pnpm store cache, so dependent jobs install offline.
