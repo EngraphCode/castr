@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart provisioning: ensure the pinned gitleaks binary is available so
-# the blocking pre-commit chain (pnpm secrets:scan) passes unattended in fresh
+# the secret scans of the commit and push hooks pass unattended in fresh
 # containers (proof-programme Q-01; ADR-051 clause 1 evidence line).
 #
 # Contract:
@@ -11,7 +11,7 @@
 #   sha256 BEFORE extraction, install atomically, re-verify through PATH.
 # - Any failure: print a loud warning to STDOUT (SessionStart stdout is
 #   injected as agent-visible context) and exit 0 — SessionStart must never
-#   block a session; pnpm secrets:scan fails loudly later if gitleaks is
+#   block a session; those scans fail loudly later if gitleaks is
 #   genuinely unusable. log-hook-errors.sh (the wrapper) captures crashes.
 # - Never sudo. Never downgrade a newer binary (warn instead): the pin is the
 #   floor for unattended containers; a deliberately newer dev install is a
@@ -125,7 +125,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
 url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${asset}"
 if ! curl -sSfL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 40 -o "${tmp_dir}/${asset}" "$url"; then
-  warn "download failed for ${url}; pre-commit secrets:scan will fail until gitleaks ${GITLEAKS_VERSION} is installed"
+  warn "download failed for ${url}; the hooks' secret scans will fail until gitleaks ${GITLEAKS_VERSION} is installed"
   exit 0
 fi
 if ! printf '%s  %s\n' "$GITLEAKS_SHA256_LINUX_X64" "${tmp_dir}/${asset}" | sha256sum -c - >/dev/null 2>&1; then

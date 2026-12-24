@@ -348,9 +348,8 @@ template omits them.
 
 ## Risks
 
-- **Secret scanning over third-party bytes.** `secrets:scan` runs `gitleaks detect` over
-  committed history, so a finding on a pinned document appears after the commit, when
-  leaving the document out no longer removes it from history. Each tranche runs
+- **Secret scanning over third-party bytes.** The pre-commit hook scans what is staged, so
+  a finding on a pinned document refuses the commit that adds it. Each tranche runs
   `gitleaks dir` over its source directory before staging; the survey measured no findings
   in any planned set, and all findings in hey-api sit in vendor copies the rules exclude.
 - **An upstream licence change after the pin.** The grant is the licence at the pinned

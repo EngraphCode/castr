@@ -16,17 +16,22 @@ if [ -n "$staged_files" ]; then
   git update-index --again
 fi
 
+# The first check, and after the formatter: refreshing the index above can add
+# to it what a file holds unstaged, and the scan reads what will be committed.
+# It needs GIT_INDEX_FILE as git gives it: `git commit <path>` and
+# `git commit -a` commit from an index of their own. Invoked by its source path
+# for the reason given at the duplicate-key check below. The commits already
+# made are scanned at the push (`pnpm check:ci`) and in CI.
+echo "🛡️ Running secret scan (staged changes only)..."
+if ! pnpm exec tsx agent-tools/src/secret-scan/secret-scan-cli.ts; then
+  echo "❌ Secret scan refused the commit: the lines above say why."
+  exit 1
+fi
+
 echo "🔍 Running markdownlint on staged Markdown files..."
 if ! pnpm agent-tools:repo-check markdownlint-staged; then
   echo "❌ Markdownlint issues found!"
   echo "💡 Run 'pnpm markdownlint:root' to fix markdown issues, then stage the changes"
-  exit 1
-fi
-
-echo "🛡️ Running secret scan..."
-if ! pnpm secrets:scan; then
-  echo "❌ Secret scan failed!"
-  echo "Remove or scrub secret-like values before committing."
   exit 1
 fi
 
