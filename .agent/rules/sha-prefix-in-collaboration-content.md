@@ -30,20 +30,20 @@ rule — marked or not, SHAs do not belong in those surfaces.
 ## Why
 
 `gitleaks` `generic-api-key` can read a full SHA as a credential where a
-word such as "token" or "key" stands before it, and the commit is then
-refused. One id of nine characters passes, and git finds the commit by it.
+word such as "token" or "key" stands before it, and the scan then
+refuses it. One id of nine characters passes, and git finds the commit by it.
 
 ## What to Write
 
 | Impulse                                                     | Wrong move                       | Right move                                                                                                                                 |
 | ----------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| "Reference the landed commit in a marshal-update broadcast" | all forty characters             | `Landed PDR-073: 6ebaae581`                                                                                                                |
+| "Reference the landed commit in a marshal-update broadcast" | all forty characters             | `Landed PDR-073: 21fca254c`                                                                                                                |
 | "The scan refuses a value in my text"                       | Rewrite the line until it passes | Run `git cat-file -t <its first nine characters>`: if it prints `commit`, write those nine characters; if not, treat the value as a secret |
 
 ## Hook / Tooling Layer
 
-There is no write-time hook for this rule — failure surfaces at
-`.husky/pre-commit`, in `pnpm secrets:scan` and in CI.
+There is no write-time hook for this rule — failure surfaces in
+`pnpm secrets:scan`, which the hooks and CI run.
 
 ## Related Surfaces
 
