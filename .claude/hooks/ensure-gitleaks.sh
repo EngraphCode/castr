@@ -24,7 +24,7 @@ warn() { printf 'ensure-gitleaks WARNING: %s\n' "$1"; }
 # (agent-tools/src/core/trusted-gitleaks.ts holds its list).
 warn_unless_commit_hook_finds_gitleaks() {
   for trusted_dir in /opt/homebrew/bin /usr/local/bin /usr/bin; do
-    if [ -e "${trusted_dir}/gitleaks" ]; then
+    if [[ -e "${trusted_dir}/gitleaks" ]]; then
       return 0
     fi
   done
