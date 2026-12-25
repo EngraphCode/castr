@@ -70,7 +70,9 @@ for that rule, that file and the form of that line.
 
 1. Change the version and its digest in `.claude/hooks/_lib/gitleaks-pin.env`, which CI
    reads, and in `cloud-environment-setup.sh` and `cloud-environment-preflight.sh` of
-   `.agent/claude-harness-integrations/`, and change `minVersion` in `.gitleaks.toml`.
+   `.agent/claude-harness-integrations/`. Change `minVersion` in `.gitleaks.toml`, and the
+   version in the refusal message of `agent-tools/src/secret-scan/run-staged-secret-scan.ts`
+   and in its test.
 2. In `.rules.gitleaks.toml`, put the new version in the line `# gitleaks <version>`, and
    put every rule of `config/gitleaks.toml`, at the new version's tag in gitleaks's
    repository, in place of the rules there. The rules run from the first `[[rules]]` to

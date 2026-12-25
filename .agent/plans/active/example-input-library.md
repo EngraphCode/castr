@@ -270,7 +270,8 @@ most two review rounds); EC-2 to EC-6 are independent of each other.
   commit, nine documents and five fragments, so the shape has real instances the moment it
   lands.
 - **EC-2** — hey-api/openapi-ts `specs/3.0.x` and `specs/3.1.x`, `invalid/` included, under
-  the rules; `gitleaks dir` over the source directory before staging (the survey measured
+  the rules; run the command in `lib/tests-transforms/__fixtures__/library/README.md`,
+  "Adding a source", over the source directory before staging (the survey measured
   no findings outside the excluded vendor copies). MIT notice.
 - **EC-3** — readmeio/oas `packages/oas-examples` 3.0 and 3.1, JSON only, under the rules;
   MIT and Apache 2.0 notices, each document's `info.license` recorded as document data.
@@ -350,7 +351,8 @@ template omits them.
 
 - **Secret scanning over third-party bytes.** The pre-commit hook scans what is staged, so
   a finding on a pinned document refuses the commit that adds it. Each tranche runs
-  `gitleaks dir` over its source directory before staging; the survey measured no findings
+  the command in `lib/tests-transforms/__fixtures__/library/README.md`, "Adding a source",
+  over its source directory before staging; the survey measured no findings
   in any planned set, and all findings in hey-api sit in vendor copies the rules exclude.
 - **An upstream licence change after the pin.** The grant is the licence at the pinned
   commit, which the notice records; a later change upstream does not alter it, and a
