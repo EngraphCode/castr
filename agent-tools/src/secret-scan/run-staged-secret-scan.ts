@@ -23,14 +23,17 @@ export interface StagedSecretScan {
   readonly say: (message: string) => void;
 }
 
-/** The report goes to standard output as JSON, which holds the file, line and rule of each finding. */
+/**
+ * The report goes to standard output as JSON, which holds the file, line and rule of each finding.
+ * Name the configuration as `./.gitleaks.toml`, in exactly that form; the tests hold it.
+ */
 const STAGED_SCAN_ARGS = [
   'git',
   '--staged',
   '--redact=100',
   '--log-level=debug',
   '--ignore-gitleaks-allow',
-  '--config=.gitleaks.toml',
+  '--config=./.gitleaks.toml',
   '--report-format=json',
   '--report-path=-',
   '.',

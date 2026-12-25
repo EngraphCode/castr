@@ -83,8 +83,9 @@ export function findPdrCountDrift(
 /**
  * Detect drift between the single-sourced gitleaks security pin
  * (`.claude/hooks/_lib/gitleaks-pin.env`, read by both the SessionStart
- * provisioning hook and the CI secret-scan step) and `.gitleaks.toml`'s
- * declared `minVersion`. gitleaks treats `minVersion` as a WARNING only
+ * provisioning hook and the CI secret-scan step), `.gitleaks.toml`'s declared
+ * `minVersion` and the version that the copied rules in `.rules.gitleaks.toml`
+ * name. gitleaks treats `minVersion` as a WARNING only
  * (measured 2026-08-22: a config requiring 9.99.0 scanned and exited 0 under
  * 8.30.0), so this drift is silent by construction at scan time — the gate
  * has to live here, where it fails closed in pre-commit and CI.
@@ -92,6 +93,7 @@ export function findPdrCountDrift(
 export function findGitleaksPinDrift(
   pinEnvContent: string,
   gitleaksTomlContent: string,
+  rulesTomlContent: string,
 ): DriftViolation[] {
   // Grammar first (the class-kill): every non-blank, non-comment line must be
   // a plain assignment of one of the two pinned keys. Any other shell-valid
@@ -156,6 +158,18 @@ export function findGitleaksPinDrift(
           `minVersion "${declared}" != pinned GITLEAKS_VERSION "${pinned}" ` +
           `(.claude/hooks/_lib/gitleaks-pin.env) — gitleaks treats minVersion as a warning ` +
           `only, so this drift scans silently`,
+      },
+    ];
+  }
+  const versionLine = `# gitleaks ${pinned}`;
+  if (!rulesTomlContent.split('\n').includes(versionLine)) {
+    return [
+      {
+        surface: '.rules.gitleaks.toml',
+        detail:
+          `has no line "${versionLine}", the pinned GITLEAKS_VERSION ` +
+          `(.claude/hooks/_lib/gitleaks-pin.env) — copy the rules of that version again, ` +
+          `as CONTRIBUTING.md says`,
       },
     ];
   }

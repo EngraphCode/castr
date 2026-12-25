@@ -31,5 +31,7 @@ Name the source in `LIBRARY_SOURCES`, in
 validator fails when a source named there is missing, and when one here is not named there.
 
 Read the licence of the repository whose authors wrote the files, at the commit being pinned.
-Run `gitleaks dir` over the files before staging them, since a secret found after the commit
-stays in history. Take input documents only: no test, expectation or expected output is copied.
+Before staging them, run
+`gitleaks dir --redact=100 --ignore-gitleaks-allow --config ./.gitleaks.toml <folder>` over
+the files, from the repository root, since a secret found after the commit stays in history.
+Take input documents only: no test, expectation or expected output is copied.

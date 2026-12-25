@@ -1,8 +1,19 @@
 title = "castr gitleaks config"
 minVersion = "8.30.0"
 
+# The rules are gitleaks's own, held in the file named here. Every exception to them, beyond
+# what a rule itself states there, is an entry below, or a line of .gitleaksignore.
 [extend]
-useDefault = true
+path = ".rules.gitleaks.toml"
+
+# The definition of this rule holds the fixed text that the rule looks for.
+[[allowlists]]
+description = "The Bedrock rule's own definition"
+targetRules = ["aws-amazon-bedrock-api-key-short-lived"]
+condition = "AND"
+paths = ['''^(?:b/)?\.rules\.gitleaks\.toml$''']
+regexTarget = "line"
+regexes = ['''^\s*regex = \'\'\'bedrock-api-key-[0-9A-Za-z]{28}\'\'\'\s*$''']
 
 # A copy of the public MCP documentation, whose tutorials print example tokens
 # and an example client secret. The entry matches findings of the two rules

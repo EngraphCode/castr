@@ -1442,7 +1442,7 @@ Course and library plan: "Nothing in the course gates this plan, and the plan to
 
 - V: `pnpm --filter @engraph/agent-tools validate-corpus-provenance`. `library/` is `lib/tests-transforms/__fixtures__/library/`.
 - EC-1a, then EC-1b, then the other three in parallel. Those three all need the two notices files, so authors hand over that text and the integrator applies it, landing them in turn.
-- Run `gitleaks dir` over each source before staging.
+- Run the command in `lib/tests-transforms/__fixtures__/library/README.md`, "Adding a source", over each source directory before staging.
 
 **Step back EC:** "Are three OpenAPI minors present from at least three sources, each with a licence?" Yes: stop adding. No: name the gap.
 
