@@ -50,9 +50,7 @@ those current records before choosing work or acting on its execution state.
 The rules are gitleaks's own, copied into `.rules.gitleaks.toml` at the version that the
 file names, which `.gitleaks.toml` reads. The copy has every rule, and leaves out
 gitleaks's global exceptions and those of the rule `gcp-api-key`. `validate-drift`, which
-runs at each commit and in CI, refuses a copy whose version is not the pinned one. (The
-copy is the one that the Open Curriculum Ecosystem uses: the ADR-111 that its header
-names is that repository's, and this section stands for it here.)
+runs at each commit and in CI, refuses a copy whose version is not the pinned one.
 
 Every scan names its configuration as `./.gitleaks.toml`, in exactly that form.
 
