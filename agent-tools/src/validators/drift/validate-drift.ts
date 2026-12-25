@@ -30,21 +30,24 @@ const repoRoot = resolveRepoRoot(import.meta.url);
 
 const PDR_DIR = '.agent/practice-core/decision-records';
 
-/** The single-sourced gitleaks security pin and the config declaring its floor. */
+/** The single-sourced gitleaks security pin, the config declaring its floor and the copied rules. */
 const GITLEAKS_PIN_FILE = '.claude/hooks/_lib/gitleaks-pin.env';
 const GITLEAKS_CONFIG_FILE = '.gitleaks.toml';
+const GITLEAKS_RULES_FILE = '.rules.gitleaks.toml';
 
 async function findGitleaksPinFileDrift(): Promise<DriftViolation[]> {
   let pinEnvContent: string;
   let gitleaksTomlContent: string;
+  let rulesTomlContent: string;
   try {
     pinEnvContent = await fs.readFile(path.join(repoRoot, GITLEAKS_PIN_FILE), 'utf8');
     gitleaksTomlContent = await fs.readFile(path.join(repoRoot, GITLEAKS_CONFIG_FILE), 'utf8');
+    rulesTomlContent = await fs.readFile(path.join(repoRoot, GITLEAKS_RULES_FILE), 'utf8');
   } catch {
     // A missing file is reported by the anchor check.
     return [];
   }
-  return [...findGitleaksPinDrift(pinEnvContent, gitleaksTomlContent)];
+  return [...findGitleaksPinDrift(pinEnvContent, gitleaksTomlContent, rulesTomlContent)];
 }
 
 /** Handoff/contract surfaces whose definite total-PDR-count claims are checked. */
@@ -63,6 +66,7 @@ const REQUIRED_ANCHORS: readonly string[] = [
   '.agent/hooks/policy.json',
   GITLEAKS_PIN_FILE,
   GITLEAKS_CONFIG_FILE,
+  GITLEAKS_RULES_FILE,
 ];
 
 async function countPdrFiles(): Promise<number> {

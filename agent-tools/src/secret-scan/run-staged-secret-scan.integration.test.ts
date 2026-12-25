@@ -47,7 +47,7 @@ describe('runStagedSecretScan', () => {
           '--redact=100',
           '--log-level=debug',
           '--ignore-gitleaks-allow',
-          '--config=.gitleaks.toml',
+          '--config=./.gitleaks.toml',
           '--report-format=json',
           '--report-path=-',
         ]),
