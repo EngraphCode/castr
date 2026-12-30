@@ -122,7 +122,7 @@ overrides:
   es-toolkit: '^1.53.1'
   # Forced majors, by the owner's decision card of 2026-11-02. These are the
   # only floors above their consumers' declared majors: minimatch has no
-  # patched 10.x, so while it stays below 11.0.8 main carries an open alert
+  # patched 10.x, so while it stays below 11.0.25 main carries an open alert
   # and nothing but alert cures can merge (docs/SPECIFICATION.md, SPEC-G-1).
   # A check:ci trial on 2026-11-02, with minimatch ^11.0.1 and glob ^14.0.2,
   # failed only on
@@ -140,7 +140,7 @@ overrides:
   #   (patches/eslint-plugin-import-x@4.17.1.patch) with the change in
   #   upstream pull request un-ts/eslint-plugin-import-x#570, whose
   #   toMatcher helpers keep makeRe's matching in no-internal-modules
-  #   (upstream issue #569). minimatch 11 declares brace-expansion ^5.0.12,
+  #   (upstream issue #569). minimatch 11.0.25 declares brace-expansion ^5.1.6,
   #   which clears GHSA-rgw5-rvv9-x895, GHSA-q2hr-2g5m-vwhr,
   #   GHSA-qhr7-859c-m2p7 and GHSA-6j4f-fj2g-mc7p, so brace-expansion needs
   #   no floor of its own.
