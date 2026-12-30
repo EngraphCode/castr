@@ -32,7 +32,7 @@ Then use:
 
 ---
 
-## 🎯 Current State (April 2026)
+## 🎯 State in April 2026 (two links corrected on 30 December 2026)
 
 - **Identity:** [`IDENTITY.md`](IDENTITY.md) is the canonical identity document — Castr is a schema compiler with strict-by-default object semantics and no invented openness
 - **Operating Philosophy:** strict and complete everywhere, all the time — code, proofs, docs, plans, and prompts must agree before a support claim is honest
