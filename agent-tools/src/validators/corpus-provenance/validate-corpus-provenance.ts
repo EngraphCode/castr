@@ -6,7 +6,8 @@
  * pinned by SHA-256 (docs/SPECIFICATION.md, Definitions: Corpus), and
  * `lib/tests-transforms/__fixtures__/corpus/provenance.json` is that record. The example-input
  * library beside it holds one directory for each source, each with a record of the same shape;
- * it is not a corpus. This gate recomputes each document's byte count and SHA-256 from the
+ * it is not a corpus. Beside them, `json-schema-test-suite/` holds JSON Schema's official tests,
+ * pinned the same way. This gate recomputes each document's byte count and SHA-256 from the
  * committed bytes, checks an OpenAPI document's own `openapi` field against the record, checks
  * that each document's licence section and attribution entry exist, and each licence file the
  * notices link to, and fails on a file in a pinned directory that is not pinned, whatever its

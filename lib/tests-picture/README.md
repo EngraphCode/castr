@@ -216,7 +216,9 @@ pnpm test:picture   # check the rows are whole, the bars hold, and every cell is
 A second instrument stands beside the picture. `pnpm strings --all src`, run from `lib/`,
 counts where the source works on text and not on a syntax tree, by kind; without `--all`
 it leaves out what the first count of Castr did not hold. What it counts, and what it does
-not see, is in [`strings/string-use.ts`](strings/string-use.ts). No test pins the count.
+not see, is in [`strings/string-use.ts`](strings/string-use.ts). No test pins the count of `src`. In the
+prototype, `design/characters.e2e.test.ts` runs it and holds every file at none but those that
+[`design/characters-allowed.ts`](design/characters-allowed.ts) names.
 
 ## Where the rows come from
 
@@ -231,6 +233,9 @@ hash and refuses bytes that do not match.
 | The 57 schema keywords                     | the seven JSON Schema 2020-12 vocabulary files  |
 | The keywords OpenAPI adds to a schema      | the OpenAPI 3.1 base vocabulary and the 3.2 one |
 | Every other object and field of a document | the OpenAPI 3.1 and 3.2 document schemas        |
+
+One file there gives no rows: the copy of OpenAPI's registry of formats, whose entries
+[`design/coverage-map/format-registry.ts`](design/coverage-map/format-registry.ts) places.
 
 A published definition is evidence about a format. It is not the format. Revision
 2022-10-07 of the OpenAPI 3.1 document schema spelt the Link Object's `server` field as

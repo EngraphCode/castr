@@ -14,6 +14,9 @@ lib/tests-transforms/__fixtures__/library/**/*.json
 lib/tests-transforms/__fixtures__/library/**/*.yaml
 !lib/tests-transforms/__fixtures__/library/*/provenance.json
 
+# JSON Schema's official tests: pinned the same way.
+lib/tests-transforms/__fixtures__/json-schema-test-suite/tests/**/*.json
+
 # Pinned published definitions of the formats: the committed bytes are the pin, and
 # the picture's own test recomputes their SHA-256 from those bytes.
 lib/tests-picture/__fixtures__/definitions/*.json

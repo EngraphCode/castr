@@ -13,6 +13,10 @@
  * One expression may be more than one use: a regular expression that is written and tested
  * in one place counts twice.
  *
+ * Comparing one whole text with another is no use, whether it asks if they are equal or which
+ * comes first: `===`, `<`, `localeCompare` and `sort`. It finds no meaning in a part of a
+ * text, and makes none.
+ *
  * Not seen, on any basis:
  *
  * - text with no substitution, and text held in a field;
@@ -21,10 +25,11 @@
  *   taken apart there;
  * - what is done to a value of type `any` other than by a method a string has: an index, a
  *   loop, a spread, or an addition whose other side is not a string;
- * - text taken apart by an object pattern, or given to a function that reads it, such as
- *   `Number`, `parseInt`, `encodeURIComponent` or one of a library other than lodash;
+ * - text taken apart by an object pattern, or given to a function that reads it and is not
+ *   named here, such as `Object.values` or one of a library other than lodash;
  * - text made by a method this file does not name, such as one of a class of one's own;
- * - a string method that is not called where it is named, and lodash imported whole.
+ * - a string method that is not called where it is named, and lodash imported whole;
+ * - a function of the compiler given text under another name than its own.
  */
 
 import {
@@ -63,14 +68,15 @@ import {
 } from 'typescript';
 
 /**
- * - `S`: a string function of lodash, a method of a string, or text made from another value
- * - `I`: access to the characters of a string
+ * - `S`: a string function of lodash, a method of a string, text made from another value, or
+ *   a value or other text made from text by a function of the language
+ * - `I`: access to the characters of a string, or the number of them
  * - `J`: an array joined into a string
  * - `R`: a regular expression
  * - `T`: a template with a substitution
  * - `C`: a concatenation, a chain of them being one
  * - `W`: a call to a ts-morph `CodeBlockWriter`
- * - `M`: text given to ts-morph as part of a node
+ * - `M`: text given to ts-morph, or to the compiler, as part of a node or to be read as code
  * - `G`: the text of a syntax node
  * - `Y`: a value written as JSON, or read from it
  */
@@ -156,6 +162,36 @@ const TEXT_PROPERTIES: ReadonlySet<string> = new Set([
   'returnType',
   'leadingTrivia',
   'docs',
+]);
+
+/** Functions of the language that make text from any value. */
+const MAKING_FUNCTIONS: ReadonlySet<string> = new Set([
+  'String',
+  'String.fromCharCode',
+  'String.fromCodePoint',
+  'String.raw',
+]);
+
+/** Functions of the language that read the characters of the text they are given. */
+const READING_FUNCTIONS: ReadonlySet<string> = new Set([
+  'Number',
+  'Number.parseFloat',
+  'Number.parseInt',
+  'BigInt',
+  'parseFloat',
+  'parseInt',
+  'decodeURI',
+  'decodeURIComponent',
+  'encodeURI',
+  'encodeURIComponent',
+]);
+
+/** Functions of the compiler that take text as code, or put it in code as it is. */
+const CODE_FUNCTIONS: ReadonlySet<string> = new Set([
+  'addSyntheticLeadingComment',
+  'addSyntheticTrailingComment',
+  'createScanner',
+  'createSourceFile',
 ]);
 
 const DIAGNOSTIC_NAME =
@@ -291,15 +327,38 @@ function lodashUse(
   return LODASH_STRING_FUNCTIONS.has(called) && ofText ? { kind: 'S', name } : undefined;
 }
 
-/** Text made from another value by a function, and a regular expression made by one. */
-function conversionUse(call: CallExpression): Found | undefined {
+/** Text made from another value, or read, by a function, and a regular expression made by one. */
+function conversionUse(call: CallExpression, checker: TypeChecker): Found | undefined {
   const called = call.expression.getText();
   if (called === 'RegExp') {
     return { kind: 'R', name: called, wider: true };
   }
-  const makes =
-    called === 'String' || called === 'String.fromCharCode' || called === 'String.fromCodePoint';
-  return makes ? { kind: 'S', name: called, wider: true } : undefined;
+  const [first] = call.arguments;
+  const reads = READING_FUNCTIONS.has(called) && first !== undefined && isString(first, checker);
+  return reads || MAKING_FUNCTIONS.has(called)
+    ? { kind: 'S', name: called, wider: true }
+    : undefined;
+}
+
+/**
+ * Text given to the compiler as code. Its factory prints a name as it is given, so that any code
+ * may be in it. The text of a string literal is a value, and is written with its escapes.
+ */
+function compilerUse(call: CallExpression, checker: TypeChecker): Found | undefined {
+  const { expression } = call;
+  if (isIdentifier(expression) && CODE_FUNCTIONS.has(expression.text)) {
+    return { kind: 'M', name: expression.text, wider: true };
+  }
+  if (
+    !isPropertyAccessExpression(expression) ||
+    expression.name.text === 'createStringLiteral' ||
+    typeNameOf(expression.expression, checker) !== 'NodeFactory'
+  ) {
+    return undefined;
+  }
+  return call.arguments.some((given) => isString(given, checker))
+    ? { kind: 'M', name: expression.name.text, wider: true }
+    : undefined;
 }
 
 /** The methods that their own name, or `JSON` before it, is enough to know. */
@@ -422,8 +481,28 @@ function syntaxUse(node: Node, checker: TypeChecker): Found | undefined {
   return undefined;
 }
 
-/** A string taken apart without naming a character or a method, or made an object. */
+/** Whether a node is a function of the language that makes text, handed on by its name. */
+function isMakerHandedOn(node: Node): boolean {
+  return (
+    isIdentifier(node) &&
+    node.text === 'String' &&
+    isCallExpression(node.parent) &&
+    node.parent.expression !== node
+  );
+}
+
+/** A string taken apart without naming a character or a method, measured, or made an object. */
 function widerSyntaxUse(node: Node, checker: TypeChecker): Found | undefined {
+  if (isMakerHandedOn(node)) {
+    return { kind: 'S', name: 'String', wider: true };
+  }
+  if (
+    isPropertyAccessExpression(node) &&
+    node.name.text === 'length' &&
+    isString(node.expression, checker)
+  ) {
+    return { kind: 'I', name: 'length', wider: true };
+  }
   if (isArrayBindingPattern(node) && isString(node, checker)) {
     return { kind: 'I', name: 'pattern', wider: true };
   }
@@ -460,7 +539,10 @@ function usesInFile(file: SourceFile, checker: TypeChecker): readonly StringUse[
   const uses: StringUse[] = [];
   const visit = (node: Node): void => {
     const found = isCallExpression(node)
-      ? (lodashUse(node, lodash, checker) ?? conversionUse(node) ?? methodUse(node, checker))
+      ? (lodashUse(node, lodash, checker) ??
+        conversionUse(node, checker) ??
+        compilerUse(node, checker) ??
+        methodUse(node, checker))
       : (syntaxUse(node, checker) ?? widerSyntaxUse(node, checker));
     if (found !== undefined) {
       uses.push({

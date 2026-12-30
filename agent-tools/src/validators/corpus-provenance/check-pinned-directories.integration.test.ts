@@ -14,7 +14,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { checkPinnedDirectories } from './check-pinned-directories.js';
-import { CORPUS_DIRECTORY, LIBRARY_DIRECTORY } from './validate-corpus-provenance-helpers.js';
+import {
+  CORPUS_DIRECTORY,
+  LIBRARY_DIRECTORY,
+  TEST_SUITE_DIRECTORY,
+} from './validate-corpus-provenance-helpers.js';
 
 const SOURCES = ['first', 'second'];
 const LICENCE = 'docs/third-party-licences/Project-LICENSE.txt';
@@ -64,6 +68,7 @@ describe('checkPinnedDirectories', () => {
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'pinned-directories-'));
     writePinned(CORPUS_DIRECTORY, 'corpus');
+    writePinned(TEST_SUITE_DIRECTORY, 'tests');
     SOURCES.forEach((source) => writePinned(`${LIBRARY_DIRECTORY}/${source}`, source));
     write(`${LIBRARY_DIRECTORY}/README.md`, '# Library\n');
     write(LICENCE, 'The licence.\n');
@@ -84,6 +89,7 @@ describe('checkPinnedDirectories', () => {
       stdout: [
         '✓ 1 pinned corpus documents match provenance.json',
         '✓ 2 pinned library documents (OpenAPI 3.1.x: 2) and 0 fragments match, from 2 sources: first, second',
+        "✓ 1 pinned files of JSON Schema's official tests match",
       ],
       stderr: [],
     });
@@ -169,6 +175,18 @@ describe('checkPinnedDirectories', () => {
     rmSync(at(CORPUS_DIRECTORY), { recursive: true });
 
     expect(refusal()).toMatch(/corpus\/provenance\.json is not a pin record/u);
+  });
+
+  it('refuses a repository without the official tests of JSON Schema', () => {
+    rmSync(at(TEST_SUITE_DIRECTORY), { recursive: true });
+
+    expect(refusal()).toMatch(/json-schema-test-suite\/provenance\.json is not a pin record/u);
+  });
+
+  it('refuses an official test file whose bytes changed', () => {
+    writeFileSync(at(TEST_SUITE_DIRECTORY, NESTED), '{}');
+
+    expect(refusal()).toMatch(/json-schema-test-suite\/3\.1\.x\/document\.json: .*recorded/u);
   });
 
   it('refuses a licence file that the notices name and that is not there', () => {

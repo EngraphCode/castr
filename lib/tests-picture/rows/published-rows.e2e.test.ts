@@ -50,7 +50,7 @@ describe('the pinned definitions', () => {
   it('every pinned file still has the bytes and the identifier its pin records', () => {
     const pins = readPins();
 
-    expect(pins).toHaveLength(20);
+    expect(pins).toHaveLength(21);
     for (const pin of pins) {
       expect(loadDefinition(pin.file).pin).toEqual(pin);
     }

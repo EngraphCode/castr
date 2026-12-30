@@ -34,6 +34,12 @@ declare const other: { write(text: string): void; stringify(value: object): stri
 declare const node: { getText(): string; getName(): string };
 declare const file: { addStatements(text: string): void; addFunction(of: object): void; setFunction(of: object): void };
 declare const pattern: RegExp;
+interface NodeFactory { createIdentifier(text: string): object; createStringLiteral(text: string): object; createVoidZero(): object }
+declare const factory: NodeFactory;
+declare const factories: { createIdentifier(text: string): object };
+declare function createSourceFile(name: string, text: string): object;
+declare function convert(by: object): void;
+declare function Number(of: unknown): number;
 declare const text: string;
 declare const maybe: string | undefined;
 declare const either: string | string[];
@@ -184,6 +190,11 @@ describe('a use that only the wider count holds', () => {
     ['I', 'a character assigned by a pattern', `let first; [first] = text;`],
     ['I', 'a set of characters', `keep(new Set(text));`],
     ['Y', 'JSON that is read', `keep(JSON.parse(text));`],
+    ['I', 'the number of characters', `keep(text.length);`],
+    ['S', 'a number read from text', `keep(Number(text));`],
+    ['S', 'a conversion handed on by name', `convert(String);`],
+    ['M', 'a name given to the compiler', `factory.createIdentifier('a');`],
+    ['M', 'code given to the compiler', `createSourceFile('a.ts', text);`],
   ])('is 1 %s for %s', (kind, _what, source) => {
     expect(kindsIn(source)).toEqual([`${kind} wider`]);
   });
@@ -194,6 +205,12 @@ describe('a use that only the wider count holds', () => {
     ['an element taken from a list', `const [first] = list;`],
     ['a set of a list', `keep(new Set(list));`],
     ['an assignment of text', `let copy = ''; copy = text;`],
+    ['an order of two texts', `keep(text < 'a', text.localeCompare('a'));`],
+    ['the length of a list', `keep(list.length);`],
+    ['a number from a number', `keep(Number(count));`],
+    ['the value of a string literal', `factory.createStringLiteral(text);`],
+    ['a node given to the compiler', `factory.createVoidZero();`],
+    ['a name given to something else', `factories.createIdentifier('a');`],
   ])('is not %s', (_what, source) => {
     expect(kindsIn(source)).toEqual([]);
   });

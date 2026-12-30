@@ -27,6 +27,9 @@ export const CORPUS_DIRECTORY = 'lib/tests-transforms/__fixtures__/corpus';
 /** Repo-relative directory that holds one directory, with its own pin record, for each library source. */
 export const LIBRARY_DIRECTORY = 'lib/tests-transforms/__fixtures__/library';
 
+/** Repo-relative directory that holds JSON Schema's official tests and their pin record. */
+export const TEST_SUITE_DIRECTORY = 'lib/tests-transforms/__fixtures__/json-schema-test-suite';
+
 /**
  * The sources the library holds, each a directory of that name. The one list of them: a source
  * that is lost fails because it is named here, and one that is not named here fails because its
@@ -93,7 +96,7 @@ function statedVersion(text: string, format: PinnedDocument['format']): string |
  * file, is reported alone. Otherwise the byte count is checked first and reported alone, then
  * the hash, also alone; an OpenAPI document's `openapi` field is compared only once the bytes
  * match, so a rewrite is reported as the pin mismatch it is, never as a parse failure. A
- * fragment has no field to compare: its bytes are all that is checked. Every recorded document
+ * fragment or a file of tests has no field to compare: its bytes are all that is checked. Every recorded document
  * goes through here, so whether a pin is recomputed never depends on the shell.
  */
 export function checkPinnedDocument(
@@ -136,7 +139,7 @@ export function checkPinnedDocument(
     ];
   }
 
-  if (document.kind === 'fragment') {
+  if (document.kind !== 'openapi') {
     return [];
   }
 
@@ -273,9 +276,10 @@ function librarySummary(library: readonly CheckedDirectory[]): string {
 export function resolveCorpusOutcome(
   corpus: CheckedDirectory,
   library: readonly CheckedDirectory[],
+  testSuite: CheckedDirectory,
   beyond: readonly PinViolation[],
 ): ValidatorOutcome {
-  const directories = [corpus, ...library];
+  const directories = [corpus, ...library, testSuite];
   const unreadable = directories.flatMap(({ directory, parsed }) =>
     parsed.ok
       ? []
@@ -313,6 +317,7 @@ export function resolveCorpusOutcome(
     stdout: [
       `✓ ${documentsOf([corpus]).length} pinned corpus documents match ${PROVENANCE_FILE}`,
       librarySummary(library),
+      `✓ ${documentsOf([testSuite]).length} pinned files of JSON Schema's official tests match`,
     ],
     stderr: [],
   };
