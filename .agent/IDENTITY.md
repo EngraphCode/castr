@@ -16,9 +16,9 @@
 > On 2026-04-16, product direction was clarified: Castr must accept and emit
 > explicit source `additionalProperties`, but must never invent
 > `additionalProperties` from input that did not declare them. Current
-> implementation is still stricter than that doctrine at some seams; the active
-> alignment slice is
-> [explicit-additional-properties-support.md](./plans/active/explicit-additional-properties-support.md).
+> implementation is still stricter than that doctrine at some seams; the plan of
+> that alignment slice is paused:
+> [explicit-additional-properties-support.md](./plans/current/paused/explicit-additional-properties-support.md).
 >
 > This document records the canonical policy target. Temporary implementation
 > drift must be treated as work to close, not as the doctrine.

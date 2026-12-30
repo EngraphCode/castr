@@ -9,17 +9,17 @@ is authorised. Scheduled operation remains unauthorised.
 ## Correction source custody
 
 [PR #81](https://github.com/EngraphCode/castr/pull/81), branch
-`codex/plan-estate-refresh`, is frozen at
-`33be633862864ce8efb22e70abbbe9bce863c510`. Live observation on 6 September:
-draft/open, CLEAN, all 16 reported checks successful, no formal reviews or review
-threads. It is preserved extraction evidence, not a wholesale merge candidate.
+`codex/plan-estate-refresh`, was closed without merge on 21 September 2026, by the
+owner's ruling that evaluating the branch against current main costs more than building
+what the destination needs. Its head, `33be633862864ce8efb22e70abbbe9bce863c510`, stays
+reachable at `refs/pull/81/head`. As observed on 6 September, while it was open: draft,
+CLEAN, all 16 reported checks successful, no formal reviews or review threads. It is preserved extraction evidence, not a wholesale merge candidate.
 Its prior completed-plan wording does not establish acceptance on main.
 
 The [source manifest](correction-manifests/castr-correction-source.json) maps every
-original hunk to its owning correction family. Each requires a merged successor
-with content-preservation evidence or an explicit evidenced supersession before
-#81 closes. Do not rewrite or force-push its branch. Closure does not wait for
-unrelated compiler repairs after its own surviving substance is accounted for.
+original hunk to its owning correction family. Until that ruling, each needed a merged
+successor with content-preservation evidence, or an explicit evidenced supersession,
+before #81 could close.
 
 ## Correction successors
 
